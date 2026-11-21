@@ -457,12 +457,30 @@ Route::get('/existencias/estado/{uuid}', [ExistenciasController::class, 'estado'
     ->name('existencias.estado');
 
 // ==========================================
-// CUTLIST - SIN AUTENTICACIÓN
+// CUTLIST - PROYECTOS PRIVADOS (sesión web + autenticación + CSRF)
 // ==========================================
 
-Route::get('/cutlist', function () {
-    return view('cutlist.index');
-})->name('cutlist.index');
+// Acceso a CutList: estos cuatro roles pueden abrir la vista y utilizar sus endpoints.
+// La política CutListProyectoPolicy mantiene el aislamiento de proyectos por propietario.
+Route::middleware([
+    'auth',
+    \Spatie\Permission\Middleware\RoleMiddleware::class
+        . ':Administrador|Gerente Producción|Producción|Operador de producción',
+])->group(function () {
+    Route::view('/cutlist', 'cutlist.index')->name('cutlist.index');
+    Route::get('/cutlist/proyectos', [\App\Http\Controllers\CutListProyectoController::class, 'index'])->name('cutlist.proyectos.index');
+    Route::post('/cutlist/proyectos', [\App\Http\Controllers\CutListProyectoController::class, 'store'])->middleware('throttle:20,1')->name('cutlist.proyectos.store');
+    Route::post('/cutlist/proyectos/optimizar', [\App\Http\Controllers\CutListProyectoController::class, 'optimizar'])->middleware('throttle:10,1')->name('cutlist.proyectos.optimizar');
+    Route::post('/cutlist/proyectos/importar-legado', [\App\Http\Controllers\CutListProyectoController::class, 'importarLegado'])->middleware('throttle:5,1')->name('cutlist.proyectos.importar-legado');
+    Route::get('/cutlist/proyectos/{proyecto}', [\App\Http\Controllers\CutListProyectoController::class, 'show'])->whereNumber('proyecto')->name('cutlist.proyectos.show');
+    Route::put('/cutlist/proyectos/{proyecto}', [\App\Http\Controllers\CutListProyectoController::class, 'update'])->whereNumber('proyecto')->middleware('throttle:20,1')->name('cutlist.proyectos.update');
+
+    // Catálogo compartido: los proyectos conservan su propia instantánea del material.
+    Route::get('/api/materiales', [\App\Http\Controllers\MaterialController::class, 'index']);
+    Route::get('/api/materiales/{id}', [\App\Http\Controllers\MaterialController::class, 'show'])->whereNumber('id');
+    Route::post('/api/materiales', [\App\Http\Controllers\MaterialController::class, 'store'])->middleware('throttle:10,1');
+    Route::put('/api/materiales/{id}', [\App\Http\Controllers\MaterialController::class, 'update'])->whereNumber('id')->middleware('throttle:10,1');
+});
 
 Route::get('/prueba-tablas-ticketsapp', function () {
 

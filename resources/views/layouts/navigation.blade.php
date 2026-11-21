@@ -667,6 +667,23 @@
         </a>
         @endif
 
+        {{-- CUTLIST: acceso de producción y administración. --}}
+        @if(auth()->user()->hasAnyRole([
+            'Producción',
+            'Operador de producción',
+            'Gerente Producción',
+            'Administrador'
+        ]))
+        <a
+            href="{{ route('cutlist.index') }}"
+            class="sidebar-link group flex items-center px-3 py-2.5 mb-1 rounded-lg transition-all duration-200 {{ request()->routeIs('cutlist.*') ? 'is-active' : '' }}"
+            x-bind:class="sidebarOpen ? 'gap-3' : 'justify-center'"
+            aria-label="CutList - Optimizador de cortes">
+            <i class="fa-solid fa-ruler-combined w-5 text-center {{ request()->routeIs('cutlist.*') ? 'text-white' : 'text-slate-500 group-hover:text-blue-400' }}" aria-hidden="true"></i>
+            <span x-show="sidebarOpen" x-transition.opacity class="text-sm font-medium whitespace-nowrap text-white">CutList</span>
+        </a>
+        @endif
+
         {{-- Los diseñadores solo ven Dashboard y Agenda Corporativa. --}}
         @unless(auth()->user()->hasAnyRole(['Diseñador', 'Supervisor']))
 

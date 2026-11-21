@@ -6,6 +6,7 @@ use App\Models\Pieza;
 use App\Models\Hoja;
 use Illuminate\Http\Request;
 use App\Services\CutListOptimizer;
+use App\Services\CutListMaterialSummary;
 
 class CutListController extends Controller
 {
@@ -24,6 +25,10 @@ class CutListController extends Controller
 
         'permitir_rotacion' =>
             'required|boolean',
+        'pesos_hojas' => 'sometimes|array|max:200',
+        'pesos_hojas.*' => 'array:unidad,valor',
+        'pesos_hojas.*.unidad' => 'required|in:kg_hoja,kg_m2',
+        'pesos_hojas.*.valor' => 'required|numeric|gt:0|max:1000000',
     ]);
 
 
@@ -51,11 +56,14 @@ class CutListController extends Controller
     // EJECUTAR MOTOR
     // ==========================================
 
+    $pesosHojas = $datos['pesos_hojas'] ?? [];
+    unset($datos['pesos_hojas']);
     $resultado = $optimizer->optimizar(
         $piezas,
         $hojas,
         $datos
     );
+    $resultado['resumen_materiales'] = (new CutListMaterialSummary)->summarize($resultado, $pesosHojas);
 
 
     return response()->json([

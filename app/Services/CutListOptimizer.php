@@ -18,9 +18,16 @@ class CutListOptimizer
     ) {
         // Valores predeterminados de los ajustes del optimizador.
         // La vista/controlador puede sobrescribirlos enviando estos campos.
+        // Un solo umbral de retal: conservar el nombre antiguo solo como alias.
+        if (!array_key_exists('lado_minimo_retal_cm', $configuracion)
+            && array_key_exists('dimension_minima_retal_cm', $configuracion)) {
+            $configuracion['lado_minimo_retal_cm'] = $configuracion['dimension_minima_retal_cm'];
+        }
         $configuracion = array_merge([
             'prioridad_optimizacion' => 'menor_cantidad_tableros',
-            'dimension_minima_retal_cm' => 20.0,
+            'dimension_minima_retal_cm' => 10.0,
+            'lado_minimo_retal_cm' => 10.0,
+            'area_minima_retal_cm2' => 100.0,
             'saneado_bordes_cm' => 0.0,
         ], $configuracion);
 
@@ -34,6 +41,10 @@ class CutListOptimizer
             0.0,
             (float) $configuracion['dimension_minima_retal_cm']
         );
+
+        $configuracion['lado_minimo_retal_cm'] = max(0.0, (float) $configuracion['lado_minimo_retal_cm']);
+        $configuracion['area_minima_retal_cm2'] = max(0.0, (float) $configuracion['area_minima_retal_cm2']);
+        $configuracion['dimension_minima_retal_cm'] = $configuracion['lado_minimo_retal_cm'];
 
         $configuracion['saneado_bordes_cm'] = max(
             0.0,
@@ -171,10 +182,23 @@ class CutListOptimizer
 
         $resultadoColocacion =
             $this->colocarPiezas(
-                $piezasPreparadas,
+                array_values(array_filter($piezasPreparadas, fn ($pieza) => $pieza['orientaciones'] !== [])),
                 $hojasDisponibles,
                 $configuracion
             );
+        foreach ($piezasPreparadas as $pieza) {
+            if ($pieza['orientaciones'] === []) {
+                $resultadoColocacion['no_colocadas'][] = [
+                    'pieza_id' => $pieza['id'],
+                    'numero' => $pieza['numero'],
+                    'etiqueta' => $pieza['etiqueta'],
+                    'largo' => $pieza['largo'],
+                    'ancho' => $pieza['ancho'],
+                    'material_id' => $pieza['material_id'],
+                    'motivo' => 'grano_incompatible_con_rotacion',
+                ];
+            }
+        }
         $bloquesRecursivos = [];
 
         foreach ($hojasDisponibles as $indice => $hoja) {
@@ -194,18 +218,80 @@ class CutListOptimizer
                 continue;
             }
 
-            $bloquesRecursivos[] = [
-                'hoja_id' => $hoja['id'],
-                'hoja_numero' => $hoja['numero'],
-                'arbol' => $this->detectarBloquesRecursivos(
-                    $colocadasHoja,
-                    0,
-                    0,
-                    $hoja['largo'],
-                    $hoja['ancho'],
-                    (float) $configuracion['kerf']
-                ),
-            ];
+            // PROTECCION DE RETALES: se incluyen como rectangulos intocables
+            // en el arbol de cortes. Solo se protegen los retales recuperables
+            // segun los mismos umbrales usados por calcularEstadisticas().
+            $retalesProtegidos = [];
+            $ladoMinimoRetal = (float) $configuracion['lado_minimo_retal_cm'];
+            $areaMinimaRetal = (float) $configuracion['area_minima_retal_cm2'];
+            foreach (($resultadoColocacion['sobrantes'] ?? []) as $sobrante) {
+                if ((int) ($sobrante['hoja_id'] ?? -1) !== (int) $hoja['id']
+                    || (int) ($sobrante['hoja_numero'] ?? -1) !== (int) $hoja['numero']) {
+                    continue;
+                }
+                $largoRetal = (float) ($sobrante['largo'] ?? 0);
+                $anchoRetal = (float) ($sobrante['ancho'] ?? 0);
+                if ($largoRetal <= 0 || $anchoRetal <= 0
+                    || $largoRetal + 0.000001 < $ladoMinimoRetal
+                    || $anchoRetal + 0.000001 < $ladoMinimoRetal
+                    || round($largoRetal * $anchoRetal, 2) + 0.000001 < $areaMinimaRetal) {
+                    continue;
+                }
+                $retalesProtegidos[] = [
+                    'x' => (float) $sobrante['x'],
+                    'y' => (float) $sobrante['y'],
+                    'largo' => $largoRetal,
+                    'ancho' => $anchoRetal,
+                    '_retal_protegido' => true,
+                    '_retal_id' => count($retalesProtegidos),
+                ];
+            }
+
+            // Probar cuatro reconstrucciones del mismo acomodo: cambia el orden
+            // de los cortes, NO la posición de las piezas ni el consumo de material.
+            // Solo se compara cantidad de cortes cuando la secuencia es completa.
+            $alternativas = [];
+            foreach ([false, true] as $horizontalPrimero) {
+                foreach ([false, true] as $posicionesDescendentes) {
+                    $bloqueAlternativo = [
+                        'hoja_id' => $hoja['id'],
+                        'hoja_numero' => $hoja['numero'],
+                        'cantidad_piezas' => count($colocadasHoja),
+                        'cantidad_retales_protegidos' => count($retalesProtegidos),
+                        'arbol' => $this->detectarBloquesRecursivos(
+                            array_merge($colocadasHoja, $retalesProtegidos),
+                            0,
+                            0,
+                            (float) $hoja['largo'],
+                            (float) $hoja['ancho'],
+                            (float) $configuracion['kerf'],
+                            $horizontalPrimero,
+                            $posicionesDescendentes
+                        ),
+                    ];
+                    $secuencia = $this->generarListaCortesOrdenada([$bloqueAlternativo])[0];
+                    $alternativas[] = [
+                        'bloque' => $bloqueAlternativo,
+                        'completa' => (bool) $secuencia['lista_completa'],
+                        'cortes' => (int) $secuencia['cantidad_cortes'],
+                        'pendientes' => count($secuencia['bloques_pendientes_revision']),
+                    ];
+                }
+            }
+
+            usort($alternativas, static function (array $a, array $b): int {
+                // Una secuencia incompleta nunca desplaza una completa.
+                if ($a['completa'] !== $b['completa']) {
+                    return $a['completa'] ? -1 : 1;
+                }
+                if ($a['completa']) {
+                    return $a['cortes'] <=> $b['cortes'];
+                }
+                // Si ninguna se completó, mostrar la que requiere menos revisión.
+                return ($a['pendientes'] <=> $b['pendientes'])
+                    ?: ($b['cortes'] <=> $a['cortes']);
+            });
+            $bloquesRecursivos[] = $alternativas[0]['bloque'];
         }
 
         Log::info('=== BLOQUES RECURSIVOS ===');
@@ -240,7 +326,8 @@ class CutListOptimizer
                 $resultadoColocacion['colocadas'],
                 $hojasDisponibles,
                 $resultadoColocacion['sobrantes'] ?? [],
-                (float) $configuracion['dimension_minima_retal_cm']
+                (float) $configuracion['lado_minimo_retal_cm'],
+                (float) $configuracion['area_minima_retal_cm2']
             );
 
         return [
@@ -445,6 +532,13 @@ class CutListOptimizer
             &&
             $pieza['permitir_rotacion'];
 
+
+        // La veta vertical exige giro, incluso si este está prohibido.
+        if ($configuracion['considerar_grano']
+            && $pieza['direccion_grano'] === 'vertical'
+            && !$rotacionPermitida) {
+            return [];
+        }
 
         if (!$rotacionPermitida) {
 
@@ -800,60 +894,7 @@ class CutListOptimizer
                 continue;
             }
 
-            $hojasUsadas = [];
-            foreach ($candidato['colocadas'] as $pieza) {
-                $hojasUsadas[$pieza['hoja_id'] . ':' . $pieza['hoja_numero']] = true;
-            }
-
-            $areaLibre = 0.0;
-            $areaRetalMayor = 0.0;
-            $concentracionRetales = 0.0;
-            $ladoCortoMayor = 0.0;
-            $cantidadRetales = 0;
-
-            // No contar tableros completos sin usar como "retales": no son
-            // sobrantes de corte y distorsionarían la comparación.
-            foreach ($candidato['sobrantes'] as $sobrante) {
-                $claveHoja = $sobrante['hoja_id'] . ':' . $sobrante['hoja_numero'];
-                if (!isset($hojasUsadas[$claveHoja])) {
-                    continue;
-                }
-
-                $area = (float) ($sobrante['area'] ?? 0);
-                $largoRetal = (float) ($sobrante['largo'] ?? 0);
-                $anchoRetal = (float) ($sobrante['ancho'] ?? 0);
-
-                if (
-                    $area <= 0 ||
-                    $largoRetal + 0.000001 < (float) $configuracion['dimension_minima_retal_cm'] ||
-                    $anchoRetal + 0.000001 < (float) $configuracion['dimension_minima_retal_cm']
-                ) {
-                    continue;
-                }
-
-                $ladoCorto = min($largoRetal, $anchoRetal);
-
-                $areaLibre += $area;
-                $areaRetalMayor = max($areaRetalMayor, $area);
-                $ladoCortoMayor = max($ladoCortoMayor, $ladoCorto);
-                $concentracionRetales += $area * $area;
-                $cantidadRetales++;
-            }
-
-            // Prioridad acordada:
-            // 1. Más piezas colocadas.
-            // 2. Menos tableros abiertos.
-            // 3. Mejor aprovechamiento/retales como desempate.
-            $score = [
-                count($candidato['colocadas']),
-                -count($candidato['no_colocadas']),
-                -count($hojasUsadas),
-                round($areaLibre, 3),
-                round($areaRetalMayor, 3),
-                round($concentracionRetales, 3),
-                round($ladoCortoMayor, 3),
-                -$cantidadRetales,
-            ];
+            $score = $this->puntuarCandidato($candidato, $hojas, $configuracion);
 
             if ($mejor === null || $score > $mejorScore) {
                 $mejor = $candidato;
@@ -875,6 +916,60 @@ class CutListOptimizer
             }, $piezas),
             'sobrantes' => [],
         ];
+    }
+
+    /** Compara candidatos con las mismas unidades y umbrales que las estadísticas. */
+    private function puntuarCandidato(array $candidato, array $hojas, array $configuracion): array
+    {
+        $usadas = [];
+        $areaPiezas = 0.0;
+        foreach ($candidato['colocadas'] as $pieza) {
+            $usadas[$pieza['hoja_id'] . ':' . $pieza['hoja_numero']] = true;
+            $areaPiezas += (float) $pieza['largo'] * (float) $pieza['ancho'];
+        }
+        $areaConsumida = 0.0;
+        foreach ($hojas as $hoja) {
+            if (isset($usadas[$hoja['id'] . ':' . $hoja['numero']])) {
+                $areaConsumida += (float) $hoja['largo'] * (float) $hoja['ancho'];
+            }
+        }
+        $ladoMinimo = max(0.0, (float) ($configuracion['lado_minimo_retal_cm']
+            ?? $configuracion['dimension_minima_retal_cm'] ?? 10));
+        $areaMinima = max(0.0, (float) ($configuracion['area_minima_retal_cm2'] ?? 100));
+        $areaUtil = 0.0;
+        $concentracion = 0.0;
+        $cantidad = 0;
+        foreach ($candidato['sobrantes'] as $retal) {
+            if (!isset($usadas[$retal['hoja_id'] . ':' . $retal['hoja_numero']])) {
+                continue;
+            }
+            $largo = max(0.0, (float) $retal['largo']);
+            $ancho = max(0.0, (float) $retal['ancho']);
+            $area = round($largo * $ancho, 2);
+            if ($largo <= 0 || $ancho <= 0 || $largo + 0.000001 < $ladoMinimo
+                || $ancho + 0.000001 < $ladoMinimo || $area + 0.000001 < $areaMinima) {
+                continue;
+            }
+            $areaUtil += $area;
+            $concentracion += $area * $area;
+            $cantidad++;
+        }
+        $irrecuperable = max(0.0, $areaConsumida - $areaPiezas - $areaUtil);
+        $ratioUtil = $areaConsumida > 0 ? $areaUtil / $areaConsumida : 0;
+        $concentracionNormalizada = $areaConsumida > 0
+            ? $concentracion / ($areaConsumida * $areaConsumida) : 0;
+        $comun = [count($candidato['colocadas']), -count($candidato['no_colocadas'])];
+        $n = count($usadas);
+        $prioridad = $configuracion['prioridad_optimizacion'] ?? 'menor_cantidad_tableros';
+        $criterios = match ($prioridad) {
+            'menor_desperdicio' => [-round($irrecuperable, 4), -round($areaConsumida, 4), -$n,
+                round($ratioUtil, 9), round($concentracionNormalizada, 9), -$cantidad],
+            'mejores_retales' => [-$n, -round($areaConsumida, 4), round($concentracionNormalizada, 9),
+                round($ratioUtil, 9), -$cantidad],
+            default => [-$n, -round($areaConsumida, 4), round($ratioUtil, 9),
+                round($concentracionNormalizada, 9), -$cantidad],
+        };
+        return array_merge($comun, $criterios);
     }
 
     /**
@@ -1760,6 +1855,24 @@ class CutListOptimizer
                 );
 
 
+                // Reservar el ancho del corte entre piezas, no contra el borde.
+                $tolerancia = 0.000001;
+                $separacionSuficiente =
+                    $derecha + $kerf <= $otraX + $tolerancia
+                    || $otraDerecha + $kerf <= $x + $tolerancia
+                    || $abajo + $kerf <= $otraY + $tolerancia
+                    || $otraAbajo + $kerf <= $y + $tolerancia;
+
+                if (!$seSuperponen && !$separacionSuficiente) {
+                    $errores[] = [
+                        'tipo' => 'separacion_kerf_insuficiente',
+                        'pieza_id' => $pieza['pieza_id'],
+                        'etiqueta' => $pieza['etiqueta'],
+                        'otra_pieza_id' => $otraPieza['pieza_id'],
+                        'otra_etiqueta' => $otraPieza['etiqueta'],
+                    ];
+                }
+
                 if ($seSuperponen) {
 
                     $errores[] = [
@@ -1810,7 +1923,8 @@ class CutListOptimizer
         array $colocadas,
         array $hojas,
         array $sobrantes = [],
-        float $dimensionMinimaRetal = 20.0
+        float $dimensionMinimaRetal = 10.0,
+        float $areaMinimaRetal = 100.0
     ): array {
 
         // ==========================================
@@ -1918,7 +2032,8 @@ class CutListOptimizer
 
                 $recuperable = (
                     $largoRetal + 0.000001 >= $dimensionMinimaRetal &&
-                    $anchoRetal + 0.000001 >= $dimensionMinimaRetal
+                    $anchoRetal + 0.000001 >= $dimensionMinimaRetal &&
+                    $areaRetal + 0.000001 >= $areaMinimaRetal
                 );
 
                 $retalesDeEstaHoja[] = [
@@ -1930,7 +2045,7 @@ class CutListOptimizer
                     'recuperable' => $recuperable,
                     'motivo_no_recuperable' => $recuperable
                         ? null
-                        : 'Una de sus dimensiones es menor que ' . round($dimensionMinimaRetal, 2) . ' cm.',
+                        : 'No cumple el lado mínimo de ' . round($dimensionMinimaRetal, 2) . ' cm o el área mínima de ' . round($areaMinimaRetal, 2) . ' cm².',
                 ];
                 $areaRetales += $areaRetal;
 
@@ -1966,7 +2081,7 @@ class CutListOptimizer
             // ni dentro de rectángulos libres recuperables.
             $areaDesperdicio = max(
                 0.0,
-                $areaHoja - $areaPiezas - $areaRetales
+                $areaHoja - $areaPiezas - $areaRetalesRecuperables
             );
 
 
@@ -1990,9 +2105,8 @@ class CutListOptimizer
             // DESPERDICIO %
             // ======================================
 
-            $porcentajeDesperdicio =
-                100 -
-                $porcentajeAprovechamiento;
+            $porcentajeDesperdicio = $areaHoja > 0
+                ? ($areaDesperdicio / $areaHoja) * 100 : 0;
 
 
             // ======================================
@@ -2043,6 +2157,9 @@ class CutListOptimizer
                 'dimension_minima_retal_cm' =>
                 round($dimensionMinimaRetal, 2),
 
+                'area_minima_retal_cm2' => round($areaMinimaRetal, 2),
+                'area_sobrantes_no_recuperables' => round($areaRetales - $areaRetalesRecuperables, 2),
+
                 'retales' =>
                 $retalesDeEstaHoja,
 
@@ -2060,6 +2177,12 @@ class CutListOptimizer
                     $porcentajeDesperdicio,
                     2
                 ),
+
+                'porcentaje_retales_recuperables' => $areaHoja > 0
+                    ? round($areaRetalesRecuperables / $areaHoja * 100, 2) : 0,
+                'area_no_convertida' => max(0.0, $areaHoja - $areaPiezas),
+                'porcentaje_no_convertido' => $areaHoja > 0
+                    ? round(($areaHoja - $areaPiezas) / $areaHoja * 100, 2) : 0,
 
                 'cantidad_piezas' =>
                 count($piezasDeEstaHoja),
@@ -2096,7 +2219,7 @@ class CutListOptimizer
 
         $areaDesperdicioTotal = max(
             0.0,
-            $areaHojasTotal - $areaPiezasTotal - $areaRetalesTotal
+            $areaHojasTotal - $areaPiezasTotal - $areaRetalesRecuperablesTotal
         );
 
 
@@ -2112,9 +2235,8 @@ class CutListOptimizer
         }
 
 
-        $porcentajeDesperdicioTotal =
-            100 -
-            $porcentajeAprovechamientoTotal;
+        $porcentajeDesperdicioTotal = $areaHojasTotal > 0
+            ? ($areaDesperdicioTotal / $areaHojasTotal) * 100 : 0;
 
 
         return [
@@ -2144,6 +2266,9 @@ class CutListOptimizer
             'dimension_minima_retal_cm' =>
             round($dimensionMinimaRetal, 2),
 
+            'area_minima_retal_cm2' => round($areaMinimaRetal, 2),
+            'area_sobrantes_no_recuperables' => round($areaRetalesTotal - $areaRetalesRecuperablesTotal, 2),
+
             'cantidad_retales' =>
             $cantidadRetalesTotal,
 
@@ -2165,6 +2290,12 @@ class CutListOptimizer
             // --------------------------------------
             // DETALLE INDIVIDUAL
             // --------------------------------------
+
+            'porcentaje_retales_recuperables' => $areaHojasTotal > 0
+                ? round($areaRetalesRecuperablesTotal / $areaHojasTotal * 100, 2) : 0,
+            'area_no_convertida' => max(0.0, $areaHojasTotal - $areaPiezasTotal),
+            'porcentaje_no_convertido' => $areaHojasTotal > 0
+                ? round(($areaHojasTotal - $areaPiezasTotal) / $areaHojasTotal * 100, 2) : 0,
 
             'detalle_hojas' =>
             $detalleHojas,
@@ -4465,11 +4596,13 @@ class CutListOptimizer
             $cortes = [];
             $bloquesPendientes = [];
             $contador = 0;
+            $piezasTerminales = [];
+            $retalesTerminales = [];
 
             $recorrer = function (
                 array $nodo,
                 string $ruta = 'Tablero'
-            ) use (&$recorrer, &$cortes, &$bloquesPendientes, &$contador) {
+            ) use (&$recorrer, &$cortes, &$bloquesPendientes, &$contador, &$piezasTerminales, &$retalesTerminales) {
                 $tipo = $nodo['tipo'] ?? '';
 
                 if ($tipo === 'corte_vertical' || $tipo === 'corte_horizontal') {
@@ -4548,7 +4681,19 @@ class CutListOptimizer
                     return;
                 }
 
-                if ($tipo === 'bloque') {
+                if ($tipo === 'retal_protegido') {
+                    $claveRetal = (string) ($nodo['_retal_id'] ?? '');
+                    $retalesTerminales[$claveRetal] = ($retalesTerminales[$claveRetal] ?? 0) + 1;
+                    return;
+                }
+
+                if ($tipo === 'pieza') {
+                    $clave = ($nodo['pieza_id'] ?? '') . ':' . ($nodo['numero'] ?? '');
+                    $piezasTerminales[$clave] = ($piezasTerminales[$clave] ?? 0) + 1;
+                    return;
+                }
+
+                if ($tipo !== 'retal') {
                     $piezas = $nodo['piezas'] ?? [];
                     $bloquesPendientes[] = [
                         'ruta' => $ruta,
@@ -4566,10 +4711,33 @@ class CutListOptimizer
                 $recorrer($bloqueHoja['arbol']);
             }
 
+            $esperadas = $bloqueHoja['cantidad_piezas'] ?? count($piezasTerminales);
+            $repetidas = array_filter($piezasTerminales, fn ($cantidad) => $cantidad !== 1);
+            if (count($piezasTerminales) !== $esperadas || $repetidas !== []
+                || !isset($bloqueHoja['arbol'])) {
+                $bloquesPendientes[] = [
+                    'ruta' => 'Tablero', 'cantidad_piezas' => $esperadas,
+                    'motivo' => 'La secuencia no conserva todas las piezas originales una sola vez.',
+                ];
+            }
+
+            $retalesEsperados = (int) ($bloqueHoja['cantidad_retales_protegidos'] ?? 0);
+            $retalesRepetidos = array_filter($retalesTerminales, fn ($cantidad) => $cantidad !== 1);
+            if (count($retalesTerminales) !== $retalesEsperados || $retalesRepetidos !== []) {
+                $bloquesPendientes[] = [
+                    'ruta' => 'Tablero',
+                    'cantidad_retales_protegidos' => $retalesEsperados,
+                    'cantidad_retales_preservados' => count($retalesTerminales),
+                    'motivo' => 'La secuencia no garantiza la separacion integra de todos los retales recuperables.',
+                ];
+            }
+
             $resultado[] = [
                 'hoja_id' => $bloqueHoja['hoja_id'] ?? null,
                 'hoja_numero' => $bloqueHoja['hoja_numero'] ?? null,
                 'cantidad_cortes' => count($cortes),
+                'retales_protegidos' => $retalesEsperados,
+                'retales_preservados' => count($retalesTerminales),
                 'cortes' => $cortes,
                 'lista_completa' => count($bloquesPendientes) === 0,
                 'bloques_pendientes_revision' => $bloquesPendientes,
@@ -4579,284 +4747,119 @@ class CutListOptimizer
         return $resultado;
     }
 
+    /**
+     * Reconstruye una partición guillotina completa. Cada corte debe asignar
+     * TODAS las piezas a un lado sin tocar ninguna; también separa retales.
+     * Si no existe tal partición se conserva el bloque como pendiente.
+     */
     private function detectarBloquesRecursivos(
         array $colocadas,
         float $x,
         float $y,
         float $largo,
         float $ancho,
-        float $kerf
+        float $kerf,
+        bool $horizontalPrimero = false,
+        bool $posicionesDescendentes = false
     ): array {
-
-        // Piezas que están completamente dentro de este bloque
-        $piezasBloque = [];
-
+        $eps = 0.000001;
+        $kerf = max(0.0, $kerf);
+        $bloque = ['x' => $x, 'y' => $y, 'largo' => $largo, 'ancho' => $ancho];
+        if ($colocadas === []) {
+            return ['tipo' => 'retal'] + $bloque;
+        }
+        // No filtrar silenciosamente piezas fuera del bloque: perderlas haría
+        // que una lista incompleta aparentara estar terminada.
         foreach ($colocadas as $pieza) {
-
-            $piezaDerecha = $pieza['x'] + $pieza['largo'];
-            $piezaAbajo   = $pieza['y'] + $pieza['ancho'];
-
-            if (
-                $pieza['x'] >= $x &&
-                $pieza['y'] >= $y &&
-                $piezaDerecha <= $x + $largo + 0.01 &&
-                $piezaAbajo <= $y + $ancho + 0.01
-            ) {
-                $piezasBloque[] = $pieza;
+            if ($pieza['x'] < $x - $eps || $pieza['y'] < $y - $eps
+                || $pieza['x'] + $pieza['largo'] > $x + $largo + $eps
+                || $pieza['y'] + $pieza['ancho'] > $y + $ancho + $eps) {
+                return ['tipo' => 'bloque', 'piezas' => $colocadas] + $bloque;
             }
         }
-
-        // Si no hay piezas, es un retal
-        if (count($piezasBloque) === 0) {
-            return [
-                'tipo' => 'retal',
-                'x' => $x,
-                'y' => $y,
-                'largo' => $largo,
-                'ancho' => $ancho,
-            ];
-        }
-
-        // Si solamente hay una pieza, terminamos aquí
-        if (count($piezasBloque) === 1) {
-
-            $pieza = $piezasBloque[0];
-
-            return [
-                'tipo' => 'pieza',
-                'pieza_id' => $pieza['pieza_id'],
-                'numero' => $pieza['numero'],
-                'etiqueta' => $pieza['etiqueta'],
-                'x' => $pieza['x'],
-                'y' => $pieza['y'],
-                'largo' => $pieza['largo'],
-                'ancho' => $pieza['ancho'],
-                'rotada' => $pieza['rotada'],
-            ];
-        }
-
-        /*
-     * ==========================================
-     * BUSCAR CORTE VERTICAL
-     * ==========================================
-     */
-
-        $posicionesX = [];
-
-        foreach ($piezasBloque as $pieza) {
-
-            $derecha = $pieza['x'] + $pieza['largo'];
-
-            if (
-                $derecha > $x &&
-                $derecha < $x + $largo
-            ) {
-                $posicionesX[] = $derecha;
-            }
-
-            if (
-                $pieza['x'] > $x &&
-                $pieza['x'] < $x + $largo
-            ) {
-                $posicionesX[] = $pieza['x'];
+        if (count($colocadas) === 1) {
+            $pieza = $colocadas[0];
+            if (abs($pieza['x'] - $x) <= $eps && abs($pieza['y'] - $y) <= $eps
+                && abs($pieza['largo'] - $largo) <= $eps
+                && abs($pieza['ancho'] - $ancho) <= $eps) {
+                return ['tipo' => !empty($pieza['_retal_protegido']) ? 'retal_protegido' : 'pieza'] + $pieza;
             }
         }
-
-        usort($posicionesX, function ($a, $b) use ($x, $largo) {
-            $centro = $x + ($largo / 2);
-
-            return abs($b - $centro) <=> abs($a - $centro);
-        });
-
-        foreach ($posicionesX as $posicionX) {
-
-            $izquierda = [];
-            $derecha = [];
-
-            foreach ($piezasBloque as $pieza) {
-
-                $piezaDerecha = $pieza['x'] + $pieza['largo'];
-
-                if ($piezaDerecha <= $posicionX + 0.01) {
-                    $izquierda[] = $pieza;
+        foreach ($horizontalPrimero ? ['horizontal', 'vertical'] : ['vertical', 'horizontal'] as $direccion) {
+            $eje = $direccion === 'vertical' ? 'x' : 'y';
+            $dimension = $direccion === 'vertical' ? 'largo' : 'ancho';
+            $origen = $direccion === 'vertical' ? $x : $y;
+            $extension = $direccion === 'vertical' ? $largo : $ancho;
+            $fin = $origen + $extension;
+            $posiciones = [];
+            foreach ($colocadas as $pieza) {
+                $posiciones[] = (float) $pieza[$eje] + (float) $pieza[$dimension];
+                $posiciones[] = (float) $pieza[$eje] - $kerf;
+            }
+            if ($posicionesDescendentes) {
+                rsort($posiciones, SORT_NUMERIC);
+            } else {
+                sort($posiciones, SORT_NUMERIC);
+            }
+            $previa = null;
+            foreach ($posiciones as $posicion) {
+                if ($previa !== null && abs($posicion - $previa) <= $eps) {
+                    continue;
                 }
-
-                if ($pieza['x'] >= $posicionX + $kerf - 0.01) {
-                    $derecha[] = $pieza;
+                $previa = $posicion;
+                if ($posicion <= $origen + $eps || $posicion >= $fin - $eps) {
+                    continue;
                 }
-            }
-
-            if (
-                count($izquierda) > 0 &&
-                count($derecha) > 0
-            ) {
-
-                $anchoIzquierda = $posicionX - $x;
-                $anchoDerecha =
-                    ($x + $largo) -
-                    ($posicionX + $kerf);
-
-                if (
-                    $anchoIzquierda > 0 &&
-                    $anchoDerecha > 0
-                ) {
-
-                    return [
-                        'tipo' => 'corte_vertical',
-
-                        'x' => $posicionX,
-                        'y' => $y,
-
-                        'largo' => $largo,
-                        'ancho' => $ancho,
-
-                        'corte' => [
-                            'direccion' => 'vertical',
-                            'posicion' => $posicionX,
-                            'longitud' => $ancho,
-                            'kerf' => $kerf,
-                        ],
-
-                        'izquierda' =>
-                        $this->detectarBloquesRecursivos(
-                            $colocadas,
-                            $x,
-                            $y,
-                            $anchoIzquierda,
-                            $ancho,
-                            $kerf
-                        ),
-
-                        'derecha' =>
-                        $this->detectarBloquesRecursivos(
-                            $colocadas,
-                            $posicionX + $kerf,
-                            $y,
-                            $anchoDerecha,
-                            $ancho,
-                            $kerf
-                        ),
-                    ];
+                // Si la sierra sobrepasa el borde exterior solo consume la
+                // franja que pertenece a este bloque; no exige kerf al borde.
+                $finCorte = min($fin, $posicion + $kerf);
+                $antes = [];
+                $despues = [];
+                $valido = true;
+                foreach ($colocadas as $pieza) {
+                    if ($pieza[$eje] + $pieza[$dimension] <= $posicion + $eps) {
+                        $antes[] = $pieza;
+                    } elseif ($pieza[$eje] >= $finCorte - $eps) {
+                        $despues[] = $pieza;
+                    } else {
+                        $valido = false;
+                        break;
+                    }
                 }
+                if (!$valido) {
+                    continue;
+                }
+                $medidaAntes = $posicion - $origen;
+                $medidaDespues = max(0.0, $fin - $finCorte);
+                $nodo = ['tipo' => 'corte_' . $direccion] + $bloque;
+                $nodo['corte'] = [
+                    'direccion' => $direccion, 'posicion' => $posicion,
+                    'longitud' => $direccion === 'vertical' ? $ancho : $largo,
+                    'kerf' => $kerf,
+                    'kerf_en_bloque' => $finCorte - $posicion,
+                ];
+                if ($direccion === 'vertical') {
+                    $nodo['izquierda'] = $this->detectarBloquesRecursivos(
+                        $antes, $x, $y, $medidaAntes, $ancho, $kerf,
+                        $horizontalPrimero, $posicionesDescendentes);
+                    if ($medidaDespues > $eps) {
+                        $nodo['derecha'] = $this->detectarBloquesRecursivos(
+                            $despues, $finCorte, $y, $medidaDespues, $ancho, $kerf,
+                        $horizontalPrimero, $posicionesDescendentes);
+                    }
+                } else {
+                    $nodo['arriba'] = $this->detectarBloquesRecursivos(
+                        $antes, $x, $y, $largo, $medidaAntes, $kerf,
+                        $horizontalPrimero, $posicionesDescendentes);
+                    if ($medidaDespues > $eps) {
+                        $nodo['abajo'] = $this->detectarBloquesRecursivos(
+                            $despues, $x, $finCorte, $largo, $medidaDespues, $kerf,
+                        $horizontalPrimero, $posicionesDescendentes);
+                    }
+                }
+                return $nodo;
             }
         }
-
-        /*
-     * ==========================================
-     * BUSCAR CORTE HORIZONTAL
-     * ==========================================
-     */
-
-        $posicionesY = [];
-
-        foreach ($piezasBloque as $pieza) {
-
-            $abajo = $pieza['y'] + $pieza['ancho'];
-
-            if (
-                $abajo > $y &&
-                $abajo < $y + $ancho
-            ) {
-                $posicionesY[] = $abajo;
-            }
-
-            if (
-                $pieza['y'] > $y &&
-                $pieza['y'] < $y + $ancho
-            ) {
-                $posicionesY[] = $pieza['y'];
-            }
-        }
-
-        sort($posicionesY);
-
-        foreach ($posicionesY as $posicionY) {
-
-            $arriba = [];
-            $abajo = [];
-
-            foreach ($piezasBloque as $pieza) {
-
-                $piezaAbajo = $pieza['y'] + $pieza['ancho'];
-
-                if ($piezaAbajo <= $posicionY + 0.01) {
-                    $arriba[] = $pieza;
-                }
-
-                if ($pieza['y'] >= $posicionY + $kerf - 0.01) {
-                    $abajo[] = $pieza;
-                }
-            }
-
-            if (
-                count($arriba) > 0 &&
-                count($abajo) > 0
-            ) {
-
-                $altoArriba = $posicionY - $y;
-
-                $altoAbajo =
-                    ($y + $ancho) -
-                    ($posicionY + $kerf);
-
-                if (
-                    $altoArriba > 0 &&
-                    $altoAbajo > 0
-                ) {
-
-                    return [
-                        'tipo' => 'corte_horizontal',
-
-                        'x' => $x,
-                        'y' => $posicionY,
-
-                        'largo' => $largo,
-                        'ancho' => $ancho,
-
-                        'corte' => [
-                            'direccion' => 'horizontal',
-                            'posicion' => $posicionY,
-                            'longitud' => $largo,
-                            'kerf' => $kerf,
-                        ],
-
-                        'arriba' =>
-                        $this->detectarBloquesRecursivos(
-                            $colocadas,
-                            $x,
-                            $y,
-                            $largo,
-                            $altoArriba,
-                            $kerf
-                        ),
-
-                        'abajo' =>
-                        $this->detectarBloquesRecursivos(
-                            $colocadas,
-                            $x,
-                            $posicionY + $kerf,
-                            $largo,
-                            $altoAbajo,
-                            $kerf
-                        ),
-                    ];
-                }
-            }
-        }
-
-        /*
-     * ==========================================
-     * SI NO PODEMOS DIVIDIR
-     * ==========================================
-     */
-
-        return [
-            'tipo' => 'bloque',
-            'x' => $x,
-            'y' => $y,
-            'largo' => $largo,
-            'ancho' => $ancho,
-            'piezas' => $piezasBloque,
-        ];
+        return ['tipo' => 'bloque', 'piezas' => $colocadas] + $bloque;
     }
 }

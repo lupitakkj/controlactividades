@@ -31,4 +31,30 @@ Fecha: 2026-11-11. Revisión de la aplicación inspeccionada: `70a8889`. Alcance
 - **Pendiente · QA + backend:** conseguir la matriz de permisos y probar invitado, rol autorizado, rol denegado e ID fuera de alcance.
 - **Pendiente · database:** revisar esquema y plan de consulta en una copia autorizada; depende de disponer de un volcado o entorno aislado.
 - **Pendiente · frontend + QA:** comprobar el foco del modal y las preferencias con teclado y cuentas de prueba.
-- **Pendiente · coordinador:** probar selección de los cuatro perfiles TOML por nombre en un cliente que exponga esa opción. El puente entre chats es una propuesta de fase 2.
+- **Verificado · coordinador · 2026-11-11 (`550815a`):** la herramienta expuso y aceptó los cuatro tipos nativos definidos en `.codex/agents/`; los cuatro entregaron informes para ROP-01. El puente entre chats sigue siendo una propuesta de fase 2.
+
+## ROP-01 · Reapertura de pedidos terminados
+
+- **Propuesta pendiente de aprobación:** [reapertura segura en Control Operativo](propuesta-reapertura-pedidos.md), revisión `550815a`, 2026-11-11. El contrato propone permiso por pedido, transición con versión, auditoría atómica, cierre explícito tras retrabajo y clasificación operativa independiente del avance. No se implementó ningún cambio funcional.
+- **Verificado · frontend, backend, database y qa:** cuatro informes independientes recibidos y contrastados mediante lectura del repositorio. No hubo ejecución de la aplicación ni consultas a bases de datos.
+- **Pendiente · coordinación y negocio:** confirmar roles, cierre tras retrabajo, tratamiento de históricos, Almacén, Ruta Clave e inconsistencias previas. **Pendiente · database:** comprobar el esquema en una copia aislada. **Pendiente · frontend, backend y qa:** confirmar el contrato y ejecutar las pruebas de aceptación después de la aprobación e implementación.
+
+## COORD-03 · Piloto de comunicación entre chats
+
+- **Prototipo local implementado:** [verificaciones previas](resultado-piloto-coord-03.md), revisión base `550815a`, 2026-11-11. App Server respondió por stdio y las pruebas locales de SQLite pasaron. El entorno anterior no detectó una cuenta iniciada. El resultado posterior reportado por el usuario se distingue de las verificaciones locales en la revisión COORD-04.
+
+## COORD-04 · Ampliación a cuatro especialidades
+
+- **Piloto real completado:** cuatro conversaciones distintas, cuatro estados `accepted`, recuperación de Database y un único `qa_acknowledged` con veredicto `criterios_distintos`, corroborados en SQLite de solo lectura. La corrección de citas múltiples pasó 12 pruebas locales. [Evidencia y hash del paquete](resultado-piloto-coord-04.md#cierre-del-piloto-real)
+- [Diseño y criterios aprobados](propuesta-coord-04.md). El antecedente de COORD-03 en `acknowledged` con `qa_receipts=1` se conserva como resultado reportado por el usuario.
+
+## COORD-05 · Desarrollo colaborativo controlado
+
+- **Fase 1 local implementada y verificada:** 23 pruebas pasaron y la demostración ficticia generó un paquete con tres parches y un acuse QA local, pendiente de aprobación humana. El piloto real con cuatro chats Codex queda pendiente de autorización. [Resultado local y limitaciones](resultado-coord-05-fase-1.md) · [Diseño](propuesta-coord-05.md)
+- **Fase 2 · NO-GO:** la sonda sin inferencia de App Server pudo escribir en una carpeta hermana con las políticas `readOnly` y `workspaceWrite`. El modo Windows explícito rechazó el RPC completo, incluido el control positivo. Se requiere aislamiento verificado y un punto de entrada real antes de solicitar autorización para el piloto. [Auditoría y criterios](auditoria-coord-05-fase-2.md)
+- **Fase 3 · diseño pendiente de autorización:** se propone una VM Windows por rol, un coordinador en el host, un canal privado y propuestas de texto validadas antes de generar parches. La causa interna del fallo de App Server sigue abierta. El NO-GO se mantiene hasta comprobar el aislamiento y la recuperación con los criterios establecidos. [Propuesta de aislamiento](propuesta-aislamiento-coord-05.md)
+- **Rediseño secuencial autorizado para simuladores:** cuatro identidades persistentes con un cupo global, despacho por dependencias y recuperación sin reenvío automático. El diseño anterior de aislamiento se conserva como referencia. [Propuesta Sequential Worker](propuesta-secuencial-coord-05.md)
+- **Sequential Worker local implementado y verificado:** 28 pruebas pasaron y dos folios completaron ocho turnos simulados con un cupo global persistente. La recuperación real y la integración con App Server quedan fuera de esta fase. Se mantiene el NO-GO para agentes reales. [Resultados y comandos](resultado-coord-05-secuencial.md)
+- **Auditoría de integración · NO-GO:** el binario instalado es `0.167.0-alpha.4.1`. Su esquema admite salida estructurada. Falta verificar el catálogo efectivo, el bloqueo de despacho de herramientas y su persistencia al reanudar. La auditoría no ejecutó inferencia. [Capacidades, diseño y canarios](auditoria-integracion-codex-coord-05.md)
+- **Banco offline para alpha.4.1 implementado · NO-GO:** 36 pruebas automatizadas pasaron. El banco registró 32 escenarios conformes, un fallo de HTTP loopback en Node con permisos y 12 sin medir. La certificación del trabajador App Server y cualquier prueba con inferencia quedan pendientes. [Matriz y comandos de Windows](resultado-banco-canarios-coord-05.md)
+- **Perímetro de red · diseño pendiente de aprobación:** el hijo Node 24.15.0 con `--permission` realizó un GET directo al canario loopback. Se propone VM offline sin NIC, bloqueo de sockets del ejecutor dentro del invitado y canal no IP autenticado. La futura inferencia exige una salida separada y acotada. **NO-GO** hasta verificar el perímetro. [Diagnóstico, matriz y pruebas](propuesta-perimetro-red-coord-05.md)

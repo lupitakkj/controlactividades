@@ -78,8 +78,21 @@ Si no se puede escribir en los archivos, entregar el registro listo para copiar 
 - `config/database.php` define la conexión MySQL y lee `DB_CONNECTION`. La plantilla `.env.example` y el valor de respaldo de la configuración usan SQLite. MySQL es el motor indicado por `AGENTS.md`. La configuración efectiva de producción queda por verificar cuando un cambio dependa de ella.
 - `routes/web.php` contiene un grupo protegido con `auth` y acciones con permisos `can:`, entre ellas la importación de pedidos y los tickets de calidad. Al intervenir una ruta o acción, revisar sus controles de acceso.
 - El avance se calcula en `app/Models/Pedido.php` y en puntos específicos como `app/Http/Controllers/DespieceController.php`, `app/Http/Controllers/RutaClaveController.php` y `app/Services/AsignarRutaPorClave.php`. Preservar estos cálculos al intervenir otros módulos.
-- `database/sql/` contiene scripts SQL manuales. `AGENTS.md` exige preparar el SQL para MySQL y solicitar autorización explícita para crear o ejecutar migraciones de Laravel.
+- `database/sql/` contiene scripts SQL manuales. Para los cambios de RIJAYA, la política vigente exige SQL MySQL manual. El usuario ejecuta los scripts productivos en phpMyAdmin.
 - InfinityFree es el alojamiento indicado en `AGENTS.md`. La configuración del alojamiento no se verificó en esta revisión. Cualquier cambio en producción requiere autorización explícita.
+
+### 2026-11-13 — Memoria de Backend por slices
+
+**Estado:** Decisión de trabajo confirmada para RIJAYA. El chat **RIJAYA | 02 - Backend** mantiene el inventario y la continuidad de los slices en [BACKEND.md](especialidades/BACKEND.md). La bitácora central registra las intervenciones y el historial maestro conserva las decisiones confirmadas. El inventario identifica las dependencias de Frontend y Database y distingue la evidencia del repositorio de los antecedentes y las propuestas.
+
+
+### 2026-11-13 — Memoria de Frontend por slices
+
+**Estado:** Decisión de trabajo confirmada. El chat **RIJAYA | 03 - Frontend** mantiene el inventario, historial de interfaz y continuidad de los slices en [FRONTEND.md](especialidades/FRONTEND.md). Cada intervención con cambios registra cambios visuales y funcionales, archivos, pruebas y dependencias con Backend o Database en la memoria y la bitácora central.
+
+### 2026-11-13 — Rol del Coordinador General
+
+**Estado:** Decisión confirmada y documentada localmente. [AGENTS.md](../AGENTS.md) enlaza la [guía del Coordinador General](agent-context/coordinador-general.md). La guía define la coordinación por slices, el SQL manual y los requisitos de verificación, autorización y entrega. La autorización explícita aplica también a los commits locales.
 
 ### 2026-11-13 — Inicialización de Composer sin migraciones automáticas
 

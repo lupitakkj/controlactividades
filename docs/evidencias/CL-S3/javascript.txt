@@ -1,0 +1,1 @@
+7 scripts JavaScript: sintaxis OK. 11 aserciones de area/peso: OK. Sin DOM real, red o DB.

@@ -94,6 +94,11 @@ class ImportacionController extends Controller
                 'mimes:xlsx,xls',
                 'max:20480',
             ],
+        ], [
+            'archivos.required' => 'Selecciona al menos un archivo Excel.',
+            'archivos.*.uploaded' => 'El servidor no pudo recibir uno de los archivos. Comprueba el tamaño indicado en el formulario e intenta cargarlo por separado.',
+            'archivos.*.mimes' => 'Selecciona archivos Excel con formato .xlsx o .xls.',
+            'archivos.*.max' => 'Cada archivo Excel debe pesar como máximo 20 MB.',
         ]);
 
 
@@ -118,26 +123,23 @@ class ImportacionController extends Controller
             |--------------------------------------------------------------------------
             */
 
-                $spreadsheet =
-                    IOFactory::load(
-                        $archivo->getRealPath()
-                    );
+                $spreadsheet = null;
+                $rutaArchivo = $archivo->getRealPath();
+                $reader = IOFactory::createReaderForFile($rutaArchivo);
+                $reader->setReadEmptyCells(false);
+                $spreadsheet = $reader->load($rutaArchivo);
 
 
                 $hoja =
                     $spreadsheet->getActiveSheet();
 
 
-                $filas =
-                    $hoja->toArray(
-                        null,
-                        true,
-                        true,
-                        false
-                    );
+                $ultimaFila = $hoja->getHighestDataRow();
+                $ultimaColumna = $hoja->getHighestDataColumn(1);
+                $filas = $hoja->rangeToArray("A1:{$ultimaColumna}2");
 
 
-                if (count($filas) < 2) {
+                if ($ultimaFila < 2) {
 
                     throw new \Exception(
                         'El archivo no contiene filas de datos.'
@@ -254,6 +256,9 @@ class ImportacionController extends Controller
                 DB::transaction(function () use (
                     $filas,
                     $indice,
+                    $hoja,
+                    $ultimaColumna,
+                    $ultimaFila,
                     $pedidoNo,
                     $nombreArchivo,
                     $clavesExcluidas,
@@ -483,7 +488,7 @@ class ImportacionController extends Controller
                 */
 
                     foreach (
-                        array_slice($filas, 1)
+                        $hoja->rangeToArrayYieldRows("A2:{$ultimaColumna}{$ultimaFila}")
                         as $fila
                     ) {
 
@@ -722,6 +727,8 @@ class ImportacionController extends Controller
                     $e->getMessage(),
 
                 ];
+            } finally {
+                $spreadsheet?->disconnectWorksheets();
             }
         }
 

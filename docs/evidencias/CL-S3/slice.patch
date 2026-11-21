@@ -1,0 +1,952 @@
+--- a/app/Http/Controllers/CutListController.php
++++ b/app/Http/Controllers/CutListController.php
+@@ -6,6 +6,7 @@
+ use App\Models\Hoja;
+ use Illuminate\Http\Request;
+ use App\Services\CutListOptimizer;
++use App\Services\CutListMaterialSummary;
+ 
+ class CutListController extends Controller
+ {
+@@ -24,6 +25,10 @@
+ 
+         'permitir_rotacion' =>
+             'required|boolean',
++        'pesos_hojas' => 'sometimes|array|max:200',
++        'pesos_hojas.*' => 'array:unidad,valor',
++        'pesos_hojas.*.unidad' => 'required|in:kg_hoja,kg_m2',
++        'pesos_hojas.*.valor' => 'required|numeric|gt:0|max:1000000',
+     ]);
+ 
+ 
+@@ -51,11 +56,14 @@
+     // EJECUTAR MOTOR
+     // ==========================================
+ 
++    $pesosHojas = $datos['pesos_hojas'] ?? [];
++    unset($datos['pesos_hojas']);
+     $resultado = $optimizer->optimizar(
+         $piezas,
+         $hojas,
+         $datos
+     );
++    $resultado['resumen_materiales'] = (new CutListMaterialSummary)->summarize($resultado, $pesosHojas);
+ 
+ 
+     return response()->json([
+@@ -67,4 +75,4 @@
+         'resultado' => $resultado,
+     ]);
+ }
+-}+}
+--- /dev/null
++++ b/app/Services/CutListMaterialSummary.php
+@@ -0,0 +1,277 @@
++<?php
++
++namespace App\Services;
++
++/**
++ * Resumen dimensional sin persistencia. Las dimensiones del motor están en cm.
++ * El peso se estima por superficie: no modifica el acomodo ni incluye retales.
++ */
++class CutListMaterialSummary
++{
++    private const MAX_PIECES = 2000;
++    private const MAX_ADDITIONAL_SHEETS = 200;
++
++    public function summarize(array $resultado, array $pesosHojas = []): array
++    {
++        $piezas = $resultado['piezas'] ?? [];
++        $hojas = $resultado['hojas'] ?? [];
++        $pendientes = $resultado['colocacion']['no_colocadas'] ?? [];
++        $formatos = [];
++        foreach ($hojas as $hoja) {
++            // El motor expande una fila por hoja física; el peso es por formato.
++            $formatos[(string) $hoja['material_id']][(string) $hoja['id']] = $hoja;
++        }
++
++        $densidades = [];
++        $avisos = [];
++        foreach ($formatos as $materialId => $tipos) {
++            [$densidades[$materialId], $aviso] = $this->density($tipos, $pesosHojas);
++            if ($aviso !== null) {
++                $avisos[] = ['material_id' => $materialId, 'mensaje' => $aviso];
++            }
++        }
++
++        $filas = [];
++        $materiales = [];
++        $porUnidad = [];
++        $areaTotal = 0.0;
++        $pesoConocido = 0.0;
++        $pesoCompleto = true;
++        foreach ($piezas as $pieza) {
++            $materialId = (string) $pieza['material_id'];
++            $piezaId = (string) $pieza['id'];
++            $porUnidad[$piezaId . ':' . $pieza['numero']] = $pieza;
++            $area = $this->area($pieza);
++            if (!array_key_exists($materialId, $densidades)) {
++                $densidades[$materialId] = null;
++                $avisos[] = [
++                    'material_id' => $pieza['material_id'],
++                    'mensaje' => 'Peso no disponible: no hay un formato de hoja de referencia para este material.',
++                ];
++            }
++            $densidad = $densidades[$materialId] ?? null;
++            $peso = $densidad === null ? null : $area * $densidad;
++            $areaTotal += $area;
++            if ($peso === null) {
++                $pesoCompleto = false;
++            } else {
++                $pesoConocido += $peso;
++            }
++            $key = $materialId . ':' . $piezaId;
++            if (!isset($filas[$key])) {
++                $filas[$key] = [
++                    'pieza_id' => $pieza['id'],
++                    'material_id' => $pieza['material_id'],
++                    'etiqueta' => $pieza['etiqueta'] ?? '',
++                    'cantidad' => 0,
++                    'area_unitaria_m2' => $area,
++                    'area_total_m2' => 0.0,
++                    'peso_unitario_kg' => $peso,
++                    'peso_total_kg' => $peso === null ? null : 0.0,
++                ];
++            }
++            $filas[$key]['cantidad']++;
++            $filas[$key]['area_total_m2'] += $area;
++            if ($peso !== null) {
++                $filas[$key]['peso_total_kg'] += $peso;
++            }
++            $materiales[$materialId] ??= [
++                'material_id' => $pieza['material_id'],
++                'material' => $pieza['material'] ?? null,
++                'piezas_pendientes' => 0,
++                'area_pendiente_m2' => 0.0,
++                'incompatibles_grano' => 0,
++                'incompatibles_dimension' => 0,
++                'sin_formato_disponible' => 0,
++                'hojas_adicionales_estimadas' => 0,
++                'estado_estimacion' => 'sin_pendientes',
++                'tipos_hoja_estimados' => [],
++                'avisos' => [],
++            ];
++        }
++
++        $grupos = [];
++        foreach ($pendientes as $pendiente) {
++            $key = (string) $pendiente['pieza_id'] . ':' . $pendiente['numero'];
++            $pieza = $porUnidad[$key] ?? null;
++            if ($pieza === null) {
++                // No inferir geometría ni permisos de una unidad desconocida.
++                $avisos[] = ['mensaje' => 'Hay una pieza pendiente sin datos geométricos de referencia.'];
++                continue;
++            }
++            $materialId = (string) $pieza['material_id'];
++            $resumen = &$materiales[$materialId];
++            $resumen['piezas_pendientes']++;
++            $resumen['area_pendiente_m2'] += $this->area($pieza);
++            $resumen['hojas_adicionales_estimadas'] = null;
++            $resumen['estado_estimacion'] = 'pendiente';
++            if (($pieza['orientaciones'] ?? []) === []) {
++                $resumen['incompatibles_grano']++;
++                continue;
++            }
++            $tipos = array_values($formatos[$materialId] ?? []);
++            if ($tipos === []) {
++                $resumen['sin_formato_disponible']++;
++                continue;
++            }
++            // Preferir el mayor formato en el que esta unidad realmente cabe.
++            usort($tipos, fn ($a, $b) => $this->area($b) <=> $this->area($a));
++            $elegido = null;
++            foreach ($tipos as $tipo) {
++                foreach ($pieza['orientaciones'] as $orientacion) {
++                    if ($orientacion['largo'] <= $tipo['largo'] + 0.000001
++                        && $orientacion['ancho'] <= $tipo['ancho'] + 0.000001) {
++                        $elegido = $tipo;
++                        break 2;
++                    }
++                }
++            }
++            if ($elegido === null) {
++                $resumen['incompatibles_dimension']++;
++                continue;
++            }
++            $grupoKey = $materialId . ':' . $elegido['id'];
++            $grupos[$grupoKey] ??= ['material_id' => $materialId, 'hoja' => $elegido, 'piezas' => []];
++            $grupos[$grupoKey]['piezas'][] = $pieza;
++        }
++        unset($resumen);
++
++        $totalEstimadas = [];
++        $estimacionFallida = [];
++        $presupuestoHojas = self::MAX_ADDITIONAL_SHEETS;
++        $limiteTiempo = hrtime(true) + 5_000_000_000;
++        foreach ($grupos as $grupo) {
++            $materialId = $grupo['material_id'];
++            if (count($pendientes) > self::MAX_PIECES || hrtime(true) >= $limiteTiempo) {
++                $estimacionFallida[$materialId] = 'limite_calculo';
++                continue;
++            }
++            $estimacion = $this->estimate(
++                $grupo['piezas'],
++                $grupo['hoja'],
++                $resultado['configuracion'] ?? [],
++                $presupuestoHojas,
++                $limiteTiempo
++            );
++            if ($estimacion === null) {
++                $estimacionFallida[$materialId] = 'limite_o_distribucion_pendiente';
++                continue;
++            }
++            $totalEstimadas[$materialId] = ($totalEstimadas[$materialId] ?? 0) + $estimacion;
++            $materiales[$materialId]['tipos_hoja_estimados'][] = [
++                'hoja_id' => $grupo['hoja']['id'],
++                'largo' => $grupo['hoja']['largo'],
++                'ancho' => $grupo['hoja']['ancho'],
++                'hojas_adicionales' => $estimacion,
++            ];
++        }
++
++        foreach ($materiales as $materialId => &$resumen) {
++            if ($resumen['piezas_pendientes'] === 0) {
++                continue;
++            }
++            $incompatibles = $resumen['incompatibles_grano'] + $resumen['incompatibles_dimension']
++                + $resumen['sin_formato_disponible'];
++            if (isset($estimacionFallida[$materialId])) {
++                $resumen['estado_estimacion'] = $estimacionFallida[$materialId];
++                $resumen['avisos'][] = 'Estimación pendiente: se alcanzó el límite de cálculo o no se pudo completar una distribución válida.';
++            } elseif (isset($totalEstimadas[$materialId])) {
++                $resumen['hojas_adicionales_estimadas'] = $totalEstimadas[$materialId];
++                $resumen['estado_estimacion'] = $incompatibles > 0 ? 'estimado_parcial' : 'estimado';
++                $resumen['avisos'][] = 'Estimación geométrica para las piezas compatibles y formatos indicados; no garantiza el mínimo global.';
++            } else {
++                $resumen['estado_estimacion'] = 'incompatible_o_sin_formato';
++            }
++            if ($incompatibles > 0) {
++                $resumen['avisos'][] = 'Las piezas incompatibles o sin formato no se resuelven comprando más hojas iguales; revisar medidas, grano y giro.';
++            }
++        }
++        unset($resumen);
++
++        return [
++            'piezas' => array_values($filas),
++            'materiales' => array_values($materiales),
++            'area_total_m2' => $areaTotal,
++            'peso_total_kg' => $pesoCompleto ? $pesoConocido : null,
++            'peso_conocido_kg' => $pesoConocido,
++            'avisos' => $avisos,
++        ];
++    }
++
++    private function area(array $rect): float
++    {
++        return (float) $rect['largo'] * (float) $rect['ancho'] / 10000;
++    }
++
++    private function density(array $formatos, array $pesos): array
++    {
++        $densidades = [];
++        foreach ($formatos as $hoja) {
++            $dato = $pesos[$hoja['id']] ?? null;
++            $valor = $dato['valor'] ?? null;
++            if (!is_numeric($valor) || !is_finite((float) $valor) || (float) $valor <= 0
++                || !in_array($dato['unidad'] ?? null, ['kg_hoja', 'kg_m2'], true)
++                || $this->area($hoja) <= 0) {
++                return [null, 'Peso no disponible: falta una referencia válida para una hoja de este material.'];
++            }
++            $densidades[] = $dato['unidad'] === 'kg_hoja'
++                ? (float) $valor / $this->area($hoja) : (float) $valor;
++        }
++        if ($densidades === []) {
++            return [null, 'Peso no disponible: no hay referencias de hojas para este material.'];
++        }
++        $primera = $densidades[0];
++        foreach ($densidades as $densidad) {
++            if (abs($densidad - $primera) > max(0.000001, abs($primera) * 0.000001)) {
++                return [null, 'Peso no disponible: las referencias de este material son contradictorias.'];
++            }
++        }
++        return [$primera, null];
++    }
++
++    private function estimate(array $piezas, array $hoja, array $configuracion, int &$presupuestoHojas, int $limiteTiempo): ?int
++    {
++        $configuracion = array_merge([
++            'kerf' => 0.0,
++            'separar_materiales' => true,
++            'considerar_grano' => true,
++            'permitir_rotacion' => false,
++        ], $configuracion);
++        $pendientes = [];
++        foreach ($piezas as $i => $pieza) {
++            // ID sintético único por unidad permite descontar sin ambigüedad.
++            $pendientes[$i + 1] = (object) [
++                'id' => $i + 1,
++                'cantidad' => 1,
++                'largo' => $pieza['largo'],
++                'ancho' => $pieza['ancho'],
++                'material_id' => $pieza['material_id'],
++                'material' => null,
++                'etiqueta' => '',
++                'direccion_grano' => $pieza['direccion_grano'] ?? 'indiferente',
++                'permitir_rotacion' => $pieza['permitir_rotacion'] ?? false,
++            ];
++        }
++        $hojaSintetica = (object) [
++            'id' => 1, 'cantidad' => 1,
++            'largo' => $hoja['largo'], 'ancho' => $hoja['ancho'],
++            'material_id' => $hoja['material_id'], 'material' => null, 'etiqueta' => '',
++        ];
++        $usadas = 0;
++        while ($pendientes !== [] && $presupuestoHojas > 0 && hrtime(true) < $limiteTiempo) {
++            $presupuestoHojas--;
++            // Una hoja por pasada evita expandir inventarios grandes o búsqueda
++            // combinatoria. Cada pasada utiliza exactamente el motor vigente.
++            $resultado = (new CutListOptimizer)->optimizar(array_values($pendientes), [$hojaSintetica], $configuracion);
++            if (!($resultado['validacion']['correcta'] ?? false)
++                || ($resultado['colocacion']['colocadas'] ?? []) === []) {
++                return null;
++            }
++            foreach ($resultado['colocacion']['colocadas'] as $colocada) {
++                unset($pendientes[$colocada['pieza_id']]);
++            }
++            $usadas++;
++        }
++        return $pendientes === [] ? $usadas : null;
++    }
++}
+--- a/resources/views/cutlist/index.blade.php
++++ b/resources/views/cutlist/index.blade.php
+@@ -1048,6 +1048,19 @@
+             font-size: 12px;
+             color: #64748b;
+         }
++
++        .cutlist-measure-cell { min-width: 140px; white-space: nowrap; }
++        .cutlist-measure-cell small { display: block; color: #64748b; margin-top: 4px; }
++        .cutlist-weight-fields { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
++        .cutlist-weight-fields input { width: 90px; }
++        .cutlist-weight-fields select { width: 115px; }
++        .cutlist-weight-fields input, .cutlist-weight-fields select {
++            min-height: 36px; padding: 6px; border: 1px solid #cbd5e1; border-radius: 6px; background: white;
++        }
++        .cutlist-material-notice { margin: 12px 0; padding: 14px; border: 1px solid #cbd5e1; border-radius: 10px; background: #f8fafc; }
++        .cutlist-material-notice h3 { margin: 0 0 8px; }
++        .cutlist-material-notice p { margin: 6px 0; }
++        .cutlist-material-warning { border-color: #f59e0b; background: #fffbeb; }
+     </style>
+ </head>
+ 
+@@ -1525,6 +1538,7 @@
+                 </td>
+             `;
+ 
++                    fila.dataset.cutlistPieza = JSON.stringify(pieza);
+                     tbody.appendChild(fila);
+                 });
+ 
+@@ -1534,7 +1548,7 @@
+ 
+                 tbody.innerHTML = `
+             <tr>
+-                <td colspan="8" style="text-align:center; color:#dc2626; padding:25px;">
++                <td colspan="10" style="text-align:center; color:#dc2626; padding:25px;">
+                     No se pudieron cargar las piezas.
+                 </td>
+             </tr>
+@@ -1645,6 +1659,7 @@
+ 
+                 `;
+ 
++                        fila.dataset.cutlistHoja = JSON.stringify(hoja);
+                         tbodyHojas.appendChild(fila);
+ 
+                     });
+@@ -1659,7 +1674,7 @@
+                     tbodyHojas.innerHTML = `
+                 <tr>
+                     <td
+-                        colspan="6"
++                        colspan="8"
+                         style="text-align:center; color:#dc2626; padding:25px;"
+                     >
+                         No se pudieron cargar las hojas.
+@@ -2998,6 +3013,7 @@
+ 
+             `;
+ 
++                        fila.dataset.cutlistPieza = JSON.stringify(pieza);
+                         tbody.appendChild(fila);
+ 
+                     });
+@@ -4378,8 +4394,10 @@
+                         // OBTENER CONFIGURACIÓN
+                         // ==================================
+ 
+-                        const configuracion =
+-                            window.obtenerConfiguracionCutList();
++                        const configuracion = {
++                            ...window.obtenerConfiguracionCutList(),
++                            pesos_hojas: window.obtenerPesosHojasCutList?.() || {}
++                        };
+ 
+ 
+                         console.log(
+@@ -5050,6 +5068,9 @@
+ 
+                 contenedor.innerHTML =
+                     html;
++                window.mostrarResumenMaterialesCutList?.(
++                    resultado.resultado.resumen_materiales, contenedor
++                );
+ 
+                 // Selección sincronizada entre el plano y la lista.
+                 // No requiere una consulta adicional al servidor.
+@@ -5292,6 +5313,193 @@
+             }
+         });
+     </script>
++
++    <script>
++        // CL-S3: medidas calculadas y peso opcional, guardado solo en este navegador.
++        (() => {
++            const storageKey = 'cutlist_pesos_hojas_v1';
++            const units = ['kg_hoja', 'kg_m2'];
++            const areaM2 = (length, width) => Number(length) * Number(width) / 10000;
++            const validWeight = value => value && units.includes(value.unidad)
++                && Number.isFinite(Number(value.valor)) && Number(value.valor) > 0;
++            const weightDensity = (weight, area) => validWeight(weight) && area > 0
++                ? Number(weight.valor) / (weight.unidad === 'kg_hoja' ? area : 1) : null;
++            const format = (number, unit) => number === null || !Number.isFinite(number)
++                ? '—' : `${number.toLocaleString('es-MX', { maximumFractionDigits: 5 })} ${unit}`;
++            let weights = {};
++            let storageAvailable = true;
++            try {
++                const saved = JSON.parse(localStorage.getItem(storageKey) || '{}');
++                if (saved && typeof saved === 'object' && !Array.isArray(saved)) {
++                    Object.entries(saved).forEach(([id, value]) => {
++                        if (/^[1-9]\d*$/.test(id) && validWeight(value)) {
++                            weights[id] = { unidad: value.unidad, valor: Number(value.valor) };
++                        }
++                    });
++                }
++            } catch (_) { storageAvailable = false; }
++
++            function materialDensity(sheets, materialId) {
++                const references = sheets.filter(sheet => String(sheet.material_id) === String(materialId));
++                if (!references.length) return null;
++                const densities = references.map(sheet => weightDensity(weights[sheet.id], areaM2(sheet.largo, sheet.ancho)));
++                if (densities.some(value => value === null)) return null;
++                const density = densities[0];
++                return densities.every(value => Math.abs(value - density) <= Math.max(1e-6, Math.abs(density) * 1e-6))
++                    ? density : null;
++            }
++
++            window.cutlistMeasurements = { areaM2, validWeight, weightDensity, materialDensity };
++            window.obtenerPesosHojasCutList = () => {
++                const current = {};
++                document.querySelectorAll('[data-cutlist-hoja]').forEach(row => {
++                    const sheet = JSON.parse(row.dataset.cutlistHoja);
++                    if (validWeight(weights[sheet.id])) current[sheet.id] = weights[sheet.id];
++                });
++                return current;
++            };
++
++            document.addEventListener('DOMContentLoaded', () => {
++                const cards = document.querySelectorAll('main > .card');
++                const pieceTable = cards[0]?.querySelector('table');
++                const sheetTable = cards[1]?.querySelector('table');
++                if (!pieceTable || !sheetTable) return;
++                const subtitle = cards[1].querySelector('.card-subtitle');
++                const updateStorageNotice = () => {
++                    subtitle.textContent = storageAvailable
++                        ? 'Peso opcional: kg por hoja o kg/m². Se conserva solo en este navegador; no se guarda en la base de datos.'
++                        : 'Peso opcional: disponible durante esta sesión. El navegador no permite conservarlo al cerrar.';
++                };
++                updateStorageNotice();
++                [pieceTable, sheetTable].forEach(table => {
++                    const header = table.querySelector('thead tr');
++                    for (const title of ['Área', 'Peso (opcional)']) {
++                        const th = document.createElement('th');
++                        th.textContent = title;
++                        header.insertBefore(th, header.lastElementChild);
++                    }
++                });
++
++                const measureCell = (row, className) => {
++                    let cell = row.querySelector(`.${className}`);
++                    if (!cell) {
++                        cell = document.createElement('td');
++                        cell.className = `cutlist-measure-cell ${className}`;
++                        row.insertBefore(cell, row.lastElementChild);
++                    }
++                    return cell;
++                };
++                const showMeasure = (cell, unitValue, total, unit) => {
++                    cell.replaceChildren();
++                    cell.append(document.createTextNode(`${format(unitValue, unit)} / unidad`));
++                    const totalLabel = document.createElement('small');
++                    totalLabel.textContent = `${format(total, unit)} total`;
++                    cell.append(totalLabel);
++                };
++                function refresh() {
++                    const sheets = [...sheetTable.querySelectorAll('[data-cutlist-hoja]')]
++                        .map(row => JSON.parse(row.dataset.cutlistHoja));
++                    sheetTable.querySelectorAll('[data-cutlist-hoja]').forEach(row => {
++                        const sheet = JSON.parse(row.dataset.cutlistHoja);
++                        const area = areaM2(sheet.largo, sheet.ancho);
++                        showMeasure(measureCell(row, 'cutlist-area'), area, area * Number(sheet.cantidad), 'm²');
++                        const cell = measureCell(row, 'cutlist-weight');
++                        if (cell.querySelector('input')) return;
++                        const fields = document.createElement('div');
++                        fields.className = 'cutlist-weight-fields';
++                        const input = document.createElement('input');
++                        input.type = 'number'; input.min = '0.000001'; input.step = 'any'; input.placeholder = 'Sin dato';
++                        input.setAttribute('aria-label', `Peso opcional de hoja ${sheet.id}`);
++                        const select = document.createElement('select');
++                        select.setAttribute('aria-label', `Unidad de peso de hoja ${sheet.id}`);
++                        for (const [value, label] of [['kg_hoja', 'kg por hoja'], ['kg_m2', 'kg por m²']]) {
++                            const option = document.createElement('option'); option.value = value; option.textContent = label; select.append(option);
++                        }
++                        input.value = weights[sheet.id]?.valor ?? '';
++                        select.value = weights[sheet.id]?.unidad ?? 'kg_hoja';
++                        const help = document.createElement('small');
++                        const changeWeight = () => {
++                            if (input.value !== '' && (!Number.isFinite(input.valueAsNumber) || input.valueAsNumber <= 0)) {
++                                input.setCustomValidity('Introduce un peso mayor a cero o deja el campo vacío.');
++                                input.setAttribute('aria-invalid', 'true');
++                                delete weights[sheet.id];
++                            } else {
++                                input.setCustomValidity(''); input.removeAttribute('aria-invalid');
++                                if (input.value === '') delete weights[sheet.id];
++                                else weights[sheet.id] = { unidad: select.value, valor: input.valueAsNumber };
++                            }
++                            const density = weightDensity(weights[sheet.id], area);
++                            help.textContent = density === null ? 'Sin peso informado' : `${format(density * area, 'kg')} / hoja · ${format(density * area * Number(sheet.cantidad), 'kg')} total`;
++                            try { localStorage.setItem(storageKey, JSON.stringify(weights)); }
++                            catch (_) { storageAvailable = false; updateStorageNotice(); }
++                            refreshPieces([...sheetTable.querySelectorAll('[data-cutlist-hoja]')]
++                                .map(currentRow => JSON.parse(currentRow.dataset.cutlistHoja)));
++                        };
++                        input.addEventListener('input', changeWeight);
++                        select.addEventListener('change', changeWeight);
++                        fields.append(input, select); cell.append(fields, help);
++                        const density = weightDensity(weights[sheet.id], area);
++                        help.textContent = density === null ? 'Sin peso informado' : `${format(density * area, 'kg')} / hoja · ${format(density * area * Number(sheet.cantidad), 'kg')} total`;
++                    });
++                    refreshPieces(sheets);
++                }
++                function refreshPieces(sheets) {
++                    pieceTable.querySelectorAll('[data-cutlist-pieza]').forEach(row => {
++                        const piece = JSON.parse(row.dataset.cutlistPieza);
++                        const area = areaM2(piece.largo, piece.ancho);
++                        showMeasure(measureCell(row, 'cutlist-area'), area, area * Number(piece.cantidad), 'm²');
++                        const density = materialDensity(sheets, piece.material_id);
++                        const unitWeight = density === null ? null : density * area;
++                        const cell = measureCell(row, 'cutlist-weight');
++                        showMeasure(cell, unitWeight, unitWeight === null ? null : unitWeight * Number(piece.cantidad), 'kg');
++                        cell.title = density === null ? 'Informa pesos compatibles en todas las hojas de este material para calcular una estimación.' : 'Peso estimado según área y referencia del material; no incluye desperdicio.';
++                    });
++                }
++                new MutationObserver(refresh).observe(pieceTable.querySelector('tbody'), { childList: true });
++                new MutationObserver(refresh).observe(sheetTable.querySelector('tbody'), { childList: true });
++                refresh();
++            });
++
++            window.mostrarResumenMaterialesCutList = (summary, container) => {
++                if (!summary || !Array.isArray(summary.materiales)) return;
++                const panel = document.createElement('section');
++                panel.className = 'cutlist-material-notice';
++                panel.setAttribute('aria-label', 'Consumo y faltantes de material');
++                const heading = document.createElement('h3'); heading.textContent = 'Consumo y faltantes de material'; panel.append(heading);
++                const totals = document.createElement('p');
++                totals.textContent = `Área de piezas: ${format(summary.area_total_m2, 'm²')} · Peso estimado de piezas: ${format(summary.peso_total_kg, 'kg')}`;
++                panel.append(totals);
++                const addLine = (parent, text) => { const line = document.createElement('p'); line.textContent = text; parent.append(line); };
++                summary.materiales.forEach(material => {
++                    const block = document.createElement('div');
++                    block.className = 'cutlist-material-notice' + (Number(material.piezas_pendientes) > 0 ? ' cutlist-material-warning' : '');
++                    const title = document.createElement('strong'); title.textContent = material.material || `Material ${material.material_id}`; block.append(title);
++                    if (Number(material.piezas_pendientes) === 0) {
++                        addLine(block, 'Material suficiente: todas las piezas quedaron colocadas.');
++                    } else {
++                        addLine(block, `${material.piezas_pendientes} piezas pendientes · ${format(material.area_pendiente_m2, 'm²')} de piezas sin colocar.`);
++                        if (['estimado', 'estimado_parcial'].includes(material.estado_estimacion)
++                            && Number.isInteger(material.hojas_adicionales_estimadas)) {
++                            addLine(block, `Hojas adicionales estimadas para piezas compatibles: ${material.hojas_adicionales_estimadas}.`);
++                        } else {
++                            addLine(block, 'Hojas adicionales: no se pudo determinar una estimación con los formatos y límites disponibles.');
++                        }
++                        (material.tipos_hoja_estimados || []).forEach(sheet => addLine(block, `${sheet.hojas_adicionales} hojas de ${sheet.largo} × ${sheet.ancho} cm (formato de hoja ${sheet.hoja_id}).`));
++                        if (material.incompatibles_grano) addLine(block, `${material.incompatibles_grano} piezas incompatibles con grano/rotación: comprar más hojas no resuelve esta restricción.`);
++                        if (material.incompatibles_dimension) addLine(block, `${material.incompatibles_dimension} piezas no caben en los formatos disponibles.`);
++                        if (material.sin_formato_disponible) addLine(block, `${material.sin_formato_disponible} piezas sin un formato de hoja del material disponible.`);
++                    }
++                    (material.avisos || []).forEach(message => addLine(block, String(message)));
++                    panel.append(block);
++                });
++                (summary.avisos || []).forEach(message => addLine(panel,
++                    typeof message === 'object' && message !== null ? String(message.mensaje || '') : String(message)));
++                addLine(panel, 'Estimación geométrica: respeta dimensiones, grano, giro y kerf. El peso es opcional y no modifica el acomodo.');
++                container.prepend(panel);
++            };
++        })();
++    </script>
++
+ </body>
+ 
+-</html>+</html>
+--- /dev/null
++++ b/tests/Unit/CutListMaterialSummaryTest.php
+@@ -0,0 +1,183 @@
++<?php
++
++use App\Services\CutListMaterialSummary;
++use App\Services\CutListOptimizer;
++use Illuminate\Container\Container;
++use Illuminate\Support\Facades\Facade;
++use Illuminate\Support\Facades\Log;
++use PHPUnit\Framework\TestCase;
++use Psr\Log\NullLogger;
++
++final class CutListMaterialSummaryTest extends TestCase
++{
++    private mixed $oldApp;
++
++    protected function setUp(): void
++    {
++        $this->oldApp = Facade::getFacadeApplication();
++        Facade::clearResolvedInstances();
++        Facade::setFacadeApplication(new Container);
++        Log::swap(new Illuminate\Log\Logger(new NullLogger));
++    }
++
++    protected function tearDown(): void
++    {
++        Facade::clearResolvedInstances();
++        Facade::setFacadeApplication($this->oldApp);
++    }
++
++    private function makeResult(int $quantity = 4, int $stock = 1, bool $rotation = true, string $grain = 'indiferente'): array
++    {
++        return (new CutListOptimizer)->optimizar(
++            [(object) ['id'=>1,'cantidad'=>$quantity,'largo'=>108,'ancho'=>87.2,'material_id'=>1,'material'=>null,'etiqueta'=>'Sintetica','direccion_grano'=>$grain,'permitir_rotacion'=>$rotation]],
++            [(object) ['id'=>1,'cantidad'=>$stock,'largo'=>305,'ancho'=>122,'material_id'=>1,'material'=>null,'etiqueta'=>'Hoja sintetica']],
++            ['kerf'=>.3,'separar_materiales'=>true,'considerar_grano'=>true,'permitir_rotacion'=>$rotation]
++        );
++    }
++
++    public function testOptionalWeightAndAreaConversion(): void
++    {
++        $summary = (new CutListMaterialSummary)->summarize($this->makeResult(2));
++        self::assertEqualsWithDelta(.94176, $summary['piezas'][0]['area_unitaria_m2'], .0000001);
++        self::assertEqualsWithDelta(1.88352, $summary['area_total_m2'], .0000001);
++        self::assertNull($summary['peso_total_kg']);
++        self::assertNull($summary['piezas'][0]['peso_unitario_kg']);
++        self::assertSame(0, $summary['materiales'][0]['hojas_adicionales_estimadas']);
++    }
++
++    public function testKgPerSquareMetreAndKgPerSheetAreEquivalent(): void
++    {
++        $result = $this->makeResult(2);
++        $service = new CutListMaterialSummary;
++        $density = $service->summarize($result, [1=>['unidad'=>'kg_m2','valor'=>10]]);
++        $sheet = $service->summarize($result, [1=>['unidad'=>'kg_hoja','valor'=>37.21]]);
++        self::assertEqualsWithDelta(9.4176, $density['piezas'][0]['peso_unitario_kg'], .000001);
++        self::assertEqualsWithDelta(18.8352, $sheet['peso_total_kg'], .000001);
++        self::assertEqualsWithDelta($density['peso_total_kg'], $sheet['peso_total_kg'], .000001);
++    }
++
++    public function testShortageUsesGeometryRatherThanAreaOnly(): void
++    {
++        $summary = (new CutListMaterialSummary)->summarize($this->makeResult(10));
++        $material = $summary['materiales'][0];
++        self::assertSame(7, $material['piezas_pendientes']);
++        self::assertEqualsWithDelta(7 * .94176, $material['area_pendiente_m2'], .000001);
++        // Seven remaining pieces need3sheets, although area alone rounds to2.
++        self::assertSame(3, $material['hojas_adicionales_estimadas']);
++        self::assertSame('estimado', $material['estado_estimacion']);
++        self::assertSame(305.0, (float) $material['tipos_hoja_estimados'][0]['largo']);
++    }
++
++    public function testIncompatibleGrainDoesNotBecomePurchaseRecommendation(): void
++    {
++        $summary = (new CutListMaterialSummary)->summarize($this->makeResult(2, 1, false, 'vertical'));
++        $material = $summary['materiales'][0];
++        self::assertSame(2, $material['incompatibles_grano']);
++        self::assertNull($material['hojas_adicionales_estimadas']);
++        self::assertSame('incompatible_o_sin_formato', $material['estado_estimacion']);
++    }
++
++    public function testOversizeAndNoFormatAreReportedSeparately(): void
++    {
++        $result = $this->makeResult(1);
++        $piece = $result['piezas'][0];
++        $piece['orientaciones'] = [['largo'=>400,'ancho'=>400,'rotada'=>false]];
++        $result['piezas'] = [$piece];
++        $result['colocacion']['no_colocadas'] = [['pieza_id'=>1,'numero'=>1]];
++        $summary = (new CutListMaterialSummary)->summarize($result);
++        self::assertSame(1, $summary['materiales'][0]['incompatibles_dimension']);
++        self::assertNull($summary['materiales'][0]['hojas_adicionales_estimadas']);
++        $result['hojas'] = [];
++        $summary = (new CutListMaterialSummary)->summarize($result);
++        self::assertSame(1, $summary['materiales'][0]['sin_formato_disponible']);
++    }
++
++    public function testWeightContradictionIsNotSilentlyAveraged(): void
++    {
++        $result = $this->makeResult(1);
++        $result['hojas'][] = array_replace($result['hojas'][0], ['id'=>2]);
++        $summary = (new CutListMaterialSummary)->summarize($result, [
++            1=>['unidad'=>'kg_m2','valor'=>10],
++            2=>['unidad'=>'kg_m2','valor'=>20],
++        ]);
++        self::assertNull($summary['peso_total_kg']);
++        self::assertStringContainsString('contradictorias', $summary['avisos'][0]['mensaje']);
++    }
++
++    public function testInvalidOrMissingWeightRemainsUnknown(): void
++    {
++        foreach ([null, ['unidad'=>'kg_m2','valor'=>0], ['unidad'=>'otro','valor'=>10], ['unidad'=>'kg_m2','valor'=>INF]] as $weight) {
++            $summary = (new CutListMaterialSummary)->summarize($this->makeResult(1), [1=>$weight]);
++            self::assertNull($summary['peso_total_kg']);
++        }
++    }
++
++    public function testMaterialsAreNotSubstituted(): void
++    {
++        $result = $this->makeResult(1);
++        $result['piezas'][0]['material_id'] = 2;
++        $result['colocacion']['no_colocadas'] = [['pieza_id'=>1,'numero'=>1]];
++        $summary = (new CutListMaterialSummary)->summarize($result);
++        self::assertSame(2, $summary['materiales'][0]['material_id']);
++        self::assertSame(1, $summary['materiales'][0]['sin_formato_disponible']);
++        self::assertNull($summary['materiales'][0]['hojas_adicionales_estimadas']);
++    }
++
++    public function testEmptyInputHasNoShortage(): void
++    {
++        $summary = (new CutListMaterialSummary)->summarize([]);
++        self::assertSame([], $summary['piezas']);
++        self::assertSame([], $summary['materiales']);
++        self::assertSame(0.0, $summary['area_total_m2']);
++    }
++
++    public function testUsesSmallerFormatIfLargestDoesNotFit(): void
++    {
++        $result = $this->makeResult(1);
++        $result['piezas'][0]['largo'] = 90;
++        $result['piezas'][0]['ancho'] = 90;
++        $result['piezas'][0]['orientaciones'] = [['largo'=>90,'ancho'=>90,'rotada'=>false]];
++        $result['colocacion']['no_colocadas'] = [['pieza_id'=>1,'numero'=>1]];
++        $result['hojas'] = [
++            ['id'=>1,'numero'=>1,'largo'=>300,'ancho'=>50,'material_id'=>1],
++            ['id'=>2,'numero'=>1,'largo'=>100,'ancho'=>100,'material_id'=>1],
++        ];
++        $summary = (new CutListMaterialSummary)->summarize($result, [
++            1=>['unidad'=>'kg_hoja','valor'=>15],
++            2=>['unidad'=>'kg_m2','valor'=>10],
++        ]);
++        self::assertSame(1, $summary['materiales'][0]['hojas_adicionales_estimadas']);
++        self::assertSame(2, $summary['materiales'][0]['tipos_hoja_estimados'][0]['hoja_id']);
++        self::assertEqualsWithDelta(8.1, $summary['peso_total_kg'], .000001);
++    }
++
++    public function testCalculationLimitReturnsUnknownRatherThanZero(): void
++    {
++        $result = $this->makeResult(1);
++        $result['piezas'] = [];
++        $result['colocacion']['no_colocadas'] = [];
++        for ($i = 1; $i <= 2001; $i++) {
++            $result['piezas'][] = ['id'=>1,'numero'=>$i,'largo'=>10,'ancho'=>10,'material_id'=>1,'orientaciones'=>[['largo'=>10,'ancho'=>10,'rotada'=>false]]];
++            $result['colocacion']['no_colocadas'][] = ['pieza_id'=>1,'numero'=>$i];
++        }
++        $summary = (new CutListMaterialSummary)->summarize($result);
++        self::assertNull($summary['materiales'][0]['hojas_adicionales_estimadas']);
++        self::assertSame('limite_calculo', $summary['materiales'][0]['estado_estimacion']);
++    }
++
++    public function testExpiredTimeAndZeroSheetBudgetsDoNotRunOptimizer(): void
++    {
++        $service = new CutListMaterialSummary;
++        $method = new ReflectionMethod($service, 'estimate');
++        $piece = $this->makeResult(1)['piezas'];
++        $sheet = ['id'=>1,'largo'=>305,'ancho'=>122,'material_id'=>1];
++        $remaining = 200;
++        $expired = hrtime(true) - 1;
++        $args = [$piece,$sheet,[],&$remaining,$expired];
++        self::assertNull($method->invokeArgs($service,$args));
++        self::assertSame(200,$remaining);
++        $remaining = 0;
++        $args = [$piece,$sheet,[],&$remaining,hrtime(true) + 5_000_000_000];
++        self::assertNull($method->invokeArgs($service,$args));
++    }
++}
+--- /dev/null
++++ b/tests/Unit/CutListWeightValidationTest.php
+@@ -0,0 +1,54 @@
++<?php
++
++use App\Http\Controllers\CutListController;
++use App\Services\CutListOptimizer;
++use Illuminate\Http\Request;
++use Illuminate\Translation\ArrayLoader;
++use Illuminate\Translation\Translator;
++use Illuminate\Validation\Factory;
++use Illuminate\Validation\ValidationException;
++use PHPUnit\Framework\TestCase;
++
++final class CutListWeightValidationTest extends TestCase
++{
++    public function testActualControllerRulesBeforeAnyQuery(): void
++    {
++        $valid = ['kerf'=>.3,'separar_materiales'=>true,'considerar_grano'=>true,'permitir_rotacion'=>true];
++        $cases = [
++            [[], true],
++            [['pesos_hojas'=>[]], true],
++            [['pesos_hojas'=>[1=>['unidad'=>'kg_hoja','valor'=>37.21]]], true],
++            [['pesos_hojas'=>[1=>['unidad'=>'kg_m2','valor'=>10]]], true],
++            [['pesos_hojas'=>[1=>['unidad'=>'kg','valor'=>10]]], false],
++            [['pesos_hojas'=>[1=>['unidad'=>'kg_m2','valor'=>0]]], false],
++            [['pesos_hojas'=>[1=>['unidad'=>'kg_m2','valor'=>-1]]], false],
++            [['pesos_hojas'=>[1=>['unidad'=>'kg_m2','valor'=>'abc']]], false],
++            [['pesos_hojas'=>[1=>['unidad'=>'kg_m2']]], false],
++            [['pesos_hojas'=>[1=>['unidad'=>'kg_m2','valor'=>1000001]]], false],
++            [['pesos_hojas'=>[1=>['unidad'=>'kg_m2','valor'=>10,'extra'=>'invalid']]], false],
++            [['pesos_hojas'=>'invalid'], false],
++            [['pesos_hojas'=>array_fill(0,201,['unidad'=>'kg_m2','valor'=>10])], false],
++        ];
++        foreach ($cases as [$extra,$expected]) {
++            // Execute actual controller validation, then stop BEFORE Eloquent.
++            $request = new class(array_replace($valid,$extra)) extends Request {
++                public function validate(array $rules): array
++                {
++                    $factory = new Factory(new Translator(new ArrayLoader, 'en'));
++                    $factory->make($this->all(),$rules)->validate();
++                    throw new LogicException('validation_passed_before_queries');
++                }
++            };
++            try {
++                (new CutListController)->optimizar($request,new CutListOptimizer);
++                self::fail('Boundary guard did not stop controller');
++            } catch (ValidationException $e) {
++                self::assertFalse($expected);
++                self::assertNotEmpty($e->errors());
++            } catch (LogicException $e) {
++                self::assertTrue($expected);
++                self::assertSame('validation_passed_before_queries',$e->getMessage());
++            }
++        }
++    }
++}
+--- /dev/null
++++ b/tests/fixtures/cutlist-router.php
+@@ -0,0 +1,40 @@
++<?php
++// UI aislada CL-S3: solo fixtures sintéticos; no Laravel, Eloquent ni DB.
++if (PHP_SAPI !== 'cli-server' || ($_SERVER['SERVER_NAME'] ?? '') !== '127.0.0.1') {
++    http_response_code(403);
++    exit;
++}
++require dirname(__DIR__, 2).'/vendor/autoload.php';
++use Illuminate\Container\Container;
++use Illuminate\Support\Facades\Facade;
++use Illuminate\Support\Facades\Log;
++use App\Services\CutListOptimizer;
++use App\Services\CutListMaterialSummary;
++Facade::setFacadeApplication(new Container);
++Log::swap(new Illuminate\Log\Logger(new Psr\Log\NullLogger));
++$material = (object)['id'=>1,'nombre'=>'MDF SINTETICO 15 mm','espesor'=>15];
++$pieces = [(object)['id'=>1,'cantidad'=>7,'largo'=>108,'ancho'=>87.2,'material_id'=>1,'material'=>$material,'etiqueta'=>'PRUEBA AISLADA','direccion_grano'=>'indiferente','permitir_rotacion'=>true]];
++$sheets = [(object)['id'=>1,'cantidad'=>1,'largo'=>305,'ancho'=>122,'material_id'=>1,'material'=>$material,'etiqueta'=>'SINTETICA']];
++$path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
++if ($path === '/cutlist' && $_SERVER['REQUEST_METHOD'] === 'GET') {
++    header('Content-Type: text/html; charset=utf-8');
++    $html = file_get_contents(dirname(__DIR__,2).'/resources/views/cutlist/index.blade.php');
++    echo str_replace('<body>', '<body><div style="background:#fef3c7;padding:8px;text-align:center">ENTORNO AISLADO — datos sintéticos; sin base de datos</div>', $html);
++    exit;
++}
++header('Content-Type: application/json');
++if ($_SERVER['REQUEST_METHOD'] === 'GET' && in_array($path,['/api/piezas','/api/hojas','/api/materiales'],true)) {
++    echo json_encode(['success'=>true,'data'=>match($path){'/api/piezas'=>$pieces,'/api/hojas'=>$sheets,default=>[$material]}]);
++    exit;
++}
++if ($path === '/api/cutlist/optimizar' && $_SERVER['REQUEST_METHOD'] === 'POST') {
++    $input=json_decode(file_get_contents('php://input'),true) ?? [];
++    $config=['kerf'=>(float)($input['kerf']??.3),'separar_materiales'=>true,'considerar_grano'=>true,'permitir_rotacion'=>true];
++    $result=(new CutListOptimizer)->optimizar($pieces,$sheets,$config);
++    $result['resumen_materiales']=(new CutListMaterialSummary)->summarize($result,$input['pesos_hojas']??[]);
++    echo json_encode(['success'=>true,'resultado'=>$result]);
++    exit;
++}
++http_response_code(405);
++echo json_encode(['success'=>false,'message'=>'Operación fuera del fixture aislado']);
++
+--- a/docs/RIJAYA_BITACORA_CAMBIOS.md
++++ b/docs/RIJAYA_BITACORA_CAMBIOS.md
+@@ -289,3 +289,17 @@
+ **Pruebas:** PHPUnit sin configuración ni bootstrap Laravel, solo vendor/autoload.php y objetos sintéticos;6 pruebas98 aserciones OK. La copia inicial reproduce3 fallos con la suite inicial; versión corregida pasa.99piezas108x87.2 en hojas305x122 conkerf0.3:33hojas con giro,50 sin giro. Matriz24 combinaciones; separaciones X/Y, hojas distintas, encaje exacto, exceso dimensional, inventario insuficiente e incompatibles. Lint PHP y git diff --check OK. Un primer intento de logger PSR no aceptó arrays; adaptador Illuminate de pruebas corregido antes de repetir.
+ **Evidencia y limitaciones:** logs reales pruebas-antes.txt y pruebas-despues.txt; patch exclusivo y preservacion.json. Captura del registro no obtenida: navegador rechazó protocolo data: por política; no se intentó eludirla. No pruebas HTTP/navegador de optimización completa ni validación de taller o optimalidad general. Regresión de materiales mixtos y determinismo pendiente.
+ **Git y producción:** rama desarrollo; índice anterior SHA256 D174C0C6F8A713DB9F0641BD796048506FD3215ABF9167D8B18BC5387BB46948 conservado. Sin add/commit/push/merge/reset/stash/despliegue. Datos y producción intactos. Único candidato productivo: app/Services/CutListOptimizer.php, destino InfinityFree por verificar. Reversión mediante patch inverso exclusivo revisando primero cambios concurrentes. Estado: implementado y probado automáticamente, parcialmente verificado por evidencia visual/funcional pendiente. CL-S1 seguridad sigue pendiente.
++
++
++### 2026-11-18 11:45 — CL-S3: área, peso opcional y faltantes CutList
++
++**Solicitud autorizada:** mostrar área y peso opcional, admitiendo kg por hoja o kg/m²; indicar material faltante.
++**Alcance y contrato:** área unitaria/total calculada en m² desde cm; pesos opcionales por formato de hoja como configuración localStorage de este navegador (no DB), enviados en pesos_hojas. Kg/hoja se convierte por área de esa hoja a kg/m². Referencias faltantes o contradictorias producen null/—; sin densidades inventadas. Peso no influye en acomodo. Respuesta agrega resumen_materiales sin alterar motor CL-S2.
++**Faltantes:** por material, piezas pendientes y área, estimación de hojas adicionales por formato usando el motor real sobre unidades pendientes. Se distingue grano/giro, tamaño incompatible y ausencia de formato. Estimación heurística, no mínimo global. Límite2000unidades/200pasadas compartidas y5s cooperativos, no timeout duro; fuera de límite queda pendiente, no cero.
++**Delegación real:** /root/cl_s3_backend creó servicio+prueba; /root/cl_s3_frontend editó vista; /root/cl_s3_database revisó esquema documentado sin consultar bases; /root/cl_s3_qa revisó integración. Informes recibidos. QA y Database no ejecutaron app. Coordinación único editor de controlador, fixture, prueba de validación y documentos.
++**Archivos/rutas:** lista completa con rutas relativas y absolutas en docs/evidencias/CL-S3/README.md; raíz C:\Users\Ventas1\Documents\checador\checador. Cambios existentes del slice limitados a controlador/vista y cinco documentos; nuevos servicio, dos pruebas, fixture y evidencias. Copias iniciales temporales identificadas en README.
++**Pruebas:**19tests163assertions PHPunit directo, autoload únicamente, sin Laravel/Pest/RefreshDatabase/DB. Incluye12tests resumen,6regresiónCL-S2 y1test con13escenarios que ejecuta reglas reales del controlador y detiene flujo antes de Eloquent. No es HTTP422 real.7scriptsJS sintaxis y11aserciones propias OK; Frontend informó15aserciones puras adicionales sin sumarlas. Lint5PHP y diff--check OK. Sin credenciales introducidas.
++**Navegador real aislado:** puerto127.0.0.1:18763, router de fixtures sin DB ni Laravel; vista real y motor real con7piezas sintéticas108x87.2 y1hoja305x122. Resultado4pendientes/3.76704m²/2hojas adicionales. Sinpeso=>—;10kg/m² equivale37.21kg/hoja=>9.4176kg/pieza y65.9232kg total. Recarga conserva37.21kg_hoja local. Escritorio/móvil capturados; móvil mantiene desplazamiento horizontal, no rediseñoCL-S4. Cero errores consola observados. Servidor fixture detenido al terminar. Aviso debug preexistente al optimizar se cerró durante prueba, no corregido fuera de alcance.
++**Evidencias:** escritorio.jpg, sin-peso.jpg, movil-peso.jpg, movil-faltantes.jpg; snapshots navegador-escritorio.txt/navegador-movil.txt, phpunit.txt, javascript.txt, slice.patch, preservacion.json, backup-location.txt y README.md en docs/evidencias/CL-S3/.
++**Estado y pendientes:** parcialmente verificado: pruebas de motor y visual aisladas aprobadas; integración HTTP real Laravel/422, carga extensa y validación de taller pendientes. CL-S1 seguridad API continúa pendiente. Persistencia central y proyectos fuera de alcance. Un intento de cierre por consulta de procesos no localizó listener; se detuvo el proceso propio mediante su sesión.
++**Git y producción:** desarrollo; índice inicial intacto, cambios anteriores conservados; origin/desarrollo...HEAD0/0 según referencia local sin fetch. Sin add/commit/push/merge/reset/stash/despliegue. Sin SQL, migraciones o datos reales. Candidatos productivos: servicio nuevo, controlador y vista juntos, destino InfinityFree por verificar. Revertir solo diff exclusivo y retirar nuevos archivos tras comprobar cambios posteriores; no restablecer archivos enteros.
+--- a/docs/RIJAYA_HISTORIAL_MAESTRO.md
++++ b/docs/RIJAYA_HISTORIAL_MAESTRO.md
+@@ -128,3 +128,8 @@
+ ### 2026-11-18 11:20 — CL-S2: contrato geométrico local de CutList
+ 
+ Veta vertical requiere giro autorizado globalmente y por pieza; si no es posible, conservar la unidad no colocada. Kerf se exige entre piezas, no contra borde exterior. Implementado localmente;6 pruebas98 aserciones sin DB. Sin despliegue; ver bitácora y docs/evidencias/CL-S2/README.md. No implica garantía de optimalidad ni cierre de seguridad CL-S1.
++
++
++### 2026-11-18 11:45 — CL-S3: área/peso opcional y faltantes (local)
++
++Área automática m²; peso opcional kg/hoja o kg/m² conservado solo en navegador y recibido como configuración. Sin esquema nuevo ni persistencia central. Faltantes por material estimados por geometría, diferenciando incompatibles y límites. Implementado localmente;19tests163assertions y visual sintético aprobados; HTTP Laravel real pendiente. Ver docs/evidencias/CL-S3/README.md y bitácora. Sin despliegue.
+--- a/docs/especialidades/BACKEND.md
++++ b/docs/especialidades/BACKEND.md
+@@ -80,3 +80,8 @@
+ ### 2026-11-18 11:20 — CL-S2 CutList
+ 
+ Coordinación modificó únicamente CutListOptimizer (veta/rotación, unidades incompatibles y separación kerf) y creó tests/Unit/CutListOptimizerTest.php. Backend /root/cl_s2_backend, QA /root/cl_s2_qa y Database /root/cl_s2_database entregaron revisiones estáticas sin editar. Coordinación:6 pruebas98 aserciones aisladas OK; sin Laravel/DB/SQL. Evidencias, diff y limitaciones en docs/evidencias/CL-S2/README.md. Publicación pendiente, seguridad CL-S1 pendiente y captura bloqueada por política del navegador.
++
++
++### 2026-11-18 11:45 — CL-S3 CutList
++
++CutListMaterialSummary calcula medidas/pesos opcionales y estima hojas adicionales geométricamente con límites. CutListController valida configuración y agrega resumen_materiales; no cambia motorCL-S2.19tests163assertions incluyendo validación antes de consultas y regresión. Integración HTTP real pendiente. Evidencias, responsables y límites en docs/evidencias/CL-S3/README.md. No producción ni publicación.
+--- a/docs/especialidades/FRONTEND.md
++++ b/docs/especialidades/FRONTEND.md
+@@ -95,3 +95,8 @@
+ 
+ ### 2026-11-18 — USR-S1
+ Usuarios muestra generación criptográfica de16 caracteres, resultado identificado con Mostrar/Ocultar/Copiar/Cerrar y confirmación explícita por fila para restablecer. Solo Administrador web. Contratos JSON acordados con Backend; sin localStorage, logs de secretos ni HTML de usuario interpolado.23 aserciones sintéticas y compilación correctas; capturas reales escritorio/móvil con secretos ocultos. Restablecimiento manual confirmado por usuario; cancelación nativa real no certificada por timeout. Evidencia y límites en docs/evidencias/USR-S1/.
++
++
++### 2026-11-18 11:45 — CL-S3 CutList
++
++CutList muestra área unitaria/total y peso estimado de piezas/hojas. Peso opcional kg/hoja o kg/m² en localStorage explícito. Panel faltantes seguro con textContent; móviles mantienen scroll. Capturas reales de vista con fixtures sintéticos; recarga y equivalencia unidades probadas. Sin datos reales. Evidencias, responsables y límites en docs/evidencias/CL-S3/README.md. No producción ni publicación.
+--- a/docs/especialidades/DATABASE.md
++++ b/docs/especialidades/DATABASE.md
+@@ -156,3 +156,8 @@
+ 
+ ### 2026-11-18 — MySQL local recuperado
+ MariaDB10.4.32 caía con assertion slot después de iniciar InnoDB. Respaldo físico offline999 archivos y dump lógico fuera de Git. Ensayo copia33318 con todos los directorios InnoDB aislados arrancó al desactivar precarga; opción innodb_buffer_pool_load_at_startup=0 persistida en C:\xampp\mysql\bin\my.ini. Servicio local3307 recuperado, SELECT1/12usuarios/252pedidos y79 resultados checkOK. Aviso adicional importaciones MyISAM (cliente en uso/cierre previo) pendiente; sin REPAIR. No borrado de logs ni force_recovery ni importaciones. Detalles y rutas en bitácora y docs/evidencias/MYSQL-LOCAL-20261118/README.md. No producción ni publicación.
++
++
++### 2026-11-18 11:45 — CL-S3 CutList
++
++Modelos/esquema documental no confirman peso/densidad. Slice usa configuración de solicitud/navegador; no modifica modelos, esquema ni datos. Sin SQL/migraciones/conexiones a bases. Persistencia central requeriría validar estructura real y autorización posterior. Evidencias, responsables y límites en docs/evidencias/CL-S3/README.md. No producción ni publicación.

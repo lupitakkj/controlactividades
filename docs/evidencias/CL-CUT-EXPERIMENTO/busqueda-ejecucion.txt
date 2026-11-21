@@ -1,0 +1,7 @@
+vertical_first_ascending complete cuts= 17 states= 35 seconds= 0.0
+vertical_first_descending complete cuts= 17 states= 35 seconds= 0.0
+horizontal_first_ascending complete cuts= 18 states= 37 seconds= 0.0
+horizontal_first_descending complete cuts= 15 states= 31 seconds= 0.0
+memoized_search_at_most14 no_solution_at_most14_in_candidate_family cuts= None states= 1 seconds= 0.0
+memoized_best_at_most15 complete cuts= 15 states= 31 seconds= 0.0
+Best found: 15 ; no absolute continuous optimum claimed.

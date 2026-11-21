@@ -1,0 +1,415 @@
+--- a/resources/views/cutlist/index.blade.php
++++ b/resources/views/cutlist/index.blade.php
+@@ -1086,6 +1086,73 @@
+             .cutlist-carousel .resultado-hoja[hidden] { display: block !important; }
+             .cutlist-carousel .resultado-hoja { break-inside: avoid; }
+         }
++        /* CL-S5: mesa de trabajo con configuración compacta y plano amplio. */
++        body { height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
++        .topbar { height: 48px; min-height: 48px; padding: 0 20px; flex-shrink: 0; }
++        .container { max-width: none; width: 100%; padding: 14px 18px; flex: 1; min-height: 0; display: flex; flex-direction: column; }
++        .page-header { margin-bottom: 12px; flex-shrink: 0; gap: 12px; }
++        .page-header h1 { font-size: 23px; }
++        .page-header p { margin-top: 3px; font-size: 12px; }
++        .page-header .btn-secondary { padding: 8px 12px; font-size: 12px; }
++        .cutlist-workspace { display: grid; grid-template-columns: minmax(300px, 30%) minmax(0, 1fr); gap: 16px; flex: 1; min-height: 0; }
++        #cutlist-config-panel { min-width: 0; min-height: 0; display: flex; flex-direction: column; border: 1px solid #dbe3ee; background: #f8fafc; border-radius: 12px; overflow: hidden; }
++        .cutlist-config-scroll { min-height: 0; flex: 1; overflow: auto; padding: 10px; overscroll-behavior: contain; }
++        #cutlist-config-panel .card { margin-bottom: 10px; }
++        #cutlist-config-panel .card-header { padding: 10px; gap: 6px; align-items: flex-start; }
++        #cutlist-config-panel .card-title { font-size: 14px; }
++        #cutlist-config-panel .card-subtitle { font-size: 11px; line-height: 1.4; }
++        #cutlist-config-panel .btn-add { font-size: 11px; padding: 7px; white-space: nowrap; }
++        .cutlist-section-toggle { border: 1px solid #cbd5e1; background: #fff; border-radius: 6px; min-width: 32px; min-height: 32px; padding: 4px; color: #334155; flex-shrink: 0; }
++        .cutlist-section-content[hidden] { display: none !important; }
++        #cutlist-config-panel .table-wrapper { overflow: visible; }
++        #cutlist-config-panel table { min-width: 0 !important; width: 100%; display: block; table-layout: auto; }
++        #cutlist-config-panel thead { display: none; }
++        #cutlist-config-panel tbody { display: block; }
++        #cutlist-config-panel tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; padding: 10px; border-bottom: 1px solid #e2e8f0; }
++        #cutlist-config-panel tbody td { display: block; border: 0; padding: 0; min-width: 0; font-size: 12px; white-space: normal; overflow-wrap: anywhere; }
++        #cutlist-config-panel tbody td::before { content: attr(data-label); display: block; color: #64748b; font-size: 10px; margin-bottom: 4px; font-weight: 600; text-transform: uppercase; }
++        #cutlist-config-panel tbody td:last-child { grid-column: 1 / -1; text-align: right; }
++        #cutlist-config-panel tbody td:last-child::before { display: none; }
++        #cutlist-config-panel tbody td[colspan] { grid-column: 1 / -1; }
++        #cutlist-config-panel tbody td[colspan]::before { display: none; }
++        #cutlist-config-panel .cutlist-measure-cell { min-width: 0; }
++        #cutlist-config-panel .cutlist-weight-fields { gap: 4px; }
++        #cutlist-config-panel .cutlist-weight-fields input, #cutlist-config-panel .cutlist-weight-fields select { width: 100%; max-width: 100%; font-size: 12px; }
++        #cutlist-config-panel td input:not([type="checkbox"]), #cutlist-config-panel td select { max-width: 100%; }
++        #cutlist-config-panel .optimization-options { display: grid; grid-template-columns: 1fr; padding: 10px; gap: 8px; }
++        #cutlist-config-panel .option { padding: 10px; min-width: 0; }
++        #cutlist-config-panel .optimize-area { margin: 0; padding: 10px; border-top: 1px solid #dbe3ee; background: #fff; flex-shrink: 0; }
++        #cutlist-config-panel #btnOptimizar { width: 100%; min-height: 44px; padding: 10px; }
++        #cutlist-results-panel { min-width: 0; min-height: 0; margin-bottom: 0; overflow: auto; overscroll-behavior: contain; }
++        #cutlist-results-panel > .card-header { padding: 12px 16px; }
++        #cutlist-results-panel .cutlist-carousel { margin-top: 12px; }
++        #cutlist-results-panel .resultado-hoja { margin-left: 10px; margin-right: 10px; }
++        #cutlist-results-panel .cutlist-material-notice { padding: 10px; margin: 8px 0; font-size: 12px; }
++        #cutlist-results-panel .resultado-hoja-header { padding: 12px; }
++        .cutlist-mobile-tabs { display: none; }
++        @media (max-width: 900px) {
++            .container { padding: 10px; }
++            .page-header { align-items: flex-start; margin-bottom: 10px; }
++            .page-header h1 { font-size: 19px; }
++            .page-header p { font-size: 11px; }
++            .page-header .options { gap: 5px; flex-wrap: wrap; }
++            .page-header .btn-secondary { font-size: 11px; padding: 6px 8px; }
++            .cutlist-mobile-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px; flex-shrink: 0; }
++            .cutlist-mobile-tabs button { min-height: 44px; padding: 8px; border: 1px solid #cbd5e1; background: #fff; color: #334155; }
++            .cutlist-mobile-tabs button[aria-selected="true"] { background: #2563eb; color: #fff; border-color: #2563eb; }
++            .cutlist-workspace { display: block; }
++            #cutlist-config-panel, #cutlist-results-panel { height: 100%; }
++            .cutlist-workspace[data-active-panel="configuration"] #cutlist-results-panel,
++            .cutlist-workspace[data-active-panel="results"] #cutlist-config-panel { display: none; }
++            #cutlist-config-panel .card-title { font-size: 15px; }
++            #cutlist-results-panel .resultado-hoja { margin-left: 0; margin-right: 0; }
++        }
++        @media print {
++            body, .container, .cutlist-workspace, #cutlist-results-panel { display: block !important; height: auto !important; max-height: none !important; overflow: visible !important; }
++            .topbar, .page-header, #cutlist-config-panel, .cutlist-mobile-tabs { display: none !important; }
++            #cutlist-results-panel { width: 100% !important; }
++        }
++
+     </style>
+ </head>
+ 
+@@ -1121,9 +1188,16 @@
+         </div>
+ 
+ 
++        <div class="cutlist-mobile-tabs" role="tablist" aria-label="Panel de optimización">
++            <button id="cutlist-tab-configuration" type="button" role="tab" aria-selected="true" aria-controls="cutlist-config-panel">Configuración</button>
++            <button id="cutlist-tab-results" type="button" role="tab" aria-selected="false" aria-controls="cutlist-results-panel" tabindex="-1">Resultados</button>
++        </div>
++        <div class="cutlist-workspace" id="cutlist-workspace" data-active-panel="configuration">
++        <aside id="cutlist-config-panel" role="tabpanel" aria-labelledby="cutlist-tab-configuration">
++        <div class="cutlist-config-scroll">
+         <!-- PIEZAS -->
+ 
+-        <section class="card">
++        <section class="card" id="cutlist-pieces">
+ 
+             <div class="card-header">
+ 
+@@ -1263,7 +1337,7 @@
+ 
+         <!-- HOJAS -->
+ 
+-        <section class="card">
++        <section class="card" id="cutlist-sheets">
+ 
+             <div class="card-header">
+ 
+@@ -1351,7 +1425,7 @@
+ 
+         <!-- OPCIONES -->
+ 
+-        <section class="card">
++        <section class="card" id="cutlist-options">
+ 
+             <div class="card-header">
+ 
+@@ -1443,6 +1517,7 @@
+         </section>
+ 
+ 
++        </div><!-- configuración desplazable -->
+         <!-- OPTIMIZAR -->
+ 
+         <div class="optimize-area">
+@@ -1456,9 +1531,10 @@
+         </div>
+ 
+ 
++        </aside>
+         <!-- RESULTADOS -->
+ 
+-        <section class="card">
++        <section class="card" id="cutlist-results-panel" role="tabpanel" aria-labelledby="cutlist-tab-results">
+ 
+             <div class="card-header">
+ 
+@@ -1492,11 +1568,12 @@
+ 
+         </section>
+ 
++        </div><!-- espacio de trabajo -->
+     </main>
+     <script>
+         document.addEventListener('DOMContentLoaded', async function() {
+ 
+-            const tbody = document.querySelector('.card:first-of-type tbody');
++            const tbody = document.querySelector('#cutlist-pieces tbody');
+ 
+             try {
+                 const respuesta = await fetch('/api/piezas');
+@@ -1585,7 +1662,7 @@
+     <script>
+         document.addEventListener('DOMContentLoaded', function() {
+ 
+-            const tarjetas = document.querySelectorAll('.card');
++            const tarjetas = [document.getElementById('cutlist-pieces'), document.getElementById('cutlist-sheets')];
+ 
+             // La segunda tarjeta corresponde a Hojas
+             const tablaHojas = tarjetas[1];
+@@ -2937,7 +3014,7 @@
+                         throw new Error('La API de piezas devolvió un error');
+                     }
+ 
+-                    const tarjetas = document.querySelectorAll('.card');
++                    const tarjetas = [document.getElementById('cutlist-pieces'), document.getElementById('cutlist-sheets')];
+ 
+                     const tbody = tarjetas[0].querySelector('tbody');
+ 
+@@ -3057,7 +3134,7 @@
+             // EDICIÓN DIRECTA DE PIEZAS
+             // ==========================================
+ 
+-            const tablaPiezas = document.querySelectorAll('.card')[0];
++            const tablaPiezas = document.getElementById('cutlist-pieces');
+ 
+             const tbodyPiezas = tablaPiezas.querySelector('tbody');
+ 
+@@ -4461,8 +4538,6 @@
+                             resultado
+                         );
+ 
+-                        mostrarResultadoCutList(resultado);
+-
+                         // ==================================
+                         // COMPROBAR RESPUESTA
+                         // ==================================
+@@ -4502,6 +4577,9 @@
+ 
+                         }
+ 
++
++                        mostrarResultadoCutList(resultado);
++                        window.cutlistWorkspace?.show('results');
+ 
+                         // ==================================
+                         // MOSTRAR EN CONSOLA
+@@ -5384,7 +5462,7 @@
+             };
+ 
+             document.addEventListener('DOMContentLoaded', () => {
+-                const cards = document.querySelectorAll('main > .card');
++                const cards = [document.getElementById('cutlist-pieces'), document.getElementById('cutlist-sheets')];
+                 const pieceTable = cards[0]?.querySelector('table');
+                 const sheetTable = cards[1]?.querySelector('table');
+                 if (!pieceTable || !sheetTable) return;
+@@ -5524,6 +5602,68 @@
+         })();
+     </script>
+ 
++
++    <script>
++        // CL-S5: paneles reutilizan formularios y resultados existentes.
++        document.addEventListener('DOMContentLoaded', () => {
++            const workspace = document.getElementById('cutlist-workspace');
++            const tabs = [...document.querySelectorAll('.cutlist-mobile-tabs [role="tab"]')];
++            const names = ['configuration', 'results'];
++            const show = (name, focus = false) => {
++                if (!names.includes(name)) return;
++                const previousPanel = document.getElementById(name === 'results' ? 'cutlist-config-panel' : 'cutlist-results-panel');
++                const moveFocus = focus || (window.matchMedia('(max-width: 900px)').matches
++                    && previousPanel.contains(document.activeElement));
++                workspace.dataset.activePanel = name;
++                tabs.forEach((tab, index) => {
++                    const selected = names[index] === name;
++                    tab.setAttribute('aria-selected', String(selected));
++                    tab.tabIndex = selected ? 0 : -1;
++                    if (selected && moveFocus) tab.focus();
++                });
++            };
++            window.cutlistWorkspace = { show };
++            tabs.forEach((tab, index) => {
++                tab.addEventListener('click', () => show(names[index]));
++                tab.addEventListener('keydown', event => {
++                    let target;
++                    if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') target = 1 - index;
++                    else if (event.key === 'Home') target = 0;
++                    else if (event.key === 'End') target = 1;
++                    if (target !== undefined) { event.preventDefault(); show(names[target], true); }
++                });
++            });
++            ['cutlist-pieces', 'cutlist-sheets', 'cutlist-options'].forEach(id => {
++                const card = document.getElementById(id);
++                const header = card.querySelector('.card-header');
++                const content = document.createElement('div');
++                content.className = 'cutlist-section-content'; content.id = `${id}-content`;
++                [...card.children].filter(child => child !== header).forEach(child => content.append(child));
++                card.append(content);
++                const toggle = document.createElement('button');
++                toggle.type = 'button'; toggle.className = 'cutlist-section-toggle'; toggle.textContent = '−';
++                toggle.setAttribute('aria-expanded', 'true'); toggle.setAttribute('aria-controls', content.id);
++                toggle.setAttribute('aria-label', `Plegar o desplegar ${card.querySelector('.card-title').textContent.trim()}`);
++                toggle.addEventListener('click', () => {
++                    content.hidden = !content.hidden;
++                    toggle.setAttribute('aria-expanded', String(!content.hidden));
++                    toggle.textContent = content.hidden ? '+' : '−';
++                });
++                header.append(toggle);
++                const tbody = card.querySelector('tbody');
++                if (tbody) {
++                    const labelCells = () => {
++                        const labels = [...card.querySelectorAll('thead th')].map(th => th.textContent.trim());
++                        tbody.querySelectorAll('tr').forEach(row => [...row.children].forEach((cell, index) => {
++                            cell.dataset.label = labels[index] || 'Acciones';
++                        }));
++                    };
++                    new MutationObserver(labelCells).observe(tbody, { childList: true, subtree: true });
++                    labelCells();
++                }
++            });
++        });
++    </script>
+ 
+     <script>
+         // CL-S4: navegación sin clonar planos ni modificar el resultado del motor.
+--- a/tests/cutlist-carousel.test.cjs
++++ b/tests/cutlist-carousel.test.cjs
+@@ -19,7 +19,7 @@
+  trigger(type,e={}){for(const f of this.listeners[type]??[])f(e);}
+ }
+ const document={createElement:tag=>new Element(tag),createTextNode:text=>Object.assign(new Element('#text'),{textContent:text})};
+-const context={document,window:{getSelection:()=>({isCollapsed:true})}};vm.createContext(context);vm.runInContext(scripts.at(-1),context);
++const context={document,window:{getSelection:()=>({isCollapsed:true})}};vm.createContext(context);vm.runInContext(scripts.find(code=>code.includes('window.inicializarCarruselCutList =')),context);
+ const init=context.window.inicializarCarruselCutList;
+ let count=0;const check=(actual,expected)=>{assert.deepEqual(actual,expected);count++;};
+ const setup=n=>{const c=new Element;const sheets=Array.from({length:n},()=>Object.assign(new Element,{className:'resultado-hoja'}));c.append(...sheets);return {c,sheets};};
+--- /dev/null
++++ b/tests/cutlist-workspace.test.cjs
+@@ -0,0 +1,32 @@
++const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
++const html=fs.readFileSync(process.argv[2] || 'resources/views/cutlist/index.blade.php','utf8');
++const scripts=[...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].map(x=>x[1]);
++for(const script of scripts)new vm.Script(script);
++class Element{
++ constructor(cls=''){this.className=cls;this.dataset={};this.attrs={};this.children=[];this.listeners={};this.hidden=false;this.textContent='Seccion';}
++ setAttribute(k,v){this.attrs[k]=v;}
++ append(n){if(n.parent)n.parent.children=n.parent.children.filter(x=>x!==n);this.children.push(n);n.parent=this;}
++ querySelector(selector){return this.children.find(n=>'.'+n.className===selector)||null;}
++ contains(n){return this===n||this.children.some(x=>x.contains(n));}
++ addEventListener(type,fn){this.listeners[type]=fn;}
++ focus(){document.activeElement=this;}
++}
++const ids={};for(const id of ['cutlist-workspace','cutlist-config-panel','cutlist-results-panel','cutlist-pieces','cutlist-sheets','cutlist-options'])ids[id]=new Element;
++for(const id of ['cutlist-pieces','cutlist-sheets','cutlist-options']){const header=new Element('card-header'),title=new Element('card-title');header.append(title);ids[id].append(header);ids[id].append(new Element('original-content'));const query=ids[id].querySelector.bind(ids[id]);ids[id].querySelector=s=>s==='.card-title'?title:query(s);}
++const tabs=[new Element,new Element];let callback,mobile=false;
++const document={activeElement:null,getElementById:id=>ids[id],querySelectorAll:()=>tabs,createElement:()=>new Element,addEventListener:(event,fn)=>{callback=fn;}};
++const context={document,window:{matchMedia:()=>({matches:mobile})},MutationObserver:class{observe(){}}};vm.createContext(context);
++vm.runInContext(scripts.find(x=>x.includes('// CL-S5: paneles reutilizan')),context);callback();
++let count=0;const check=(actual,expected)=>{assert.deepEqual(actual,expected);count++;};
++const show=context.window.cutlistWorkspace.show;
++show('configuration');check(ids['cutlist-workspace'].dataset.activePanel,'configuration');check(tabs[0].attrs['aria-selected'],'true');check(tabs[1].tabIndex,-1);
++tabs[1].listeners.click();check(ids['cutlist-workspace'].dataset.activePanel,'results');check(tabs[1].attrs['aria-selected'],'true');show('invalid');check(ids['cutlist-workspace'].dataset.activePanel,'results');
++for(const key of ['ArrowLeft','Home']){tabs[1].listeners.keydown({key,preventDefault(){}});check(ids['cutlist-workspace'].dataset.activePanel,'configuration');check(document.activeElement===tabs[0],true);}
++tabs[0].listeners.keydown({key:'End',preventDefault(){}});check(ids['cutlist-workspace'].dataset.activePanel,'results');check(document.activeElement===tabs[1],true);
++mobile=true;const field=new Element;ids['cutlist-config-panel'].append(field);document.activeElement=field;show('results');check(document.activeElement===tabs[1],true);
++for(const id of ['cutlist-pieces','cutlist-sheets','cutlist-options']){const card=ids[id];const content=card.children.find(x=>x.className==='cutlist-section-content');check(content.children.length,1);const toggle=card.querySelector('.card-header').children.find(x=>x.className==='cutlist-section-toggle');toggle.listeners.click();check(content.hidden,true);check(toggle.attrs['aria-expanded'],'false');toggle.listeners.click();check(content.hidden,false);check(content.children.length,1);}
++check(/grid-template-columns: minmax\(300px, 30%\) minmax\(0, 1fr\)/.test(html),true);
++check(/\.cutlist-config-scroll[^}]*overflow: auto/.test(html),true);
++check(/#cutlist-results-panel[^}]*overflow: auto/.test(html),true);
++check(/@media print[\s\S]*#cutlist-results-panel[^}]*overflow: visible !important/.test(html),true);
++console.log(`${scripts.length} scripts sintaxis OK; ${count} aserciones paneles/tabs/foco/plegado/CSS OK. DOM sintetico, sin red ni DB.`);
+--- /dev/null
++++ b/tests/fixtures/cutlist-workspace-router.php
+@@ -0,0 +1,55 @@
++<?php
++// CL-S5: fixture CLI loopback con estado sintético JSON en carpeta temporal.
++if (PHP_SAPI !== 'cli-server' || ($_SERVER['SERVER_NAME'] ?? '') !== '127.0.0.1') { http_response_code(403); exit; }
++require dirname(__DIR__,2).'/vendor/autoload.php';
++use Illuminate\Container\Container;
++use Illuminate\Support\Facades\Facade;
++use Illuminate\Support\Facades\Log;
++use App\Services\CutListOptimizer;
++use App\Services\CutListMaterialSummary;
++Facade::setFacadeApplication(new Container);
++Log::swap(new Illuminate\Log\Logger(new Psr\Log\NullLogger));
++$stateDir=trim(getenv('RIJAYA_CL5_FIXTURE_DIR') ?: '');
++$tempRoot=rtrim(str_replace('/', DIRECTORY_SEPARATOR, sys_get_temp_dir()), DIRECTORY_SEPARATOR);
++$realDir=$stateDir ? realpath($stateDir) : false;
++if (!$realDir || strtolower(dirname($realDir)) !== strtolower($tempRoot) || !str_starts_with(basename($realDir),'rijaya-cl-s5-')) { http_response_code(503); exit('Fixture directory not isolated'); }
++$stateFile=$realDir.'/synthetic-state.json';
++$materials=[['id'=>1,'nombre'=>'MDF SINTETICO 15 mm','espesor'=>15]];
++$initial=['marker'=>'cl-s5-synthetic-only','piezas'=>[['id'=>1,'cantidad'=>7,'largo'=>108,'ancho'=>87.2,'material_id'=>1,'material'=>$materials[0],'etiqueta'=>'PRUEBA AISLADA','direccion_grano'=>'indiferente','permitir_rotacion'=>true]],'hojas'=>[['id'=>1,'cantidad'=>3,'largo'=>305,'ancho'=>122,'material_id'=>1,'material'=>$materials[0],'etiqueta'=>'SINTETICA']]];
++$state=is_file($stateFile) ? json_decode(file_get_contents($stateFile),true) : $initial;
++if (($state['marker']??'')!=='cl-s5-synthetic-only') {http_response_code(503);exit('Invalid fixture marker');}
++$materials=$state['materiales']??$materials;
++$path=parse_url($_SERVER['REQUEST_URI'],PHP_URL_PATH);$method=$_SERVER['REQUEST_METHOD'];
++if ($path==='/cutlist' && $method==='GET') {
++ header('Content-Type: text/html; charset=utf-8');
++ echo str_replace('<body>','<body><div style="background:#fef3c7;padding:4px;text-align:center">CL-S5 AISLADO — datos sintéticos; sin base de datos</div>',file_get_contents(dirname(__DIR__,2).'/resources/views/cutlist/index.blade.php'));exit;
++}
++header('Content-Type: application/json');
++$input=json_decode(file_get_contents('php://input'),true)??[];
++if ($path==='/api/materiales' && $method==='GET') {echo json_encode(['success'=>true,'data'=>$materials]);exit;}
++if (preg_match('#^/api/materiales(?:/(\d+))?$#',$path,$match) && in_array($method,['POST','PUT'],true)) {
++ if ($method==='POST') {$material=['id'=>max(array_column($materials,'id'))+1,'nombre'=>$input['nombre']??'SINTETICO','espesor'=>$input['espesor']??15];$materials[]=$material;}
++ else {$id=(int)($match[1]??0);foreach($materials as &$materialRow){if($materialRow['id']===$id){$materialRow['nombre']=$input['nombre']??$materialRow['nombre'];$material=$materialRow;}}unset($materialRow);}
++ if (!isset($material)) {http_response_code(404);echo json_encode(['success'=>false]);exit;}
++ $state['materiales']=$materials;
++ foreach(['piezas','hojas'] as $type){foreach($state[$type] as &$row){if($row['material_id']===$material['id'])$row['material']=$material;}unset($row);}
++ file_put_contents($stateFile,json_encode($state),LOCK_EX);echo json_encode(['success'=>true,'data'=>$material]);exit;
++}
++
++if (preg_match('#^/api/(piezas|hojas)(?:/(\d+))?$#',$path,$match)) {
++ $type=$match[1];$id=isset($match[2])?(int)$match[2]:null;
++ if ($method==='GET') {$data=$id===null?$state[$type]:(array_values(array_filter($state[$type],fn($row)=>$row['id']===$id))[0]??null);echo json_encode(['success'=>true,'data'=>$data]);exit;}
++ if ($method==='PUT' && $id!==null) {
++  foreach($state[$type] as &$row) {if($row['id']===$id){$row=array_replace($row,array_intersect_key($input,$row));$row['material']=$materials[0];$updated=$row;}}unset($row);
++  file_put_contents($stateFile,json_encode($state),LOCK_EX);echo json_encode(['success'=>true,'data'=>$updated??null]);exit;
++ }
++ if ($method==='POST' && $id===null) {$row=array_replace($initial[$type][0],$input);$row['id']=max(array_column($state[$type],'id'))+1;$row['material']=$materials[0];$state[$type][]=$row;file_put_contents($stateFile,json_encode($state),LOCK_EX);echo json_encode(['success'=>true,'data'=>$row]);exit;}
++}
++if ($path==='/api/cutlist/optimizar' && $method==='POST') {
++ $pieces=array_map(fn($v)=>(object)$v,$state['piezas']);$sheets=array_map(fn($v)=>(object)$v,$state['hojas']);
++ foreach($pieces as $p)$p->material=(object)$p->material;foreach($sheets as $h)$h->material=(object)$h->material;
++ $config=['kerf'=>(float)($input['kerf']??.3),'separar_materiales'=>(bool)($input['separar_materiales']??true),'considerar_grano'=>(bool)($input['considerar_grano']??true),'permitir_rotacion'=>(bool)($input['permitir_rotacion']??true)];
++ $result=(new CutListOptimizer)->optimizar($pieces,$sheets,$config);$result['resumen_materiales']=(new CutListMaterialSummary)->summarize($result,$input['pesos_hojas']??[]);
++ echo json_encode(['success'=>true,'resultado'=>$result]);exit;
++}
++http_response_code(405);echo json_encode(['success'=>false,'message'=>'Fuera del fixture aislado']);
+--- a/docs/RIJAYA_BITACORA_CAMBIOS.md
++++ b/docs/RIJAYA_BITACORA_CAMBIOS.md
+@@ -315,3 +315,16 @@
+ **Evidencias:** docs/evidencias/CL-S4/: escritorio.jpg, movil.jpg, estructura-antes.txt, estructura-despues.txt, navegador.json, phpunit.txt, javascript.txt, slice.patch, preservacion.json, backup-location.txt y README.md. Lista completa/rutas absolutas enREADME; raíz C:\Users\Ventas1\Documents\checador\checador. Archivosnuevos pruebas: tests/cutlist-carousel.test.cjs y tests/fixtures/cutlist-carousel-router.php.
+ **Pendientes y estado:** parcialmente verificado. Gesto touch probado porhandlersDOMsintético, no dispositivo físico; impresión verificada estáticamente porCSS, no impresiónreal. Integración HTTP Laravel/producción no ejecutada. Móvil mantiene plano existente, sin rediseñar motor. CL-S1seguridad siguependiente.
+ **Git/producción/SQL:** desarrollo; índice inicial y cambios anteriores preservados. Sin add/commit/push/merge/reset/stash/despliegue. Sin SQL/migraciones ni bases. Único candidato productivo es vista, destino InfinityFree porverificar. Reversión con diff exclusivo tras revisar cambios posteriores; nunca restaurar vista completa porque incluyeCL-S3. No iniciar otro slice sin autorización.
++
++
++### 2026-11-18 16:37 — CL-S5: configuración izquierda y resultados derecha
++
++**Solicitud autorizada:** panel configuración compacto≈30%, resultados≈70%, desplazamiento independiente; móvil Configuración/Resultados. Conservar cálculos, pesos y carrusel.
++**Implementación:** Frontend /root/cl_s5_frontend editó únicamente resources/views/cutlist/index.blade.php. IDs estables para sustituir selectores .card posicionales, fichas con mismosTD/data-campo yhandlers, secciones plegables yOptimizar fijo; resultadosamplios; pestañasARIA teclado ypaso aResultados solo tras optimizaréxito; printCSS liberaoverflow. Modales fuera paneles. Coordinación no editó la vista después del editor.
++**Delegación real:** Backend /root/cl_s5_backend yDatabase /root/cl_s5_database completaron revisiones estáticas; Frontend yQA /root/cl_s5_qa entregaron avances pero agotaronlímite antes informe final. No declarar sus tareas completadas; Coordinación realizó pruebas yconsolidación. QA no ejecutóapp.
++**Concurrencia confirmada porusuario:** otrochat modificó MaterialController.php, routes/api.php yla mismavista (materiales,CL-S6zoom,CL-S7filascompactas). Usuario autorizó conservar yverificar juntos. No se sobrescribieron ni se atribuyen aCL-S5. Hashes confirmados conservados. vista-exclusiva.patch separa CL-S5 de esosbloques, usando candidato temporal9scripts probado; vista real combinada12scripts permaneceíntegra. Estos cambiosconcurrentes requieren su revisión/documentación propia.
++**Pruebas:**19tests163assertions PHPunit sinLaravel/DB;36aserciones carrusel,32paneles/tabs/foco/plegado/CSS.12scriptscombinados sintaxisOK; candidatoCL-S5solo9scripts/32asercionesOK. Sintaxisfixture ydiff--checkOK. Pruebas específicas del layout en tests/cutlist-workspace.test.cjs; ajuste harnesscarrusel ya no depende del último script.
++**Navegador real aislado:**127.0.0.1:18765, fixture CLIloopback sin Laravel/Eloquent/DB; edición únicamente JSONtemporal conmarcador. CSSviewport1600x900: configuración469.20px, resultados1078.83px, ambos terminan886.02px ybotónOptimizar874.77px. Editó8piezas/2hojas,10kg/m²=>9.4176kg/pieza75.3408kg total; optimizó2hojas/2piezaspendientes/1adicional. Modalhoja fuera panel; creación yrenombrado de material sintético confirmados enselector. No crearhojas/datosreales. Estadofixture yobservaciones en evidencia; no confundirfixtureconvalidaciónHTTP/controladorreal.
++**Limitaciones reales:** navegadorintegrado se desconectó durante ensayo zoom, herramienta retirada; desenlace zoom no confirmado. Control alternativo escritorio detectó actividadusuario yno se continuó sobre su navegación. VisualmóvilCL-S5, zoom/ampliaciónCL-S6, impresiónreal yHTTP Laravel pendientes. Tabs cubiertas sintéticamente, no declarar visualmóvil realizada. Puerto18765 sinlistener tras terminación deherramientas, comprobado por socketloopback. No cambios producción.
++**Evidencias yarchivos:** inventario exacto rutasrelativas/absolutas en docs/evidencias/CL-S5/README.md; raíz C:\Users\Ventas1\Documents\checador\checador. Captura real modal-material.jpg; observaciones-visuales.json documenta observacionesdelaherramienta (no export crudo); estado-sintetico.json; logsPHP/JS; parchespropios ypreservacion.json. Copias temporales identificadas enbackup-location.txt.
++**Estado:** implementado localmente/parcialmente verificado. Pendientes visuales explícitos yseguridadCL-S1. Sin comenzar otro slice. Git desarrollo, índice previo intacto; sin add/commit/push/merge/reset/stash/despliegue. Sin SQL/migraciones ni base real. Único candidatoCL-S5 es vista pero versiónactualtambiénincluyeotroscambios: revisar conjunto antes publicar; destinoInfinityFreeporverificar. Revertir solo hunkspropios tras revisar conflictos, no restaurarvista completa.
+--- a/docs/RIJAYA_HISTORIAL_MAESTRO.md
++++ b/docs/RIJAYA_HISTORIAL_MAESTRO.md
+@@ -138,3 +138,8 @@
+ ### 2026-11-18 13:29 — CL-S4: presentación de hojas en carrusel (local)
+ 
+ Decisión autorizada: una hoja completa por vez, Anterior/Siguiente, indicador/selector y Ver todas; resumen queda fuera. Nodos originales conservan planos, cotas y selección. No cambia cálculo. Implementación y pruebas aisladas en docs/evidencias/CL-S4/README.md; gesto físico e impresión real pendientes. Sin despliegue.
++
++
++### 2026-11-18 16:37 — CL-S5: distribución de trabajo CutList (local)
++
++Autorizado: configuraciónizquierda≈30%, resultadosderecha≈70%, scrollindependiente yOptimizar accesible; móvilpestañas. IDsestables conservan editores/pesos/carrusel. Usuario confirmó preservar trabajo concurrente materiales/CL-S6/CL-S7. Implementación local; pruebas aisladas aprobadas yvisualmóvil/zoompendingporherramientainterrumpida. Ver docs/evidencias/CL-S5/README.md. Sin despliegue niSQL.
+--- a/docs/especialidades/FRONTEND.md
++++ b/docs/especialidades/FRONTEND.md
+@@ -105,3 +105,8 @@
+ ### 2026-11-18 13:29 — CL-S4: carrusel CutList
+ 
+ Vista cutlist/index.blade.php agrupa hoja completa (encabezado/plano/lista) y muestra una por vez. Navegación accesible, selector, Ver todas, flechas y swipe neutro; impresiónCSS conserva todas. Editor /root/cl_s4_carousel_frontend; QA/Backend/Database revisaron sineditar. Coordinación verificóDOMreal escritorio/móvil y36aserciones sintéticas; regresiónPHP19/163OK. Primera prueba encontró cierreHTMLprematuro, corregido antes de repetir. Evidencias/rutas/diff y límites en docs/evidencias/CL-S4/README.md. SinSQL/producción; impresión física ytouch físico pendientes.
++
++
++### 2026-11-18 16:37 — CL-S5 paneles CutList
++
++Frontend /root/cl_s5_frontend aplicó paneles30/70, fichas yplegables, botónfijo ytabs<=900px; IDsestables para loaders. Agente yQA agotaronlímite antesinforme; Coordinaciónverificódesktop/edición/pesos/modalconfixtureJSONsintético y32asercionespestañas+36carrusel.19tests163assertionsregresiónOK. Cambiosconcurrentes materiales/CL-S6/CL-S7 conservados porconfirmaciónusuario. Móvilvisual/zoom/impresiónreal pendientesporcorteherramienta. Evidencias/parches/rutas en docs/evidencias/CL-S5/README.md. SinSQL/producción.

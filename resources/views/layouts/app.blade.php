@@ -17,6 +17,12 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 
     <style>
+        /* Las capas de cada página permanecen debajo de la navegación global. */
+        .app-content {
+            position: relative;
+            z-index: 0;
+        }
+
         /* =========================================================
            LAYOUT MÓVIL
            En celular el contenido aprovecha todo el ancho.
@@ -34,19 +40,21 @@
 <body class="font-sans antialiased bg-slate-900">
     <div
         x-data="{
+            viewportMovil: window.innerWidth <= 768,
             sidebarOpen: window.innerWidth <= 768
                 ? false
                 : (localStorage.getItem('sidebarOpen') !== 'false')
         }"
         x-init="
             $watch('sidebarOpen', value => {
-                if (window.innerWidth > 768) {
+                if (!viewportMovil) {
                     localStorage.setItem('sidebarOpen', value);
                 }
             });
 
             window.addEventListener('resize', () => {
-                if (window.innerWidth <= 768) {
+                viewportMovil = window.innerWidth <= 768;
+                if (viewportMovil) {
                     sidebarOpen = false;
                 }
             });
@@ -68,11 +76,11 @@
              CONTENIDO PRINCIPAL
         ========================================================== --}}
             <div
-                class="min-h-screen min-w-0 transition-[margin] duration-300 ease-in-out"
+                class="app-content min-h-screen min-w-0 transition-[margin] duration-300 ease-in-out"
                 :class="{
-                    'ml-64': sidebarOpen && window.innerWidth > 768,
-                    'ml-16': !sidebarOpen && window.innerWidth > 768,
-                    'mobile-content-full': window.innerWidth <= 768
+                    'ml-64': sidebarOpen && !viewportMovil,
+                    'ml-16': !sidebarOpen && !viewportMovil,
+                    'mobile-content-full': viewportMovil
                 }">
 
 

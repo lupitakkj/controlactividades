@@ -1,0 +1,219 @@
+--- a/app/Services/CutListOptimizer.php
++++ b/app/Services/CutListOptimizer.php
+@@ -171,10 +171,23 @@
+ 
+         $resultadoColocacion =
+             $this->colocarPiezas(
+-                $piezasPreparadas,
++                array_values(array_filter($piezasPreparadas, fn ($pieza) => $pieza['orientaciones'] !== [])),
+                 $hojasDisponibles,
+                 $configuracion
+             );
++        foreach ($piezasPreparadas as $pieza) {
++            if ($pieza['orientaciones'] === []) {
++                $resultadoColocacion['no_colocadas'][] = [
++                    'pieza_id' => $pieza['id'],
++                    'numero' => $pieza['numero'],
++                    'etiqueta' => $pieza['etiqueta'],
++                    'largo' => $pieza['largo'],
++                    'ancho' => $pieza['ancho'],
++                    'material_id' => $pieza['material_id'],
++                    'motivo' => 'grano_incompatible_con_rotacion',
++                ];
++            }
++        }
+         $bloquesRecursivos = [];
+ 
+         foreach ($hojasDisponibles as $indice => $hoja) {
+@@ -445,6 +458,13 @@
+             &&
+             $pieza['permitir_rotacion'];
+ 
++
++        // La veta vertical exige giro, incluso si este está prohibido.
++        if ($configuracion['considerar_grano']
++            && $pieza['direccion_grano'] === 'vertical'
++            && !$rotacionPermitida) {
++            return [];
++        }
+ 
+         if (!$rotacionPermitida) {
+ 
+@@ -1760,6 +1780,24 @@
+                 );
+ 
+ 
++                // Reservar el ancho del corte entre piezas, no contra el borde.
++                $tolerancia = 0.000001;
++                $separacionSuficiente =
++                    $derecha + $kerf <= $otraX + $tolerancia
++                    || $otraDerecha + $kerf <= $x + $tolerancia
++                    || $abajo + $kerf <= $otraY + $tolerancia
++                    || $otraAbajo + $kerf <= $y + $tolerancia;
++
++                if (!$seSuperponen && !$separacionSuficiente) {
++                    $errores[] = [
++                        'tipo' => 'separacion_kerf_insuficiente',
++                        'pieza_id' => $pieza['pieza_id'],
++                        'etiqueta' => $pieza['etiqueta'],
++                        'otra_pieza_id' => $otraPieza['pieza_id'],
++                        'otra_etiqueta' => $otraPieza['etiqueta'],
++                    ];
++                }
++
+                 if ($seSuperponen) {
+ 
+                     $errores[] = [
+--- a/docs/RIJAYA_BITACORA_CAMBIOS.md
++++ b/docs/RIJAYA_BITACORA_CAMBIOS.md
+@@ -278,3 +278,14 @@
+ **Pruebas:** nuevas 11/73; conjuntas con CO 29/323 aprobadas en PHPUnit directo sin SQL ni PDO real; Frontend 23 aserciones JS sintéticas aprobadas; compilación/lint correctos. Navegador real escritorio/móvil con contraseña oculta; no se incluyeron secretos en capturas. Timeout al probar confirmación, cancelación real no certificada; sí cubierta sintéticamente.
+ **Validación manual:** usuario confirmó expresamente que él restableció y copió la contraseña de su cuenta Administrador durante la revisión. Se distingue de pruebas automáticas; sí hubo esa actualización de hash/token por acción manual del usuario. Coordinación no leyó ni registró la contraseña. No se crearon cuentas reales mediante pruebas.
+ **Estado y pendientes:** parcialmente verificado; creación/rollback real MySQL aislado, SMTP real e inicio con nueva contraseña pendientes. No se garantiza cierre de sesiones abiertas ni expiración automática. Sin SQL independiente ni cambios de esquema, migraciones, producción o despliegue. Sin add/commit/push/merge/reset/stash; índice anterior y55 archivos preparados preservados. Copias y diff propio permiten separar trabajo anterior; detalles en ficha USR-S1.
++
++
++### 2026-11-18 11:20 — CL-S2: grano, rotación y kerf de CutList (local)
++
++**Solicitud y alcance:** implementar CL-S2 autorizado; motor de cortes y regresión aislada, sin interfaz, permisos, SQL ni cambios de avance. Coordinación es único editor.
++**Corrección:** veta vertical sin permiso global o individual de giro produce cero orientaciones y cada unidad se conserva como no colocada con motivo grano_incompatible_con_rotacion. Validador exige separación kerf entre piezas con tolerancia1e-6cm, sin margen contra borde. Se mantiene contrato restante.
++**Archivos:** app/Services/CutListOptimizer.php; tests/Unit/CutListOptimizerTest.php; docs/RIJAYA_BITACORA_CAMBIOS.md; docs/RIJAYA_HISTORIAL_MAESTRO.md; docs/especialidades/BACKEND.md. Evidencias y copias iniciales enumeradas en docs/evidencias/CL-S2/README.md. Raíz absoluta C:\Users\Ventas1\Documents\checador\checador.
++**Delegación real:** /root/cl_s2_backend y /root/cl_s2_qa revisaron estáticamente motor y pruebas; /root/cl_s2_database confirmó sin persistencia. Informes recibidos. Coordinación ejecutó pruebas; los especialistas no las ejecutaron. Frontend no requiere edición: contrato JSON conservado con motivo aditivo.
++**Pruebas:** PHPUnit sin configuración ni bootstrap Laravel, solo vendor/autoload.php y objetos sintéticos;6 pruebas98 aserciones OK. La copia inicial reproduce3 fallos con la suite inicial; versión corregida pasa.99piezas108x87.2 en hojas305x122 conkerf0.3:33hojas con giro,50 sin giro. Matriz24 combinaciones; separaciones X/Y, hojas distintas, encaje exacto, exceso dimensional, inventario insuficiente e incompatibles. Lint PHP y git diff --check OK. Un primer intento de logger PSR no aceptó arrays; adaptador Illuminate de pruebas corregido antes de repetir.
++**Evidencia y limitaciones:** logs reales pruebas-antes.txt y pruebas-despues.txt; patch exclusivo y preservacion.json. Captura del registro no obtenida: navegador rechazó protocolo data: por política; no se intentó eludirla. No pruebas HTTP/navegador de optimización completa ni validación de taller o optimalidad general. Regresión de materiales mixtos y determinismo pendiente.
++**Git y producción:** rama desarrollo; índice anterior SHA256 D174C0C6F8A713DB9F0641BD796048506FD3215ABF9167D8B18BC5387BB46948 conservado. Sin add/commit/push/merge/reset/stash/despliegue. Datos y producción intactos. Único candidato productivo: app/Services/CutListOptimizer.php, destino InfinityFree por verificar. Reversión mediante patch inverso exclusivo revisando primero cambios concurrentes. Estado: implementado y probado automáticamente, parcialmente verificado por evidencia visual/funcional pendiente. CL-S1 seguridad sigue pendiente.
+--- a/docs/RIJAYA_HISTORIAL_MAESTRO.md
++++ b/docs/RIJAYA_HISTORIAL_MAESTRO.md
+@@ -123,3 +123,8 @@
+ 
+ ### 2026-11-18 — USR-S1: contraseñas temporales exclusivas de Administrador
+ Decisión autorizada: Administrador del guard web puede generar y entregar la temporal exacta al crear cuentas y restablecer por usuario. Las actuales siguen como hash no recuperable. No conservar temporales en sesión, logs o almacenamiento del navegador; respuestas privadas no-store. Restablecimiento rota remember_token sin garantizar cierre de sesiones abiertas. No se requiere esquema nuevo. Verificación y límites en docs/evidencias/USR-S1/README.md.
++
++
++### 2026-11-18 11:20 — CL-S2: contrato geométrico local de CutList
++
++Veta vertical requiere giro autorizado globalmente y por pieza; si no es posible, conservar la unidad no colocada. Kerf se exige entre piezas, no contra borde exterior. Implementado localmente;6 pruebas98 aserciones sin DB. Sin despliegue; ver bitácora y docs/evidencias/CL-S2/README.md. No implica garantía de optimalidad ni cierre de seguridad CL-S1.
+--- a/docs/especialidades/BACKEND.md
++++ b/docs/especialidades/BACKEND.md
+@@ -75,3 +75,8 @@
+ 
+ ### 2026-11-18 — USR-S1
+ UsuarioController aplica Administrador web, creación hash de temporal enviada, transacción de cuenta/rol y reset con temporal servidor y remember_token nuevo. PATCH usuarios/{usuario}/password, ID numérico, seis/minuto; autorización anterior a búsqueda. JSON no-store sin flash de secretos. SMTP solo configurado; sin credencial embebida ni driver log para temporales. Nuevas pruebas11/73 y regresión conjunta29/323 aprobadas con conexión sintética. MySQL aislado y SMTP real pendientes. Ver ficha docs/evidencias/USR-S1/README.md.
++
++
++### 2026-11-18 11:20 — CL-S2 CutList
++
++Coordinación modificó únicamente CutListOptimizer (veta/rotación, unidades incompatibles y separación kerf) y creó tests/Unit/CutListOptimizerTest.php. Backend /root/cl_s2_backend, QA /root/cl_s2_qa y Database /root/cl_s2_database entregaron revisiones estáticas sin editar. Coordinación:6 pruebas98 aserciones aisladas OK; sin Laravel/DB/SQL. Evidencias, diff y limitaciones en docs/evidencias/CL-S2/README.md. Publicación pendiente, seguridad CL-S1 pendiente y captura bloqueada por política del navegador.
+--- /dev/null
++++ b/tests/Unit/CutListOptimizerTest.php
+@@ -0,0 +1,111 @@
++<?php
++use App\Services\CutListOptimizer;
++use Illuminate\Container\Container;
++use Illuminate\Support\Facades\Facade;
++use Illuminate\Support\Facades\Log;
++use PHPUnit\Framework\TestCase;
++use Psr\Log\NullLogger;
++
++final class CutListOptimizerTest extends TestCase
++{
++    private function invoke(string $method, ...$args): mixed
++    {
++        return (new ReflectionMethod(CutListOptimizer::class, $method))->invoke(new CutListOptimizer, ...$args);
++    }
++
++    public function testOrientationMatrix(): void
++    {
++        foreach (['horizontal', 'vertical', 'indiferente'] as $grain) {
++            foreach ([false, true] as $consider) {
++                foreach ([false, true] as $global) {
++                    foreach ([false, true] as $individual) {
++                        $piece = ['largo'=>10, 'ancho'=>20, 'direccion_grano'=>$grain, 'permitir_rotacion'=>$individual];
++                        $actual = $this->invoke('obtenerOrientaciones', $piece, ['considerar_grano'=>$consider, 'permitir_rotacion'=>$global]);
++                        $canRotate = $global && $individual;
++                        $expected = $consider && $grain === 'vertical'
++                            ? ($canRotate ? [true] : [])
++                            : (($canRotate && (!$consider || $grain === 'indiferente')) ? [false, true] : [false]);
++                        self::assertSame($expected, array_column($actual, 'rotada'));
++                        foreach ($actual as $orientation) {
++                            self::assertSame($orientation['rotada'] ? 20 : 10, $orientation['largo']);
++                            self::assertSame($orientation['rotada'] ? 10 : 20, $orientation['ancho']);
++                        }
++                    }
++                }
++            }
++        }
++    }
++
++    public function testKerfAndBounds(): void
++    {
++        $sheet = [['id'=>1, 'numero'=>1, 'largo'=>20, 'ancho'=>20]];
++        $a = ['pieza_id'=>1, 'etiqueta'=>'A', 'hoja_id'=>1, 'hoja_numero'=>1, 'x'=>0, 'y'=>0, 'largo'=>10, 'ancho'=>10];
++        foreach ([[10.1,0.3,false],[10.3,0.3,true],[10,0,true],[9,0,false]] as [$x,$kerf,$valid]) {
++            $b = array_replace($a, ['pieza_id'=>2, 'x'=>$x, 'largo'=>5]);
++            self::assertSame($valid, $this->invoke('validarColocacion', [$a,$b], $sheet, $kerf) === []);
++        }
++        self::assertSame([], $this->invoke('validarColocacion', [array_replace($a,['largo'=>20,'ancho'=>20])], $sheet, .3));
++        self::assertNotEmpty($this->invoke('validarColocacion', [array_replace($a,['largo'=>21])], $sheet, .3));
++        foreach ([[10.1,false],[10.3,true]] as [$y,$valid]) {
++            $b = array_replace($a,['pieza_id'=>2,'y'=>$y,'ancho'=>5]);
++            self::assertSame($valid,$this->invoke('validarColocacion',[$a,$b],$sheet,.3) === []);
++        }
++        $sheet[] = array_replace($sheet[0],['numero'=>2]);
++        self::assertSame([],$this->invoke('validarColocacion',[$a,array_replace($a,['hoja_numero'=>2])],$sheet,.3));
++    }
++
++    private function optimize(int $quantity, bool $rotate, string $grain = 'indiferente', int $stock = 100, float $length = 108, float $width = 87.2): array
++    {
++        $oldApp = Facade::getFacadeApplication();
++        Facade::clearResolvedInstances();
++        Facade::setFacadeApplication(new Container);
++        Log::swap(new Illuminate\Log\Logger(new NullLogger));
++        try {
++            return (new CutListOptimizer)->optimizar(
++                [(object)['id'=>1,'cantidad'=>$quantity,'largo'=>$length,'ancho'=>$width,'material_id'=>1,'material'=>null,'etiqueta'=>'Sintetica','direccion_grano'=>$grain,'permitir_rotacion'=>$rotate]],
++                [(object)['id'=>1,'cantidad'=>$stock,'largo'=>305,'ancho'=>122,'material_id'=>1,'material'=>null,'etiqueta'=>'Hoja sintetica']],
++                ['kerf'=>.3,'separar_materiales'=>true,'considerar_grano'=>true,'permitir_rotacion'=>$rotate]
++            );
++        } finally {
++            Facade::clearResolvedInstances();
++            Facade::setFacadeApplication($oldApp);
++        }
++    }
++
++    public function testReferenceWithRotation(): void
++    {
++        $r=$this->optimize(99,true);
++        self::assertCount(99,$r['colocacion']['colocadas']);
++        self::assertCount(0,$r['colocacion']['no_colocadas']);
++        self::assertCount(33,array_unique(array_column($r['colocacion']['colocadas'],'hoja_numero')));
++        self::assertTrue($r['validacion']['correcta']);
++        self::assertCount(99,array_unique(array_column($r['colocacion']['colocadas'],'numero')));
++    }
++
++    public function testReferenceWithoutRotation(): void
++    {
++        $r=$this->optimize(99,false);
++        self::assertCount(99,$r['colocacion']['colocadas']);
++        self::assertCount(50,array_unique(array_column($r['colocacion']['colocadas'],'hoja_numero')));
++        self::assertTrue($r['validacion']['correcta']);
++    }
++
++    public function testIncompatibleGrainPreservesQuantity(): void
++    {
++        $r=$this->optimize(2,false,'vertical',1);
++        self::assertCount(2,$r['piezas']);
++        self::assertCount(0,$r['colocacion']['colocadas']);
++        self::assertCount(2,$r['colocacion']['no_colocadas']);
++        self::assertSame(['grano_incompatible_con_rotacion'],array_values(array_unique(array_column($r['colocacion']['no_colocadas'],'motivo'))));
++    }
++
++    public function testInsufficientStockAndOversize(): void
++    {
++        $r=$this->optimize(4,true,'indiferente',1);
++        self::assertSame(4,count($r['colocacion']['colocadas'])+count($r['colocacion']['no_colocadas']));
++        self::assertCount(1,$r['colocacion']['no_colocadas']);
++        $r=$this->optimize(1,true,'indiferente',1,400,400);
++        self::assertCount(1,$r['colocacion']['no_colocadas']);
++    }
++}
++

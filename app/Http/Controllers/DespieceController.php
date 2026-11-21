@@ -8,6 +8,7 @@ use App\Models\Partida;
 use App\Models\ControlOperativo;
 use App\Models\DespieceProceso;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class DespieceController extends Controller
 {
@@ -79,6 +80,7 @@ class DespieceController extends Controller
                 'fecha_entrega',
             ])
             ->with([
+                'controlOperativo:id,pedido_id,estado_operativo',
                 'partidas' => function ($query) {
 
                     $query->select([
@@ -891,17 +893,18 @@ class DespieceController extends Controller
 
         ]);
 
-        /*
-        |--------------------------------------------------------------------------
-        | PARTIDA
-        |--------------------------------------------------------------------------
-        */
+        return DB::transaction(function () use ($datos) {
+            $partida = Partida::findOrFail($datos['partida_id']);
+            $pedido = Pedido::query()->lockForUpdate()->findOrFail($partida->pedido_id);
+            $control = $pedido->controlOperativo()->lockForUpdate()->first();
+            abort_if(strcasecmp(trim((string) $control?->estado_operativo), 'Cancelado') === 0, 403);
 
-        $partida =
-            Partida::findOrFail(
-                $datos['partida_id']
-            );
+            return $this->guardarCaptura($datos, $partida);
+        });
+    }
 
+    private function guardarCaptura(array $datos, Partida $partida)
+    {
         /*
         |--------------------------------------------------------------------------
         | PROCESO

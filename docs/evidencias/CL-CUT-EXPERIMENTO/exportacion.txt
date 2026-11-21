@@ -1,0 +1,53 @@
+{
+    "referencia_reproducida": true,
+    "piezas": 12,
+    "cortes": 15,
+    "retales": [
+        {
+            "x": 246.03,
+            "y": 106.02,
+            "largo": 28.49,
+            "ancho": 15.98,
+            "area": 455.27,
+            "recuperable": true,
+            "motivo_no_recuperable": null,
+            "id": "R1"
+        },
+        {
+            "x": 274.53,
+            "y": 82.01,
+            "largo": 28.52,
+            "ancho": 39.99,
+            "area": 1140.51,
+            "recuperable": true,
+            "motivo_no_recuperable": null,
+            "id": "R2"
+        }
+    ],
+    "superficie_recuperable_cm2": 1595.78,
+    "superficie_recuperable_geometrica_cm2": 1595.785,
+    "motor_sha256": "61a93cae8eda9438c11c9382225c474894129e89f9e98d0b4ad656f8eb4ad565",
+    "alternativas": [
+        {
+            "id": "vertical-ascendente",
+            "cortes": 17,
+            "completa": true
+        },
+        {
+            "id": "vertical-descendente",
+            "cortes": 17,
+            "completa": true
+        },
+        {
+            "id": "horizontal-ascendente",
+            "cortes": 18,
+            "completa": true
+        },
+        {
+            "id": "horizontal-descendente",
+            "cortes": 15,
+            "completa": true
+        }
+    ],
+    "output": "C:\\Users\\Ventas1\\Documents\\checador\\checador/docs/evidencias/CL-CUT-EXPERIMENTO/referencia-v2.json"
+}

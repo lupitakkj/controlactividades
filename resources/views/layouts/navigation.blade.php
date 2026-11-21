@@ -122,23 +122,7 @@
 
 
 
-    @media (max-width: 768px) {
 
-        #sidebarMobileOverlay {
-
-            display: none;
-
-        }
-
-
-
-        #sidebarMobileOverlay.visible {
-
-            display: block;
-
-        }
-
-    }
 </style>
 
 
@@ -157,7 +141,7 @@
 
     id="sidebarMobileOverlay"
 
-    x-show="sidebarOpen && window.innerWidth <= 768"
+    x-show="sidebarOpen && viewportMovil"
 
     @click="sidebarOpen = false"
 
@@ -175,7 +159,7 @@
 
     @click="sidebarOpen = true"
 
-    x-show="!sidebarOpen && window.innerWidth <= 768"
+    x-show="!sidebarOpen && viewportMovil"
 
     class="fixed top-4 left-4 z-[60]
 
@@ -210,7 +194,7 @@
 
         'w-16': !sidebarOpen,
 
-        'sidebar-mobile-hidden': !sidebarOpen && window.innerWidth <= 768
+        'sidebar-mobile-hidden': !sidebarOpen && viewportMovil
 
     }">
 
@@ -664,6 +648,23 @@
             <span x-show="sidebarOpen" x-transition.opacity class="text-sm font-medium whitespace-nowrap text-white">
                 Control Operativo
             </span>
+        </a>
+        @endif
+
+        {{-- CUTLIST: acceso de producción y administración. --}}
+        @if(auth()->user()->hasAnyRole([
+            'Producción',
+            'Operador de producción',
+            'Gerente Producción',
+            'Administrador'
+        ]))
+        <a
+            href="{{ route('cutlist.index') }}"
+            class="sidebar-link group flex items-center px-3 py-2.5 mb-1 rounded-lg transition-all duration-200 {{ request()->routeIs('cutlist.*') ? 'is-active' : '' }}"
+            x-bind:class="sidebarOpen ? 'gap-3' : 'justify-center'"
+            aria-label="CutList - Optimizador de cortes">
+            <i class="fa-solid fa-ruler-combined w-5 text-center {{ request()->routeIs('cutlist.*') ? 'text-white' : 'text-slate-500 group-hover:text-blue-400' }}" aria-hidden="true"></i>
+            <span x-show="sidebarOpen" x-transition.opacity class="text-sm font-medium whitespace-nowrap text-white">CutList</span>
         </a>
         @endif
 

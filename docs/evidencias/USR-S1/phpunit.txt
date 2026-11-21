@@ -1,0 +1,10 @@
+PHPUnit 11.5.50 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.2.30
+Configuration: C:\Users\Ventas1\Documents\checador\checador\phpunit.xml
+
+.............................                                     29 / 29 (100%)
+
+Time: 00:02.756, Memory: 46.00 MB
+
+OK (29 tests, 323 assertions)

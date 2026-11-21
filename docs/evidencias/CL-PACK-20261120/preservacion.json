@@ -1,0 +1,17 @@
+{
+  "preexistentes_comparados": 465,
+  "cambiados": [
+    "docs/especialidades/DATABASE.md",
+    "docs/especialidades/BACKEND.md",
+    "docs/RIJAYA_HISTORIAL_MAESTRO.md",
+    "tests/cutlist-projects.test.cjs",
+    "docs/especialidades/FRONTEND.md",
+    "resources/views/cutlist/index.blade.php",
+    "app/Http/Controllers/MaterialController.php",
+    "docs/agent-context/estado.md",
+    "docs/RIJAYA_BITACORA_CAMBIOS.md"
+  ],
+  "ajenos_modificados": [],
+  "indice_intacto": true,
+  "vista_concurrente_incluida_con_autorizacion": true
+}

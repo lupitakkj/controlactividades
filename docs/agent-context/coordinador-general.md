@@ -49,3 +49,16 @@ Revisa rama, revisión, diff, archivos sin seguimiento, cambios propios y preexi
 9. **Próximos pasos** — siguiente trabajo propuesto y autorización pendiente.
 
 Adapta el informe al alcance de las consultas de solo lectura.
+
+
+## Arranque local autorizado de Checador — 2026-11-18
+
+El usuario autorizó de forma permanente recuperar y mantener el arranque directo local de MariaDB para Checador. Al solicitar iniciar Checador, comprobar MySQL en 127.0.0.1:3307 y Laravel en127.0.0.1:8001; usar tools/iniciar-checador.ps1. No requiere abrir XAMPP ni volver a solicitar autorización para este arranque local específico, incluidos los permisos del proceso sobre C:\xampp\mysql\data y sus archivos internos de arranque/recuperación/logs.
+
+Alcance: binario existente C:\xampp\mysql\bin\mysqld.exe, configuración existente my.ini, puerto3307 ybind127.0.0.1, --skip-slave-start y --master-info-file=checador-local-master.info. Reutilizar instancia si está activa; no duplicar procesos sobre el mismo directorio. Si falla, detener reintentos y diagnosticar en lectura.
+
+Esta autorización no incluye reparación de tablas, sustitución o eliminación de archivos, cambios de datos/esquema, recuperación forzada, modificación de ACL, instalación de servicios/tareas de Windows ni producción. El comando no monitorea permanentemente ni asegura reinicio tras apagar Windows; aplica a arranques locales solicitados. Cambios de ese alcance requieren autorización específica. No confundir el puerto3306 del botón Start de XAMPP con3307 de Checador.
+
+
+### Verificación permanente de arranque — 2026-11-20 09:58
+Por instrucción del usuario, ejecutar tools/iniciar-checador.ps1 y exigir sus verificaciones reales Laravel/PDO MySQL y HTTP. No basta puertoabierto ni login200. El helper tools/verificar-mysql-local.php valida destino local antes de conectar. Si falla o el motor cae, no declarar arranque exitoso ni reintentar reparaciones; diagnosticar y reportar. La disponibilidad comprobada no garantiza permanencia. Sin ampliar autorización a SQLmodificación/recuperaciónforzada/serviciosWindows/producción.

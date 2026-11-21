@@ -1,0 +1,14 @@
+[
+  {
+    "archivo": "2026-11-18_cl_p1_proyectos_aplicacion.sql",
+    "create_table": 3,
+    "dml_destructivo": false,
+    "estado": "revision_estatica_sin_ejecucion"
+  },
+  {
+    "archivo": "2026-11-18_cl_p1_proyectos_verificacion.sql",
+    "create_table": 3,
+    "dml_destructivo": false,
+    "estado": "revision_estatica_sin_ejecucion"
+  }
+]

@@ -1,0 +1,183 @@
+--- a/resources/views/control-operativo/index.blade.php
++++ b/resources/views/control-operativo/index.blade.php
+@@ -668,6 +668,10 @@
+ 
+                 <div class="px-2 pt-2 pb-1">
+ 
++                    <div class="co-mobile-toolbar">
++                        <p>Desliza la tabla o abre un pedido para consultar sus datos y actividades.</p>
++                        <button type="button" id="alternarTablaMovil" aria-pressed="false">Todas las columnas</button>
++                    </div>
+                     <div
+                         id="contenedorTabla"
+                         class="overflow-auto"
+@@ -1066,6 +1070,8 @@
+                                         <div class="font-semibold text-gray-900 pedido-numero">
+                                             {{ ltrim((string) $pedido->pedido_no, '0') ?: '0' }}
+                                         </div>
++                                        <button type="button" class="co-mobile-detalle" aria-haspopup="dialog"
++                                            aria-expanded="false" aria-label="Ver detalle del pedido {{ ltrim((string) $pedido->pedido_no, '0') ?: '0' }}">Ver detalle</button>
+ 
+                                     </td>
+ 
+@@ -1461,6 +1467,56 @@
+     </div>
+ 
+     <style>
++        .co-mobile-toolbar, .co-mobile-detalle { display: none; }
++        #coDetalleMovil {
++            position: fixed; inset: 0; margin: auto;
++            width: calc(100vw - 24px); max-width: 620px !important;
++            max-height: calc(100dvh - 24px); padding: 0;
++            border: 0; border-radius: 16px; color: #334155; background: #fff;
++            text-align: left; white-space: normal; overflow-y: auto;
++        }
++        #coDetalleMovil::backdrop { background: rgb(15 23 42 / .6); }
++        #coDetalleMovil .co-detalle-cabecera {
++            position: sticky; top: 0; z-index: 2; display: flex;
++            align-items: center; justify-content: space-between; gap: 12px;
++            padding: 16px; background: #f8fafc; border-bottom: 1px solid #e2e8f0;
++        }
++        #coDetalleMovil h2 { margin: 0; font-size: 18px; font-weight: 700; }
++        #coDetalleMovil .co-detalle-cerrar {
++            min-height: 44px; padding: 8px 14px; border: 1px solid #cbd5e1;
++            border-radius: 9px; background: white; font-size: 14px;
++        }
++        #coDetalleMovil .co-detalle-contenido { padding: 16px; display: grid; gap: 16px; }
++        #coDetalleMovil .co-detalle-seccion { min-width: 0; padding-bottom: 14px; border-bottom: 1px solid #e2e8f0; }
++        #coDetalleMovil .co-detalle-etiqueta { display: block; margin-bottom: 8px; color: #64748b; font-size: 12px; font-weight: 700; }
++        #coDetalleMovil input:not([type="checkbox"]), #coDetalleMovil select, #coDetalleMovil textarea {
++            min-height: 44px; width: 100%; font-size: 16px !important;
++        }
++        #coDetalleMovil button { min-height: 44px; }
++        @media (max-width: 768px) {
++            .co-mobile-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px; background: #eff6ff; }
++            .co-mobile-toolbar p { margin: 0; font-size: 12px; color: #475569; }
++            .co-mobile-toolbar button, #tablaPedidos .co-mobile-detalle {
++                display: inline-flex; align-items: center; justify-content: center;
++                min-height: 44px; padding: 8px; border: 1px solid #bfdbfe;
++                border-radius: 8px; background: white; color: #1d4ed8; font-size: 12px; font-weight: 600;
++            }
++            .co-mobile-toolbar button { flex-shrink: 0; max-width: 120px; }
++            #contenedorTabla { height: auto !important; min-height: 280px !important; max-height: 70dvh; }
++            #tablaPedidos:not([data-movil-completa="true"]) { width: 100% !important; min-width: 440px !important; }
++            #tablaPedidos:not([data-movil-completa="true"]) > thead > tr > th:not([data-columna="pedido"]):not([data-columna="cliente"]):not([data-columna="estado-operativo"]):not([data-columna="avance"]),
++            #tablaPedidos:not([data-movil-completa="true"]) > tbody > .fila-pedido > td:not([data-columna="pedido"]):not([data-columna="cliente"]):not([data-columna="estado-operativo"]):not([data-columna="avance"]) { display: none !important; }
++            #tablaPedidos:not([data-movil-completa="true"]) > :is(thead, tbody) > tr > :is(th, td)[data-columna="pedido"] { display: table-cell !important; width: 90px !important; min-width: 90px !important; max-width: 90px !important; }
++            #tablaPedidos:not([data-movil-completa="true"]) > :is(thead, tbody) > tr > :is(th, td)[data-columna="cliente"] { display: table-cell !important; width: 150px !important; min-width: 150px !important; max-width: 150px !important; position: static !important; }
++            #tablaPedidos:not([data-movil-completa="true"]) > :is(thead, tbody) > tr > :is(th, td)[data-columna="estado-operativo"] { display: table-cell !important; width: 120px !important; min-width: 120px !important; max-width: 120px !important; }
++            #tablaPedidos:not([data-movil-completa="true"]) > :is(thead, tbody) > tr > :is(th, td)[data-columna="avance"] { display: table-cell !important; width: 80px !important; min-width: 80px !important; max-width: 80px !important; }
++            #tablaPedidos .btn-ordenar { min-height: 44px; }
++            #tablaPedidos .co-mobile-detalle { margin-top: 6px; width: 100%; white-space: normal; }
++            #tablaPedidos .columna-resizer, #tablaPedidos .fila-resizer { display: none; }
++            #filtroBusqueda, #filtroAvance, #filtroPrioridad, #filtroEstado, #filtroSemaforo, #filtroInterno,
++            #filtroProduccionDesde, #filtroProduccionHasta, #filtroEntregaDesde, #filtroEntregaHasta,
++            #limpiarFiltros, #exportarPedidosXlsx, #btnColumnas { min-height: 44px; font-size: 16px; }
++        }
+         /* ============================================================
+            CONTENEDOR DE LA TABLA
+            ============================================================ */
+@@ -2163,7 +2219,7 @@
+        ================================================================ --}}
+     <script>
+         window.mostrarEstadoGuardadoControl = function(control, estado, detalle = '') {
+-            const celda = control?.closest('td');
++            const celda = control?.closest('.co-detalle-valor, td');
+             if (!celda) return;
+ 
+             let indicador = celda.querySelector('.estado-guardado');
+@@ -5633,4 +5689,94 @@
+         });
+     </script>
+ 
++    <script>
++        document.addEventListener('DOMContentLoaded', function () {
++            const tabla = document.getElementById('tablaPedidos');
++            const alternar = document.getElementById('alternarTablaMovil');
++            if (!tabla || !alternar) return;
++            const movil = window.matchMedia('(max-width: 768px)');
++            const principales = new Set(['pedido', 'cliente', 'estado-operativo', 'avance']);
++            const dialogo = document.createElement('dialog');
++            dialogo.id = 'coDetalleMovil';
++            dialogo.setAttribute('aria-labelledby', 'coDetalleMovilTitulo');
++            dialogo.innerHTML = '<div class="co-detalle-cabecera"><h2 id="coDetalleMovilTitulo"></h2><button type="button" class="co-detalle-cerrar">Cerrar</button></div><div class="co-detalle-contenido"></div>';
++            const contenido = dialogo.querySelector('.co-detalle-contenido');
++            let trasladados = [];
++            let origen = null;
++            let scrollPrevio = '';
++
++            function restaurarDetalle() {
++                trasladados.forEach(({celda, seccion}) => {
++                    while (seccion.firstChild) celda.appendChild(seccion.firstChild);
++                });
++                trasladados = [];
++                contenido.replaceChildren();
++                dialogo.remove();
++                document.body.style.overflow = scrollPrevio;
++                if (origen) {
++                    origen.setAttribute('aria-expanded', 'false');
++                    if (movil.matches) origen.focus({preventScroll: true});
++                }
++                origen = null;
++            }
++            function cerrarDetalle() {
++                if (dialogo.open) dialogo.close();
++                if (origen) restaurarDetalle();
++            }
++            dialogo.addEventListener('close', () => { if (!dialogo.open && origen) restaurarDetalle(); });
++            dialogo.querySelector('.co-detalle-cerrar').addEventListener('click', cerrarDetalle);
++            dialogo.addEventListener('click', event => {
++                if (event.target !== dialogo) return;
++                const rect = dialogo.getBoundingClientRect();
++                if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) cerrarDetalle();
++            });
++
++            tabla.addEventListener('click', function (event) {
++                const boton = event.target.closest('.co-mobile-detalle');
++                if (!boton || !movil.matches) return;
++                cerrarDetalle();
++                origen = boton;
++                const fila = boton.closest('.fila-pedido');
++                dialogo.querySelector('h2').textContent = 'Pedido ' + fila.dataset.pedido;
++                Array.from(fila.children).forEach(celda => {
++                    if (!celda.dataset.columna || principales.has(celda.dataset.columna)) return;
++                    const grupo = document.createElement('section');
++                    grupo.className = 'co-detalle-seccion';
++                    const etiqueta = document.createElement('strong');
++                    etiqueta.className = 'co-detalle-etiqueta';
++                    const encabezado = tabla.querySelector('thead th[data-columna="' + celda.dataset.columna + '"] .btn-ordenar > span:first-child');
++                    etiqueta.textContent = encabezado?.textContent.trim() || celda.dataset.columna;
++                    const seccion = document.createElement('div');
++                    seccion.className = 'co-detalle-valor';
++                    while (celda.firstChild) seccion.appendChild(celda.firstChild);
++                    grupo.append(etiqueta, seccion);
++                    contenido.appendChild(grupo);
++                    trasladados.push({celda, seccion});
++                });
++                // Los nodos permanecen en la misma fila: conservan permisos, eventos y datos.
++                boton.closest('td').appendChild(dialogo);
++                boton.setAttribute('aria-expanded', 'true');
++                scrollPrevio = document.body.style.overflow;
++                document.body.style.overflow = 'hidden';
++                dialogo.showModal();
++            });
++
++            // Cerrar antes de abrir los modales existentes de actividad o abastecimiento.
++            dialogo.addEventListener('click', event => {
++                if (event.target.closest('.agregar-actividad') ||
++                    (event.target.closest('.actividad-item') && !event.target.closest('.actividad-completada, .eliminar-actividad'))) cerrarDetalle();
++            }, true);
++            dialogo.addEventListener('change', event => {
++                if (event.target.matches('.abastecimiento-input') && event.target.value && event.target.value !== 'entregado') cerrarDetalle();
++            }, true);
++            alternar.addEventListener('click', () => {
++                const completa = tabla.dataset.movilCompleta !== 'true';
++                tabla.dataset.movilCompleta = String(completa);
++                alternar.setAttribute('aria-pressed', String(completa));
++                alternar.textContent = completa ? 'Vista compacta' : 'Todas las columnas';
++                window.actualizarOffsetColumnasFijasControl?.();
++            });
++            movil.addEventListener('change', () => { cerrarDetalle(); window.actualizarOffsetColumnasFijasControl?.(); });
++        });
++    </script>
+ </x-app-layout>

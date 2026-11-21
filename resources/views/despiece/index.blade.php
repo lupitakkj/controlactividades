@@ -284,6 +284,7 @@
     $fila = [
     'pedido_id' => $pedido->id,
     'pedido_no' => $pedido->pedido_no,
+    'cancelado' => strcasecmp(trim((string) $pedido->controlOperativo?->estado_operativo), 'Cancelado') === 0,
     'partida_id' => $partida->id,
     'clave' => $partida->clave,
     'descripcion' => $partida->descripcion,
@@ -335,12 +336,22 @@
         GUARDAR PROCESO EN LARAVEL
         ======================================================== */
 
+            const puedeCapturarDespiece = @json(auth()->user()->can('despiece.capturar'));
+
+            function permiteCaptura(fila) {
+                return puedeCapturarDespiece && Boolean(fila) && !fila.cancelado;
+            }
+
             async function guardarProcesoServidor(
                 partidaId,
                 procesoId,
                 aplica,
                 cantidadRealizada
             ) {
+                const fila = datosDespiece.find(item => Number(item.partida_id) === Number(partidaId));
+                if (!permiteCaptura(fila)) {
+                    return null;
+                }
 
                 const csrfToken =
                     document
@@ -765,7 +776,7 @@
                     data-partida="${fila.partida_id}"
                     data-proceso="${procesoId}"
                     data-cantidad-total="${cantidadTotal}"
-                    ${esNA ? 'disabled' : ''}
+                    ${esNA || !permiteCaptura(fila) ? 'disabled' : ''}
                 >
 
                 <button
@@ -776,6 +787,7 @@
                     data-cantidad-total="${cantidadTotal}"
                     data-na="${esNA ? '1' : '0'}"
                     title="${esNA ? 'Quitar N/A' : 'Marcar como N/A'}"
+                    ${!permiteCaptura(fila) ? 'disabled' : ''}
                 >
                     N/A
                 </button>
@@ -800,7 +812,13 @@
                     hozAlign: 'center',
                     headerHozAlign: 'center',
                     headerSort: true,
-                    cssClass: 'columna-fija'
+                    cssClass: 'columna-fija',
+                    formatter: function(cell) {
+                        const pedido = escaparHtml(cell.getValue());
+                        return cell.getRow().getData().cancelado
+                            ? `${pedido}<br><small>Cancelado</small>`
+                            : pedido;
+                    }
                 },
 
 
@@ -1227,6 +1245,7 @@
 
                         <div class="mobile-detalle-titulo">
                             <span>Pedido ${escaparHtml(fila.pedido_no)}</span>
+                            ${fila.cancelado ? '<span>Cancelado</span>' : ''}
                             <strong>${escaparHtml(fila.clave || 'Partida')}</strong>
                         </div>
                     </div>
@@ -1294,7 +1313,7 @@
                                                 value="${esNA ? '' : (tieneValor ? cantidadRealizada : 0)}"
                                                 data-mobile-partida="${fila.partida_id}"
                                                 data-mobile-proceso="${procesoId}"
-                                                ${esNA ? 'disabled' : ''}
+                                                ${esNA || !permiteCaptura(fila) ? 'disabled' : ''}
                                             >
                                             <small>de ${cantidadTotal}</small>
                                         </div>
@@ -1303,6 +1322,7 @@
                                             type="button"
                                             class="mobile-btn-na ${esNA ? 'activo' : ''}"
                                             data-mobile-na="${esNA ? '1' : '0'}"
+                                            ${!permiteCaptura(fila) ? 'disabled' : ''}
                                             data-mobile-partida="${fila.partida_id}"
                                             data-mobile-proceso="${procesoId}">
                                             ${esNA ? 'Quitar N/A' : 'N/A'}
@@ -1315,7 +1335,7 @@
                                         data-mobile-guardar
                                         data-mobile-partida="${fila.partida_id}"
                                         data-mobile-proceso="${procesoId}"
-                                        ${esNA ? 'disabled' : ''}>
+                                        ${esNA || !permiteCaptura(fila) ? 'disabled' : ''}>
                                         Guardar proceso
                                     </button>
                                 </div>
@@ -1330,6 +1350,8 @@
 
                 mobileDetalle.querySelectorAll('[data-mobile-guardar]').forEach(function(boton) {
                     boton.addEventListener('click', async function() {
+                        if (this.disabled || !permiteCaptura(fila)) return;
+
                         const partida = Number(this.dataset.mobilePartida);
                         const procesoId = Number(this.dataset.mobileProceso);
                         const input = mobileDetalle.querySelector(
@@ -1377,6 +1399,8 @@
 
                 mobileDetalle.querySelectorAll('[data-mobile-na]').forEach(function(boton) {
                     boton.addEventListener('click', async function() {
+                        if (this.disabled || !permiteCaptura(fila)) return;
+
                         const partida = Number(this.dataset.mobilePartida);
                         const procesoId = Number(this.dataset.mobileProceso);
                         const actualmenteNA = this.dataset.mobileNa === '1';
@@ -1657,7 +1681,8 @@
                         );
 
 
-                    if (!input) {
+                    if (!input || input.disabled ||
+                        !permiteCaptura(tabla.getRow(input.dataset.partida)?.getData?.())) {
                         return;
                     }
 
@@ -1862,7 +1887,8 @@
                             );
 
 
-                        if (!boton) {
+                        if (!boton || boton.disabled ||
+                            !permiteCaptura(tabla.getRow(boton.dataset.partida)?.getData?.())) {
                             return;
                         }
 

@@ -1,0 +1,12 @@
+{
+  "archivos_preexistentes_comparados": 217,
+  "modificados_autorizados": [
+    "resources/views/cutlist/index.blade.php",
+    "docs/RIJAYA_BITACORA_CAMBIOS.md",
+    "docs/RIJAYA_HISTORIAL_MAESTRO.md",
+    "docs/especialidades/FRONTEND.md"
+  ],
+  "indice_intacto": true,
+  "docs_previos_integros": true,
+  "backup": "C:\\Users\\Ventas1\\AppData\\Local\\Temp\\rijaya-cl-s4-c5d3rywq"
+}

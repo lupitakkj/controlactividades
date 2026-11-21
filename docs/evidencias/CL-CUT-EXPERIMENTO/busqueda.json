@@ -1,0 +1,3147 @@
+{
+  "experiment_only": true,
+  "reference_sha256": "e9ec748f77a9a41fa9a979862262d69f99e3cdc89af4a09268fad133439d3c94",
+  "unit_scale": 100,
+  "root": {
+    "x": 0,
+    "y": 0,
+    "w": 30500,
+    "h": 12200
+  },
+  "kerf": 1,
+  "objects": [
+    {
+      "id": "P1:1",
+      "kind": "piece",
+      "x": 0,
+      "y": 0,
+      "w": 9150,
+      "h": 5300
+    },
+    {
+      "id": "P1:2",
+      "kind": "piece",
+      "x": 9151,
+      "y": 0,
+      "w": 9150,
+      "h": 5300
+    },
+    {
+      "id": "P1:3",
+      "kind": "piece",
+      "x": 18302,
+      "y": 0,
+      "w": 9150,
+      "h": 5300
+    },
+    {
+      "id": "P1:4",
+      "kind": "piece",
+      "x": 0,
+      "y": 5301,
+      "w": 9150,
+      "h": 5300
+    },
+    {
+      "id": "P1:5",
+      "kind": "piece",
+      "x": 9151,
+      "y": 5301,
+      "w": 9150,
+      "h": 5300
+    },
+    {
+      "id": "P1:6",
+      "kind": "piece",
+      "x": 18302,
+      "y": 5301,
+      "w": 9150,
+      "h": 5300
+    },
+    {
+      "id": "P2:1",
+      "kind": "piece",
+      "x": 27453,
+      "y": 0,
+      "w": 950,
+      "h": 8200
+    },
+    {
+      "id": "P2:2",
+      "kind": "piece",
+      "x": 28404,
+      "y": 0,
+      "w": 950,
+      "h": 8200
+    },
+    {
+      "id": "P2:3",
+      "kind": "piece",
+      "x": 29355,
+      "y": 0,
+      "w": 950,
+      "h": 8200
+    },
+    {
+      "id": "P2:4",
+      "kind": "piece",
+      "x": 0,
+      "y": 10602,
+      "w": 8200,
+      "h": 950
+    },
+    {
+      "id": "P2:5",
+      "kind": "piece",
+      "x": 8201,
+      "y": 10602,
+      "w": 8200,
+      "h": 950
+    },
+    {
+      "id": "P2:6",
+      "kind": "piece",
+      "x": 16402,
+      "y": 10602,
+      "w": 8200,
+      "h": 950
+    },
+    {
+      "id": "R1",
+      "kind": "remnant",
+      "x": 24603,
+      "y": 10602,
+      "w": 2849,
+      "h": 1598
+    },
+    {
+      "id": "R2",
+      "kind": "remnant",
+      "x": 27453,
+      "y": 8201,
+      "w": 2852,
+      "h": 3999
+    }
+  ],
+  "candidate_family": "Object far edges and near edges minus kerf, both axes; trims allowed.",
+  "continuous_optimality_claimed": false,
+  "count_model": "One full-block guillotine operation per cut node, no simultaneous stacking.",
+  "boundary_model": "Kerf clipped at the upper/right boundary exactly as V2; no lower/left overhang.",
+  "alternatives": [
+    {
+      "name": "vertical_first_ascending",
+      "status": "complete",
+      "cuts": 17,
+      "tree": {
+        "type": "cut",
+        "axis": "x",
+        "pos": 27452,
+        "kerf": 1,
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 30500,
+          "h": 12200
+        },
+        "first": {
+          "type": "cut",
+          "axis": "y",
+          "pos": 5300,
+          "kerf": 1,
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 27452,
+            "h": 12200
+          },
+          "first": {
+            "type": "cut",
+            "axis": "x",
+            "pos": 9150,
+            "kerf": 1,
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "w": 27452,
+              "h": 5300
+            },
+            "first": {
+              "type": "piece",
+              "id": "P1:1",
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "w": 9150,
+                "h": 5300
+              }
+            },
+            "second": {
+              "type": "cut",
+              "axis": "x",
+              "pos": 18301,
+              "kerf": 1,
+              "rect": {
+                "x": 9151,
+                "y": 0,
+                "w": 18301,
+                "h": 5300
+              },
+              "first": {
+                "type": "piece",
+                "id": "P1:2",
+                "rect": {
+                  "x": 9151,
+                  "y": 0,
+                  "w": 9150,
+                  "h": 5300
+                }
+              },
+              "second": {
+                "type": "piece",
+                "id": "P1:3",
+                "rect": {
+                  "x": 18302,
+                  "y": 0,
+                  "w": 9150,
+                  "h": 5300
+                }
+              }
+            }
+          },
+          "second": {
+            "type": "cut",
+            "axis": "y",
+            "pos": 10601,
+            "kerf": 1,
+            "rect": {
+              "x": 0,
+              "y": 5301,
+              "w": 27452,
+              "h": 6899
+            },
+            "first": {
+              "type": "cut",
+              "axis": "x",
+              "pos": 9150,
+              "kerf": 1,
+              "rect": {
+                "x": 0,
+                "y": 5301,
+                "w": 27452,
+                "h": 5300
+              },
+              "first": {
+                "type": "piece",
+                "id": "P1:4",
+                "rect": {
+                  "x": 0,
+                  "y": 5301,
+                  "w": 9150,
+                  "h": 5300
+                }
+              },
+              "second": {
+                "type": "cut",
+                "axis": "x",
+                "pos": 18301,
+                "kerf": 1,
+                "rect": {
+                  "x": 9151,
+                  "y": 5301,
+                  "w": 18301,
+                  "h": 5300
+                },
+                "first": {
+                  "type": "piece",
+                  "id": "P1:5",
+                  "rect": {
+                    "x": 9151,
+                    "y": 5301,
+                    "w": 9150,
+                    "h": 5300
+                  }
+                },
+                "second": {
+                  "type": "piece",
+                  "id": "P1:6",
+                  "rect": {
+                    "x": 18302,
+                    "y": 5301,
+                    "w": 9150,
+                    "h": 5300
+                  }
+                }
+              }
+            },
+            "second": {
+              "type": "cut",
+              "axis": "x",
+              "pos": 8200,
+              "kerf": 1,
+              "rect": {
+                "x": 0,
+                "y": 10602,
+                "w": 27452,
+                "h": 1598
+              },
+              "first": {
+                "type": "cut",
+                "axis": "y",
+                "pos": 11552,
+                "kerf": 1,
+                "rect": {
+                  "x": 0,
+                  "y": 10602,
+                  "w": 8200,
+                  "h": 1598
+                },
+                "first": {
+                  "type": "piece",
+                  "id": "P2:4",
+                  "rect": {
+                    "x": 0,
+                    "y": 10602,
+                    "w": 8200,
+                    "h": 950
+                  }
+                },
+                "second": {
+                  "type": "waste",
+                  "rect": {
+                    "x": 0,
+                    "y": 11553,
+                    "w": 8200,
+                    "h": 647
+                  }
+                }
+              },
+              "second": {
+                "type": "cut",
+                "axis": "x",
+                "pos": 16401,
+                "kerf": 1,
+                "rect": {
+                  "x": 8201,
+                  "y": 10602,
+                  "w": 19251,
+                  "h": 1598
+                },
+                "first": {
+                  "type": "cut",
+                  "axis": "y",
+                  "pos": 11552,
+                  "kerf": 1,
+                  "rect": {
+                    "x": 8201,
+                    "y": 10602,
+                    "w": 8200,
+                    "h": 1598
+                  },
+                  "first": {
+                    "type": "piece",
+                    "id": "P2:5",
+                    "rect": {
+                      "x": 8201,
+                      "y": 10602,
+                      "w": 8200,
+                      "h": 950
+                    }
+                  },
+                  "second": {
+                    "type": "waste",
+                    "rect": {
+                      "x": 8201,
+                      "y": 11553,
+                      "w": 8200,
+                      "h": 647
+                    }
+                  }
+                },
+                "second": {
+                  "type": "cut",
+                  "axis": "x",
+                  "pos": 24602,
+                  "kerf": 1,
+                  "rect": {
+                    "x": 16402,
+                    "y": 10602,
+                    "w": 11050,
+                    "h": 1598
+                  },
+                  "first": {
+                    "type": "cut",
+                    "axis": "y",
+                    "pos": 11552,
+                    "kerf": 1,
+                    "rect": {
+                      "x": 16402,
+                      "y": 10602,
+                      "w": 8200,
+                      "h": 1598
+                    },
+                    "first": {
+                      "type": "piece",
+                      "id": "P2:6",
+                      "rect": {
+                        "x": 16402,
+                        "y": 10602,
+                        "w": 8200,
+                        "h": 950
+                      }
+                    },
+                    "second": {
+                      "type": "waste",
+                      "rect": {
+                        "x": 16402,
+                        "y": 11553,
+                        "w": 8200,
+                        "h": 647
+                      }
+                    }
+                  },
+                  "second": {
+                    "type": "remnant",
+                    "id": "R1",
+                    "rect": {
+                      "x": 24603,
+                      "y": 10602,
+                      "w": 2849,
+                      "h": 1598
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "second": {
+          "type": "cut",
+          "axis": "x",
+          "pos": 30305,
+          "kerf": 1,
+          "rect": {
+            "x": 27453,
+            "y": 0,
+            "w": 3047,
+            "h": 12200
+          },
+          "first": {
+            "type": "cut",
+            "axis": "y",
+            "pos": 8200,
+            "kerf": 1,
+            "rect": {
+              "x": 27453,
+              "y": 0,
+              "w": 2852,
+              "h": 12200
+            },
+            "first": {
+              "type": "cut",
+              "axis": "x",
+              "pos": 28403,
+              "kerf": 1,
+              "rect": {
+                "x": 27453,
+                "y": 0,
+                "w": 2852,
+                "h": 8200
+              },
+              "first": {
+                "type": "piece",
+                "id": "P2:1",
+                "rect": {
+                  "x": 27453,
+                  "y": 0,
+                  "w": 950,
+                  "h": 8200
+                }
+              },
+              "second": {
+                "type": "cut",
+                "axis": "x",
+                "pos": 29354,
+                "kerf": 1,
+                "rect": {
+                  "x": 28404,
+                  "y": 0,
+                  "w": 1901,
+                  "h": 8200
+                },
+                "first": {
+                  "type": "piece",
+                  "id": "P2:2",
+                  "rect": {
+                    "x": 28404,
+                    "y": 0,
+                    "w": 950,
+                    "h": 8200
+                  }
+                },
+                "second": {
+                  "type": "piece",
+                  "id": "P2:3",
+                  "rect": {
+                    "x": 29355,
+                    "y": 0,
+                    "w": 950,
+                    "h": 8200
+                  }
+                }
+              }
+            },
+            "second": {
+              "type": "remnant",
+              "id": "R2",
+              "rect": {
+                "x": 27453,
+                "y": 8201,
+                "w": 2852,
+                "h": 3999
+              }
+            }
+          },
+          "second": {
+            "type": "waste",
+            "rect": {
+              "x": 30306,
+              "y": 0,
+              "w": 194,
+              "h": 12200
+            }
+          }
+        }
+      },
+      "steps": [
+        {
+          "order": 1,
+          "axis": "x",
+          "position": 27452,
+          "block": {
+            "x": 0,
+            "y": 0,
+            "w": 30500,
+            "h": 12200
+          },
+          "kerf": 1,
+          "length": 12200
+        },
+        {
+          "order": 2,
+          "axis": "y",
+          "position": 5300,
+          "block": {
+            "x": 0,
+            "y": 0,
+            "w": 27452,
+            "h": 12200
+          },
+          "kerf": 1,
+          "length": 27452
+        },
+        {
+          "order": 3,
+          "axis": "x",
+          "position": 9150,
+          "block": {
+            "x": 0,
+            "y": 0,
+            "w": 27452,
+            "h": 5300
+          },
+          "kerf": 1,
+          "length": 5300
+        },
+        {
+          "order": 4,
+          "axis": "x",
+          "position": 18301,
+          "block": {
+            "x": 9151,
+            "y": 0,
+            "w": 18301,
+            "h": 5300
+          },
+          "kerf": 1,
+          "length": 5300
+        },
+        {
+          "order": 5,
+          "axis": "y",
+          "position": 10601,
+          "block": {
+            "x": 0,
+            "y": 5301,
+            "w": 27452,
+            "h": 6899
+          },
+          "kerf": 1,
+          "length": 27452
+        },
+        {
+          "order": 6,
+          "axis": "x",
+          "position": 9150,
+          "block": {
+            "x": 0,
+            "y": 5301,
+            "w": 27452,
+            "h": 5300
+          },
+          "kerf": 1,
+          "length": 5300
+        },
+        {
+          "order": 7,
+          "axis": "x",
+          "position": 18301,
+          "block": {
+            "x": 9151,
+            "y": 5301,
+            "w": 18301,
+            "h": 5300
+          },
+          "kerf": 1,
+          "length": 5300
+        },
+        {
+          "order": 8,
+          "axis": "x",
+          "position": 8200,
+          "block": {
+            "x": 0,
+            "y": 10602,
+            "w": 27452,
+            "h": 1598
+          },
+          "kerf": 1,
+          "length": 1598
+        },
+        {
+          "order": 9,
+          "axis": "y",
+          "position": 11552,
+          "block": {
+            "x": 0,
+            "y": 10602,
+            "w": 8200,
+            "h": 1598
+          },
+          "kerf": 1,
+          "length": 8200
+        },
+        {
+          "order": 10,
+          "axis": "x",
+          "position": 16401,
+          "block": {
+            "x": 8201,
+            "y": 10602,
+            "w": 19251,
+            "h": 1598
+          },
+          "kerf": 1,
+          "length": 1598
+        },
+        {
+          "order": 11,
+          "axis": "y",
+          "position": 11552,
+          "block": {
+            "x": 8201,
+            "y": 10602,
+            "w": 8200,
+            "h": 1598
+          },
+          "kerf": 1,
+          "length": 8200
+        },
+        {
+          "order": 12,
+          "axis": "x",
+          "position": 24602,
+          "block": {
+            "x": 16402,
+            "y": 10602,
+            "w": 11050,
+            "h": 1598
+          },
+          "kerf": 1,
+          "length": 1598
+        },
+        {
+          "order": 13,
+          "axis": "y",
+          "position": 11552,
+          "block": {
+            "x": 16402,
+            "y": 10602,
+            "w": 8200,
+            "h": 1598
+          },
+          "kerf": 1,
+          "length": 8200
+        },
+        {
+          "order": 14,
+          "axis": "x",
+          "position": 30305,
+          "block": {
+            "x": 27453,
+            "y": 0,
+            "w": 3047,
+            "h": 12200
+          },
+          "kerf": 1,
+          "length": 12200
+        },
+        {
+          "order": 15,
+          "axis": "y",
+          "position": 8200,
+          "block": {
+            "x": 27453,
+            "y": 0,
+            "w": 2852,
+            "h": 12200
+          },
+          "kerf": 1,
+          "length": 2852
+        },
+        {
+          "order": 16,
+          "axis": "x",
+          "position": 28403,
+          "block": {
+            "x": 27453,
+            "y": 0,
+            "w": 2852,
+            "h": 8200
+          },
+          "kerf": 1,
+          "length": 8200
+        },
+        {
+          "order": 17,
+          "axis": "x",
+          "position": 29354,
+          "block": {
+            "x": 28404,
+            "y": 0,
+            "w": 1901,
+            "h": 8200
+          },
+          "kerf": 1,
+          "length": 8200
+        }
+      ],
+      "statistics": {
+        "states": 35,
+        "candidate_coordinates": 65,
+        "valid_splits": 17,
+        "rejected_crossing_object": 19,
+        "bound_prunes": 0
+      },
+      "elapsed_seconds": 0.0
+    },
+    {
+      "name": "vertical_first_descending",
+      "status": "complete",
+      "cuts": 17,
+      "tree": {
+        "type": "cut",
+        "axis": "x",
+        "pos": 30305,
+        "kerf": 1,
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 30500,
+          "h": 12200
+        },
+        "first": {
+          "type": "cut",
+          "axis": "x",
+          "pos": 27452,
+          "kerf": 1,
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 30305,
+            "h": 12200
+          },
+          "first": {
+            "type": "cut",
+            "axis": "y",
+            "pos": 10601,
+            "kerf": 1,
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "w": 27452,
+              "h": 12200
+            },
+            "first": {
+              "type": "cut",
+              "axis": "x",
+              "pos": 18301,
+              "kerf": 1,
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "w": 27452,
+                "h": 10601
+              },
+              "first": {
+                "type": "cut",
+                "axis": "x",
+                "pos": 9150,
+                "kerf": 1,
+                "rect": {
+                  "x": 0,
+                  "y": 0,
+                  "w": 18301,
+                  "h": 10601
+                },
+                "first": {
+                  "type": "cut",
+                  "axis": "y",
+                  "pos": 5300,
+                  "kerf": 1,
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "w": 9150,
+                    "h": 10601
+                  },
+                  "first": {
+                    "type": "piece",
+                    "id": "P1:1",
+                    "rect": {
+                      "x": 0,
+                      "y": 0,
+                      "w": 9150,
+                      "h": 5300
+                    }
+                  },
+                  "second": {
+                    "type": "piece",
+                    "id": "P1:4",
+                    "rect": {
+                      "x": 0,
+                      "y": 5301,
+                      "w": 9150,
+                      "h": 5300
+                    }
+                  }
+                },
+                "second": {
+                  "type": "cut",
+                  "axis": "y",
+                  "pos": 5300,
+                  "kerf": 1,
+                  "rect": {
+                    "x": 9151,
+                    "y": 0,
+                    "w": 9150,
+                    "h": 10601
+                  },
+                  "first": {
+                    "type": "piece",
+                    "id": "P1:2",
+                    "rect": {
+                      "x": 9151,
+                      "y": 0,
+                      "w": 9150,
+                      "h": 5300
+                    }
+                  },
+                  "second": {
+                    "type": "piece",
+                    "id": "P1:5",
+                    "rect": {
+                      "x": 9151,
+                      "y": 5301,
+                      "w": 9150,
+                      "h": 5300
+                    }
+                  }
+                }
+              },
+              "second": {
+                "type": "cut",
+                "axis": "y",
+                "pos": 5300,
+                "kerf": 1,
+                "rect": {
+                  "x": 18302,
+                  "y": 0,
+                  "w": 9150,
+                  "h": 10601
+                },
+                "first": {
+                  "type": "piece",
+                  "id": "P1:3",
+                  "rect": {
+                    "x": 18302,
+                    "y": 0,
+                    "w": 9150,
+                    "h": 5300
+                  }
+                },
+                "second": {
+                  "type": "piece",
+                  "id": "P1:6",
+                  "rect": {
+                    "x": 18302,
+                    "y": 5301,
+                    "w": 9150,
+                    "h": 5300
+                  }
+                }
+              }
+            },
+            "second": {
+              "type": "cut",
+              "axis": "x",
+              "pos": 24602,
+              "kerf": 1,
+              "rect": {
+                "x": 0,
+                "y": 10602,
+                "w": 27452,
+                "h": 1598
+              },
+              "first": {
+                "type": "cut",
+                "axis": "x",
+                "pos": 16401,
+                "kerf": 1,
+                "rect": {
+                  "x": 0,
+                  "y": 10602,
+                  "w": 24602,
+                  "h": 1598
+                },
+                "first": {
+                  "type": "cut",
+                  "axis": "x",
+                  "pos": 8200,
+                  "kerf": 1,
+                  "rect": {
+                    "x": 0,
+                    "y": 10602,
+                    "w": 16401,
+                    "h": 1598
+                  },
+                  "first": {
+                    "type": "cut",
+                    "axis": "y",
+                    "pos": 11552,
+                    "kerf": 1,
+                    "rect": {
+                      "x": 0,
+                      "y": 10602,
+                      "w": 8200,
+                      "h": 1598
+                    },
+                    "first": {
+                      "type": "piece",
+                      "id": "P2:4",
+                      "rect": {
+                        "x": 0,
+                        "y": 10602,
+                        "w": 8200,
+                        "h": 950
+                      }
+                    },
+                    "second": {
+                      "type": "waste",
+                      "rect": {
+                        "x": 0,
+                        "y": 11553,
+                        "w": 8200,
+                        "h": 647
+                      }
+                    }
+                  },
+                  "second": {
+                    "type": "cut",
+                    "axis": "y",
+                    "pos": 11552,
+                    "kerf": 1,
+                    "rect": {
+                      "x": 8201,
+                      "y": 10602,
+                      "w": 8200,
+                      "h": 1598
+                    },
+                    "first": {
+                      "type": "piece",
+                      "id": "P2:5",
+                      "rect": {
+                        "x": 8201,
+                        "y": 10602,
+                        "w": 8200,
+                        "h": 950
+                      }
+                    },
+                    "second": {
+                      "type": "waste",
+                      "rect": {
+                        "x": 8201,
+                        "y": 11553,
+                        "w": 8200,
+                        "h": 647
+                      }
+                    }
+                  }
+                },
+                "second": {
+                  "type": "cut",
+                  "axis": "y",
+                  "pos": 11552,
+                  "kerf": 1,
+                  "rect": {
+                    "x": 16402,
+                    "y": 10602,
+                    "w": 8200,
+                    "h": 1598
+                  },
+                  "first": {
+                    "type": "piece",
+                    "id": "P2:6",
+                    "rect": {
+                      "x": 16402,
+                      "y": 10602,
+                      "w": 8200,
+                      "h": 950
+                    }
+                  },
+                  "second": {
+                    "type": "waste",
+                    "rect": {
+                      "x": 16402,
+                      "y": 11553,
+                      "w": 8200,
+                      "h": 647
+                    }
+                  }
+                }
+              },
+              "second": {
+                "type": "remnant",
+                "id": "R1",
+                "rect": {
+                  "x": 24603,
+                  "y": 10602,
+                  "w": 2849,
+                  "h": 1598
+                }
+              }
+            }
+          },
+          "second": {
+            "type": "cut",
+            "axis": "y",
+            "pos": 8200,
+            "kerf": 1,
+            "rect": {
+              "x": 27453,
+              "y": 0,
+              "w": 2852,
+              "h": 12200
+            },
+            "first": {
+              "type": "cut",
+              "axis": "x",
+              "pos": 29354,
+              "kerf": 1,
+              "rect": {
+                "x": 27453,
+                "y": 0,
+                "w": 2852,
+                "h": 8200
+              },
+              "first": {
+                "type": "cut",
+                "axis": "x",
+                "pos": 28403,
+                "kerf": 1,
+                "rect": {
+                  "x": 27453,
+                  "y": 0,
+                  "w": 1901,
+                  "h": 8200
+                },
+                "first": {
+                  "type": "piece",
+                  "id": "P2:1",
+                  "rect": {
+                    "x": 27453,
+                    "y": 0,
+                    "w": 950,
+                    "h": 8200
+                  }
+                },
+                "second": {
+                  "type": "piece",
+                  "id": "P2:2",
+                  "rect": {
+                    "x": 28404,
+                    "y": 0,
+                    "w": 950,
+                    "h": 8200
+                  }
+                }
+              },
+              "second": {
+                "type": "piece",
+                "id": "P2:3",
+                "rect": {
+                  "x": 29355,
+                  "y": 0,
+                  "w": 950,
+                  "h": 8200
+                }
+              }
+            },
+            "second": {
+              "type": "remnant",
+              "id": "R2",
+              "rect": {
+                "x": 27453,
+                "y": 8201,
+                "w": 2852,
+                "h": 3999
+              }
+            }
+          }
+        },
+        "second": {
+          "type": "waste",
+          "rect": {
+            "x": 30306,
+            "y": 0,
+            "w": 194,
+            "h": 12200
+          }
+        }
+      },
+      "steps": [
+        {
+          "order": 1,
+          "axis": "x",
+          "position": 30305,
+          "block": {
+            "x": 0,
+            "y": 0,
+            "w": 30500,
+            "h": 12200
+          },
+          "kerf": 1,
+          "length": 12200
+        },
+        {
+          "order": 2,
+          "axis": "x",
+          "position": 27452,
+          "block": {
+            "x": 0,
+            "y": 0,
+            "w": 30305,
+            "h": 12200
+          },
+          "kerf": 1,
+          "length": 12200
+        },
+        {
+          "order": 3,
+          "axis": "y",
+          "position": 10601,
+          "block": {
+            "x": 0,
+            "y": 0,
+            "w": 27452,
+            "h": 12200
+          },
+          "kerf": 1,
+          "length": 27452
+        },
+        {
+          "order": 4,
+          "axis": "x",
+          "position": 18301,
+          "block": {
+            "x": 0,
+            "y": 0,
+            "w": 27452,
+            "h": 10601
+          },
+          "kerf": 1,
+          "length": 10601
+        },
+        {
+          "order": 5,
+          "axis": "x",
+          "position": 9150,
+          "block": {
+            "x": 0,
+            "y": 0,
+            "w": 18301,
+            "h": 10601
+          },
+          "kerf": 1,
+          "length": 10601
+        },
+        {
+          "order": 6,
+          "axis": "y",
+          "position": 5300,
+          "block": {
+            "x": 0,
+            "y": 0,
+            "w": 9150,
+            "h": 10601
+          },
+          "kerf": 1,
+          "length": 9150
+        },
+        {
+          "order": 7,
+          "axis": "y",
+          "position": 5300,
+          "block": {
+            "x": 9151,
+            "y": 0,
+            "w": 9150,
+            "h": 10601
+          },
+          "kerf": 1,
+          "length": 9150
+        },
+        {
+          "order": 8,
+          "axis": "y",
+          "position": 5300,
+          "block": {
+            "x": 18302,
+            "y": 0,
+            "w": 9150,
+            "h": 10601
+          },
+          "kerf": 1,
+          "length": 9150
+        },
+        {
+          "order": 9,
+          "axis": "x",
+          "position": 24602,
+          "block": {
+            "x": 0,
+            "y": 10602,
+            "w": 27452,
+            "h": 1598
+          },
+          "kerf": 1,
+          "length": 1598
+        },
+        {
+          "order": 10,
+          "axis": "x",
+          "position": 16401,
+          "block": {
+            "x": 0,
+            "y": 10602,
+            "w": 24602,
+            "h": 1598
+          },
+          "kerf": 1,
+          "length": 1598
+        },
+        {
+          "order": 11,
+          "axis": "x",
+          "position": 8200,
+          "block": {
+            "x": 0,
+            "y": 10602,
+            "w": 16401,
+            "h": 1598
+          },
+          "kerf": 1,
+          "length": 1598
+        },
+        {
+          "order": 12,
+          "axis": "y",
+          "position": 11552,
+          "block": {
+            "x": 0,
+            "y": 10602,
+            "w": 8200,
+            "h": 1598
+          },
+          "kerf": 1,
+          "length": 8200
+        },
+        {
+          "order": 13,
+          "axis": "y",
+          "position": 11552,
+          "block": {
+            "x": 8201,
+            "y": 10602,
+            "w": 8200,
+            "h": 1598
+          },
+          "kerf": 1,
+          "length": 8200
+        },
+        {
+          "order": 14,
+          "axis": "y",
+          "position": 11552,
+          "block": {
+            "x": 16402,
+            "y": 10602,
+            "w": 8200,
+            "h": 1598
+          },
+          "kerf": 1,
+          "length": 8200
+        },
+        {
+          "order": 15,
+          "axis": "y",
+          "position": 8200,
+          "block": {
+            "x": 27453,
+            "y": 0,
+            "w": 2852,
+            "h": 12200
+          },
+          "kerf": 1,
+          "length": 2852
+        },
+        {
+          "order": 16,
+          "axis": "x",
+          "position": 29354,
+          "block": {
+            "x": 27453,
+            "y": 0,
+            "w": 2852,
+            "h": 8200
+          },
+          "kerf": 1,
+          "length": 8200
+        },
+        {
+          "order": 17,
+          "axis": "x",
+          "position": 28403,
+          "block": {
+            "x": 27453,
+            "y": 0,
+            "w": 1901,
+            "h": 8200
+          },
+          "kerf": 1,
+          "length": 8200
+        }
+      ],
+      "statistics": {
+        "states": 35,
+        "candidate_coordinates": 56,
+        "valid_splits": 17,
+        "rejected_crossing_object": 10,
+        "bound_prunes": 0
+      },
+      "elapsed_seconds": 0.0
+    },
+    {
+      "name": "horizontal_first_ascending",
+      "status": "complete",
+      "cuts": 18,
+      "tree": {
+        "type": "cut",
+        "axis": "x",
+        "pos": 27452,
+        "kerf": 1,
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 30500,
+          "h": 12200
+        },
+        "first": {
+          "type": "cut",
+          "axis": "y",
+          "pos": 5300,
+          "kerf": 1,
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 27452,
+            "h": 12200
+          },
+          "first": {
+            "type": "cut",
+            "axis": "x",
+            "pos": 9150,
+            "kerf": 1,
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "w": 27452,
+              "h": 5300
+            },
+            "first": {
+              "type": "piece",
+              "id": "P1:1",
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "w": 9150,
+                "h": 5300
+              }
+            },
+            "second": {
+              "type": "cut",
+              "axis": "x",
+              "pos": 18301,
+              "kerf": 1,
+              "rect": {
+                "x": 9151,
+                "y": 0,
+                "w": 18301,
+                "h": 5300
+              },
+              "first": {
+                "type": "piece",
+                "id": "P1:2",
+                "rect": {
+                  "x": 9151,
+                  "y": 0,
+                  "w": 9150,
+                  "h": 5300
+                }
+              },
+              "second": {
+                "type": "piece",
+                "id": "P1:3",
+                "rect": {
+                  "x": 18302,
+                  "y": 0,
+                  "w": 9150,
+                  "h": 5300
+                }
+              }
+            }
+          },
+          "second": {
+            "type": "cut",
+            "axis": "y",
+            "pos": 10601,
+            "kerf": 1,
+            "rect": {
+              "x": 0,
+              "y": 5301,
+              "w": 27452,
+              "h": 6899
+            },
+            "first": {
+              "type": "cut",
+              "axis": "x",
+              "pos": 9150,
+              "kerf": 1,
+              "rect": {
+                "x": 0,
+                "y": 5301,
+                "w": 27452,
+                "h": 5300
+              },
+              "first": {
+                "type": "piece",
+                "id": "P1:4",
+                "rect": {
+                  "x": 0,
+                  "y": 5301,
+                  "w": 9150,
+                  "h": 5300
+                }
+              },
+              "second": {
+                "type": "cut",
+                "axis": "x",
+                "pos": 18301,
+                "kerf": 1,
+                "rect": {
+                  "x": 9151,
+                  "y": 5301,
+                  "w": 18301,
+                  "h": 5300
+                },
+                "first": {
+                  "type": "piece",
+                  "id": "P1:5",
+                  "rect": {
+                    "x": 9151,
+                    "y": 5301,
+                    "w": 9150,
+                    "h": 5300
+                  }
+                },
+                "second": {
+                  "type": "piece",
+                  "id": "P1:6",
+                  "rect": {
+                    "x": 18302,
+                    "y": 5301,
+                    "w": 9150,
+                    "h": 5300
+                  }
+                }
+              }
+            },
+            "second": {
+              "type": "cut",
+              "axis": "x",
+              "pos": 8200,
+              "kerf": 1,
+              "rect": {
+                "x": 0,
+                "y": 10602,
+                "w": 27452,
+                "h": 1598
+              },
+              "first": {
+                "type": "cut",
+                "axis": "y",
+                "pos": 11552,
+                "kerf": 1,
+                "rect": {
+                  "x": 0,
+                  "y": 10602,
+                  "w": 8200,
+                  "h": 1598
+                },
+                "first": {
+                  "type": "piece",
+                  "id": "P2:4",
+                  "rect": {
+                    "x": 0,
+                    "y": 10602,
+                    "w": 8200,
+                    "h": 950
+                  }
+                },
+                "second": {
+                  "type": "waste",
+                  "rect": {
+                    "x": 0,
+                    "y": 11553,
+                    "w": 8200,
+                    "h": 647
+                  }
+                }
+              },
+              "second": {
+                "type": "cut",
+                "axis": "x",
+                "pos": 16401,
+                "kerf": 1,
+                "rect": {
+                  "x": 8201,
+                  "y": 10602,
+                  "w": 19251,
+                  "h": 1598
+                },
+                "first": {
+                  "type": "cut",
+                  "axis": "y",
+                  "pos": 11552,
+                  "kerf": 1,
+                  "rect": {
+                    "x": 8201,
+                    "y": 10602,
+                    "w": 8200,
+                    "h": 1598
+                  },
+                  "first": {
+                    "type": "piece",
+                    "id": "P2:5",
+                    "rect": {
+                      "x": 8201,
+                      "y": 10602,
+                      "w": 8200,
+                      "h": 950
+                    }
+                  },
+                  "second": {
+                    "type": "waste",
+                    "rect": {
+                      "x": 8201,
+                      "y": 11553,
+                      "w": 8200,
+                      "h": 647
+                    }
+                  }
+                },
+                "second": {
+                  "type": "cut",
+                  "axis": "x",
+                  "pos": 24602,
+                  "kerf": 1,
+                  "rect": {
+                    "x": 16402,
+                    "y": 10602,
+                    "w": 11050,
+                    "h": 1598
+                  },
+                  "first": {
+                    "type": "cut",
+                    "axis": "y",
+                    "pos": 11552,
+                    "kerf": 1,
+                    "rect": {
+                      "x": 16402,
+                      "y": 10602,
+                      "w": 8200,
+                      "h": 1598
+                    },
+                    "first": {
+                      "type": "piece",
+                      "id": "P2:6",
+                      "rect": {
+                        "x": 16402,
+                        "y": 10602,
+                        "w": 8200,
+                        "h": 950
+                      }
+                    },
+                    "second": {
+                      "type": "waste",
+                      "rect": {
+                        "x": 16402,
+                        "y": 11553,
+                        "w": 8200,
+                        "h": 647
+                      }
+                    }
+                  },
+                  "second": {
+                    "type": "remnant",
+                    "id": "R1",
+                    "rect": {
+                      "x": 24603,
+                      "y": 10602,
+                      "w": 2849,
+                      "h": 1598
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "second": {
+          "type": "cut",
+          "axis": "y",
+          "pos": 8200,
+          "kerf": 1,
+          "rect": {
+            "x": 27453,
+            "y": 0,
+            "w": 3047,
+            "h": 12200
+          },
+          "first": {
+            "type": "cut",
+            "axis": "x",
+            "pos": 28403,
+            "kerf": 1,
+            "rect": {
+              "x": 27453,
+              "y": 0,
+              "w": 3047,
+              "h": 8200
+            },
+            "first": {
+              "type": "piece",
+              "id": "P2:1",
+              "rect": {
+                "x": 27453,
+                "y": 0,
+                "w": 950,
+                "h": 8200
+              }
+            },
+            "second": {
+              "type": "cut",
+              "axis": "x",
+              "pos": 29354,
+              "kerf": 1,
+              "rect": {
+                "x": 28404,
+                "y": 0,
+                "w": 2096,
+                "h": 8200
+              },
+              "first": {
+                "type": "piece",
+                "id": "P2:2",
+                "rect": {
+                  "x": 28404,
+                  "y": 0,
+                  "w": 950,
+                  "h": 8200
+                }
+              },
+              "second": {
+                "type": "cut",
+                "axis": "x",
+                "pos": 30305,
+                "kerf": 1,
+                "rect": {
+                  "x": 29355,
+                  "y": 0,
+                  "w": 1145,
+                  "h": 8200
+                },
+                "first": {
+                  "type": "piece",
+                  "id": "P2:3",
+                  "rect": {
+                    "x": 29355,
+                    "y": 0,
+                    "w": 950,
+                    "h": 8200
+                  }
+                },
+                "second": {
+                  "type": "waste",
+                  "rect": {
+                    "x": 30306,
+                    "y": 0,
+                    "w": 194,
+                    "h": 8200
+                  }
+                }
+              }
+            }
+          },
+          "second": {
+            "type": "cut",
+            "axis": "x",
+            "pos": 30305,
+            "kerf": 1,
+            "rect": {
+              "x": 27453,
+              "y": 8201,
+              "w": 3047,
+              "h": 3999
+            },
+            "first": {
+              "type": "remnant",
+              "id": "R2",
+              "rect": {
+                "x": 27453,
+                "y": 8201,
+                "w": 2852,
+                "h": 3999
+              }
+            },
+            "second": {
+              "type": "waste",
+              "rect": {
+                "x": 30306,
+                "y": 8201,
+                "w": 194,
+                "h": 3999
+              }
+            }
+          }
+        }
+      },
+      "steps": [
+        {
+          "order": 1,
+          "axis": "x",
+          "position": 27452,
+          "block": {
+            "x": 0,
+            "y": 0,
+            "w": 30500,
+            "h": 12200
+          },
+          "kerf": 1,
+          "length": 12200
+        },
+        {
+          "order": 2,
+          "axis": "y",
+          "position": 5300,
+          "block": {
+            "x": 0,
+            "y": 0,
+            "w": 27452,
+            "h": 12200
+          },
+          "kerf": 1,
+          "length": 27452
+        },
+        {
+          "order": 3,
+          "axis": "x",
+          "position": 9150,
+          "block": {
+            "x": 0,
+            "y": 0,
+            "w": 27452,
+            "h": 5300
+          },
+          "kerf": 1,
+          "length": 5300
+        },
+        {
+          "order": 4,
+          "axis": "x",
+          "position": 18301,
+          "block": {
+            "x": 9151,
+            "y": 0,
+            "w": 18301,
+            "h": 5300
+          },
+          "kerf": 1,
+          "length": 5300
+        },
+        {
+          "order": 5,
+          "axis": "y",
+          "position": 10601,
+          "block": {
+            "x": 0,
+            "y": 5301,
+            "w": 27452,
+            "h": 6899
+          },
+          "kerf": 1,
+          "length": 27452
+        },
+        {
+          "order": 6,
+          "axis": "x",
+          "position": 9150,
+          "block": {
+            "x": 0,
+            "y": 5301,
+            "w": 27452,
+            "h": 5300
+          },
+          "kerf": 1,
+          "length": 5300
+        },
+        {
+          "order": 7,
+          "axis": "x",
+          "position": 18301,
+          "block": {
+            "x": 9151,
+            "y": 5301,
+            "w": 18301,
+            "h": 5300
+          },
+          "kerf": 1,
+          "length": 5300
+        },
+        {
+          "order": 8,
+          "axis": "x",
+          "position": 8200,
+          "block": {
+            "x": 0,
+            "y": 10602,
+            "w": 27452,
+            "h": 1598
+          },
+          "kerf": 1,
+          "length": 1598
+        },
+        {
+          "order": 9,
+          "axis": "y",
+          "position": 11552,
+          "block": {
+            "x": 0,
+            "y": 10602,
+            "w": 8200,
+            "h": 1598
+          },
+          "kerf": 1,
+          "length": 8200
+        },
+        {
+          "order": 10,
+          "axis": "x",
+          "position": 16401,
+          "block": {
+            "x": 8201,
+            "y": 10602,
+            "w": 19251,
+            "h": 1598
+          },
+          "kerf": 1,
+          "length": 1598
+        },
+        {
+          "order": 11,
+          "axis": "y",
+          "position": 11552,
+          "block": {
+            "x": 8201,
+            "y": 10602,
+            "w": 8200,
+            "h": 1598
+          },
+          "kerf": 1,
+          "length": 8200
+        },
+        {
+          "order": 12,
+          "axis": "x",
+          "position": 24602,
+          "block": {
+            "x": 16402,
+            "y": 10602,
+            "w": 11050,
+            "h": 1598
+          },
+          "kerf": 1,
+          "length": 1598
+        },
+        {
+          "order": 13,
+          "axis": "y",
+          "position": 11552,
+          "block": {
+            "x": 16402,
+            "y": 10602,
+            "w": 8200,
+            "h": 1598
+          },
+          "kerf": 1,
+          "length": 8200
+        },
+        {
+          "order": 14,
+          "axis": "y",
+          "position": 8200,
+          "block": {
+            "x": 27453,
+            "y": 0,
+            "w": 3047,
+            "h": 12200
+          },
+          "kerf": 1,
+          "length": 3047
+        },
+        {
+          "order": 15,
+          "axis": "x",
+          "position": 28403,
+          "block": {
+            "x": 27453,
+            "y": 0,
+            "w": 3047,
+            "h": 8200
+          },
+          "kerf": 1,
+          "length": 8200
+        },
+        {
+          "order": 16,
+          "axis": "x",
+          "position": 29354,
+          "block": {
+            "x": 28404,
+            "y": 0,
+            "w": 2096,
+            "h": 8200
+          },
+          "kerf": 1,
+          "length": 8200
+        },
+        {
+          "order": 17,
+          "axis": "x",
+          "position": 30305,
+          "block": {
+            "x": 29355,
+            "y": 0,
+            "w": 1145,
+            "h": 8200
+          },
+          "kerf": 1,
+          "length": 8200
+        },
+        {
+          "order": 18,
+          "axis": "x",
+          "position": 30305,
+          "block": {
+            "x": 27453,
+            "y": 8201,
+            "w": 3047,
+            "h": 3999
+          },
+          "kerf": 1,
+          "length": 3999
+        }
+      ],
+      "statistics": {
+        "states": 37,
+        "candidate_coordinates": 72,
+        "valid_splits": 18,
+        "rejected_crossing_object": 12,
+        "bound_prunes": 0
+      },
+      "elapsed_seconds": 0.0
+    },
+    {
+      "name": "horizontal_first_descending",
+      "status": "complete",
+      "cuts": 15,
+      "tree": {
+        "type": "cut",
+        "axis": "x",
+        "pos": 30305,
+        "kerf": 1,
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 30500,
+          "h": 12200
+        },
+        "first": {
+          "type": "cut",
+          "axis": "x",
+          "pos": 27452,
+          "kerf": 1,
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 30305,
+            "h": 12200
+          },
+          "first": {
+            "type": "cut",
+            "axis": "y",
+            "pos": 10601,
+            "kerf": 1,
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "w": 27452,
+              "h": 12200
+            },
+            "first": {
+              "type": "cut",
+              "axis": "y",
+              "pos": 5300,
+              "kerf": 1,
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "w": 27452,
+                "h": 10601
+              },
+              "first": {
+                "type": "cut",
+                "axis": "x",
+                "pos": 18301,
+                "kerf": 1,
+                "rect": {
+                  "x": 0,
+                  "y": 0,
+                  "w": 27452,
+                  "h": 5300
+                },
+                "first": {
+                  "type": "cut",
+                  "axis": "x",
+                  "pos": 9150,
+                  "kerf": 1,
+                  "rect": {
+                    "x": 0,
+                    "y": 0,
+                    "w": 18301,
+                    "h": 5300
+                  },
+                  "first": {
+                    "type": "piece",
+                    "id": "P1:1",
+                    "rect": {
+                      "x": 0,
+                      "y": 0,
+                      "w": 9150,
+                      "h": 5300
+                    }
+                  },
+                  "second": {
+                    "type": "piece",
+                    "id": "P1:2",
+                    "rect": {
+                      "x": 9151,
+                      "y": 0,
+                      "w": 9150,
+                      "h": 5300
+                    }
+                  }
+                },
+                "second": {
+                  "type": "piece",
+                  "id": "P1:3",
+                  "rect": {
+                    "x": 18302,
+                    "y": 0,
+                    "w": 9150,
+                    "h": 5300
+                  }
+                }
+              },
+              "second": {
+                "type": "cut",
+                "axis": "x",
+                "pos": 18301,
+                "kerf": 1,
+                "rect": {
+                  "x": 0,
+                  "y": 5301,
+                  "w": 27452,
+                  "h": 5300
+                },
+                "first": {
+                  "type": "cut",
+                  "axis": "x",
+                  "pos": 9150,
+                  "kerf": 1,
+                  "rect": {
+                    "x": 0,
+                    "y": 5301,
+                    "w": 18301,
+                    "h": 5300
+                  },
+                  "first": {
+                    "type": "piece",
+                    "id": "P1:4",
+                    "rect": {
+                      "x": 0,
+                      "y": 5301,
+                      "w": 9150,
+                      "h": 5300
+                    }
+                  },
+                  "second": {
+                    "type": "piece",
+                    "id": "P1:5",
+                    "rect": {
+                      "x": 9151,
+                      "y": 5301,
+                      "w": 9150,
+                      "h": 5300
+                    }
+                  }
+                },
+                "second": {
+                  "type": "piece",
+                  "id": "P1:6",
+                  "rect": {
+                    "x": 18302,
+                    "y": 5301,
+                    "w": 9150,
+                    "h": 5300
+                  }
+                }
+              }
+            },
+            "second": {
+              "type": "cut",
+              "axis": "x",
+              "pos": 24602,
+              "kerf": 1,
+              "rect": {
+                "x": 0,
+                "y": 10602,
+                "w": 27452,
+                "h": 1598
+              },
+              "first": {
+                "type": "cut",
+                "axis": "y",
+                "pos": 11552,
+                "kerf": 1,
+                "rect": {
+                  "x": 0,
+                  "y": 10602,
+                  "w": 24602,
+                  "h": 1598
+                },
+                "first": {
+                  "type": "cut",
+                  "axis": "x",
+                  "pos": 16401,
+                  "kerf": 1,
+                  "rect": {
+                    "x": 0,
+                    "y": 10602,
+                    "w": 24602,
+                    "h": 950
+                  },
+                  "first": {
+                    "type": "cut",
+                    "axis": "x",
+                    "pos": 8200,
+                    "kerf": 1,
+                    "rect": {
+                      "x": 0,
+                      "y": 10602,
+                      "w": 16401,
+                      "h": 950
+                    },
+                    "first": {
+                      "type": "piece",
+                      "id": "P2:4",
+                      "rect": {
+                        "x": 0,
+                        "y": 10602,
+                        "w": 8200,
+                        "h": 950
+                      }
+                    },
+                    "second": {
+                      "type": "piece",
+                      "id": "P2:5",
+                      "rect": {
+                        "x": 8201,
+                        "y": 10602,
+                        "w": 8200,
+                        "h": 950
+                      }
+                    }
+                  },
+                  "second": {
+                    "type": "piece",
+                    "id": "P2:6",
+                    "rect": {
+                      "x": 16402,
+                      "y": 10602,
+                      "w": 8200,
+                      "h": 950
+                    }
+                  }
+                },
+                "second": {
+                  "type": "waste",
+                  "rect": {
+                    "x": 0,
+                    "y": 11553,
+                    "w": 24602,
+                    "h": 647
+                  }
+                }
+              },
+              "second": {
+                "type": "remnant",
+                "id": "R1",
+                "rect": {
+                  "x": 24603,
+                  "y": 10602,
+                  "w": 2849,
+                  "h": 1598
+                }
+              }
+            }
+          },
+          "second": {
+            "type": "cut",
+            "axis": "y",
+            "pos": 8200,
+            "kerf": 1,
+            "rect": {
+              "x": 27453,
+              "y": 0,
+              "w": 2852,
+              "h": 12200
+            },
+            "first": {
+              "type": "cut",
+              "axis": "x",
+              "pos": 29354,
+              "kerf": 1,
+              "rect": {
+                "x": 27453,
+                "y": 0,
+                "w": 2852,
+                "h": 8200
+              },
+              "first": {
+                "type": "cut",
+                "axis": "x",
+                "pos": 28403,
+                "kerf": 1,
+                "rect": {
+                  "x": 27453,
+                  "y": 0,
+                  "w": 1901,
+                  "h": 8200
+                },
+                "first": {
+                  "type": "piece",
+                  "id": "P2:1",
+                  "rect": {
+                    "x": 27453,
+                    "y": 0,
+                    "w": 950,
+                    "h": 8200
+                  }
+                },
+                "second": {
+                  "type": "piece",
+                  "id": "P2:2",
+                  "rect": {
+                    "x": 28404,
+                    "y": 0,
+                    "w": 950,
+                    "h": 8200
+                  }
+                }
+              },
+              "second": {
+                "type": "piece",
+                "id": "P2:3",
+                "rect": {
+                  "x": 29355,
+                  "y": 0,
+                  "w": 950,
+                  "h": 8200
+                }
+              }
+            },
+            "second": {
+              "type": "remnant",
+              "id": "R2",
+              "rect": {
+                "x": 27453,
+                "y": 8201,
+                "w": 2852,
+                "h": 3999
+              }
+            }
+          }
+        },
+        "second": {
+          "type": "waste",
+          "rect": {
+            "x": 30306,
+            "y": 0,
+            "w": 194,
+            "h": 12200
+          }
+        }
+      },
+      "steps": [
+        {
+          "order": 1,
+          "axis": "x",
+          "position": 30305,
+          "block": {
+            "x": 0,
+            "y": 0,
+            "w": 30500,
+            "h": 12200
+          },
+          "kerf": 1,
+          "length": 12200
+        },
+        {
+          "order": 2,
+          "axis": "x",
+          "position": 27452,
+          "block": {
+            "x": 0,
+            "y": 0,
+            "w": 30305,
+            "h": 12200
+          },
+          "kerf": 1,
+          "length": 12200
+        },
+        {
+          "order": 3,
+          "axis": "y",
+          "position": 10601,
+          "block": {
+            "x": 0,
+            "y": 0,
+            "w": 27452,
+            "h": 12200
+          },
+          "kerf": 1,
+          "length": 27452
+        },
+        {
+          "order": 4,
+          "axis": "y",
+          "position": 5300,
+          "block": {
+            "x": 0,
+            "y": 0,
+            "w": 27452,
+            "h": 10601
+          },
+          "kerf": 1,
+          "length": 27452
+        },
+        {
+          "order": 5,
+          "axis": "x",
+          "position": 18301,
+          "block": {
+            "x": 0,
+            "y": 0,
+            "w": 27452,
+            "h": 5300
+          },
+          "kerf": 1,
+          "length": 5300
+        },
+        {
+          "order": 6,
+          "axis": "x",
+          "position": 9150,
+          "block": {
+            "x": 0,
+            "y": 0,
+            "w": 18301,
+            "h": 5300
+          },
+          "kerf": 1,
+          "length": 5300
+        },
+        {
+          "order": 7,
+          "axis": "x",
+          "position": 18301,
+          "block": {
+            "x": 0,
+            "y": 5301,
+            "w": 27452,
+            "h": 5300
+          },
+          "kerf": 1,
+          "length": 5300
+        },
+        {
+          "order": 8,
+          "axis": "x",
+          "position": 9150,
+          "block": {
+            "x": 0,
+            "y": 5301,
+            "w": 18301,
+            "h": 5300
+          },
+          "kerf": 1,
+          "length": 5300
+        },
+        {
+          "order": 9,
+          "axis": "x",
+          "position": 24602,
+          "block": {
+            "x": 0,
+            "y": 10602,
+            "w": 27452,
+            "h": 1598
+          },
+          "kerf": 1,
+          "length": 1598
+        },
+        {
+          "order": 10,
+          "axis": "y",
+          "position": 11552,
+          "block": {
+            "x": 0,
+            "y": 10602,
+            "w": 24602,
+            "h": 1598
+          },
+          "kerf": 1,
+          "length": 24602
+        },
+        {
+          "order": 11,
+          "axis": "x",
+          "position": 16401,
+          "block": {
+            "x": 0,
+            "y": 10602,
+            "w": 24602,
+            "h": 950
+          },
+          "kerf": 1,
+          "length": 950
+        },
+        {
+          "order": 12,
+          "axis": "x",
+          "position": 8200,
+          "block": {
+            "x": 0,
+            "y": 10602,
+            "w": 16401,
+            "h": 950
+          },
+          "kerf": 1,
+          "length": 950
+        },
+        {
+          "order": 13,
+          "axis": "y",
+          "position": 8200,
+          "block": {
+            "x": 27453,
+            "y": 0,
+            "w": 2852,
+            "h": 12200
+          },
+          "kerf": 1,
+          "length": 2852
+        },
+        {
+          "order": 14,
+          "axis": "x",
+          "position": 29354,
+          "block": {
+            "x": 27453,
+            "y": 0,
+            "w": 2852,
+            "h": 8200
+          },
+          "kerf": 1,
+          "length": 8200
+        },
+        {
+          "order": 15,
+          "axis": "x",
+          "position": 28403,
+          "block": {
+            "x": 27453,
+            "y": 0,
+            "w": 1901,
+            "h": 8200
+          },
+          "kerf": 1,
+          "length": 8200
+        }
+      ],
+      "statistics": {
+        "states": 31,
+        "candidate_coordinates": 62,
+        "valid_splits": 15,
+        "rejected_crossing_object": 12,
+        "bound_prunes": 0
+      },
+      "elapsed_seconds": 0.0
+    },
+    {
+      "name": "memoized_search_at_most14",
+      "status": "no_solution_at_most14_in_candidate_family",
+      "cuts": null,
+      "tree": null,
+      "steps": [],
+      "statistics": {
+        "states": 1,
+        "candidate_coordinates": 16,
+        "valid_splits": 2,
+        "rejected_crossing_object": 11,
+        "bound_prunes": 2,
+        "cache": {
+          "hits": 0,
+          "misses": 1,
+          "maxsize": null,
+          "currsize": 1
+        }
+      },
+      "limits": {
+        "seconds": 60.0,
+        "max_states": 1000000
+      },
+      "elapsed_seconds": 0.0
+    },
+    {
+      "name": "memoized_best_at_most15",
+      "status": "complete",
+      "cuts": 15,
+      "tree": {
+        "type": "cut",
+        "axis": "x",
+        "pos": 27452,
+        "kerf": 1,
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 30500,
+          "h": 12200
+        },
+        "first": {
+          "type": "cut",
+          "axis": "y",
+          "pos": 10601,
+          "kerf": 1,
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 27452,
+            "h": 12200
+          },
+          "first": {
+            "type": "cut",
+            "axis": "y",
+            "pos": 5300,
+            "kerf": 1,
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "w": 27452,
+              "h": 10601
+            },
+            "first": {
+              "type": "cut",
+              "axis": "x",
+              "pos": 9150,
+              "kerf": 1,
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "w": 27452,
+                "h": 5300
+              },
+              "first": {
+                "type": "piece",
+                "id": "P1:1",
+                "rect": {
+                  "x": 0,
+                  "y": 0,
+                  "w": 9150,
+                  "h": 5300
+                }
+              },
+              "second": {
+                "type": "cut",
+                "axis": "x",
+                "pos": 18301,
+                "kerf": 1,
+                "rect": {
+                  "x": 9151,
+                  "y": 0,
+                  "w": 18301,
+                  "h": 5300
+                },
+                "first": {
+                  "type": "piece",
+                  "id": "P1:2",
+                  "rect": {
+                    "x": 9151,
+                    "y": 0,
+                    "w": 9150,
+                    "h": 5300
+                  }
+                },
+                "second": {
+                  "type": "piece",
+                  "id": "P1:3",
+                  "rect": {
+                    "x": 18302,
+                    "y": 0,
+                    "w": 9150,
+                    "h": 5300
+                  }
+                }
+              }
+            },
+            "second": {
+              "type": "cut",
+              "axis": "x",
+              "pos": 9150,
+              "kerf": 1,
+              "rect": {
+                "x": 0,
+                "y": 5301,
+                "w": 27452,
+                "h": 5300
+              },
+              "first": {
+                "type": "piece",
+                "id": "P1:4",
+                "rect": {
+                  "x": 0,
+                  "y": 5301,
+                  "w": 9150,
+                  "h": 5300
+                }
+              },
+              "second": {
+                "type": "cut",
+                "axis": "x",
+                "pos": 18301,
+                "kerf": 1,
+                "rect": {
+                  "x": 9151,
+                  "y": 5301,
+                  "w": 18301,
+                  "h": 5300
+                },
+                "first": {
+                  "type": "piece",
+                  "id": "P1:5",
+                  "rect": {
+                    "x": 9151,
+                    "y": 5301,
+                    "w": 9150,
+                    "h": 5300
+                  }
+                },
+                "second": {
+                  "type": "piece",
+                  "id": "P1:6",
+                  "rect": {
+                    "x": 18302,
+                    "y": 5301,
+                    "w": 9150,
+                    "h": 5300
+                  }
+                }
+              }
+            }
+          },
+          "second": {
+            "type": "cut",
+            "axis": "x",
+            "pos": 24602,
+            "kerf": 1,
+            "rect": {
+              "x": 0,
+              "y": 10602,
+              "w": 27452,
+              "h": 1598
+            },
+            "first": {
+              "type": "cut",
+              "axis": "y",
+              "pos": 11552,
+              "kerf": 1,
+              "rect": {
+                "x": 0,
+                "y": 10602,
+                "w": 24602,
+                "h": 1598
+              },
+              "first": {
+                "type": "cut",
+                "axis": "x",
+                "pos": 8200,
+                "kerf": 1,
+                "rect": {
+                  "x": 0,
+                  "y": 10602,
+                  "w": 24602,
+                  "h": 950
+                },
+                "first": {
+                  "type": "piece",
+                  "id": "P2:4",
+                  "rect": {
+                    "x": 0,
+                    "y": 10602,
+                    "w": 8200,
+                    "h": 950
+                  }
+                },
+                "second": {
+                  "type": "cut",
+                  "axis": "x",
+                  "pos": 16401,
+                  "kerf": 1,
+                  "rect": {
+                    "x": 8201,
+                    "y": 10602,
+                    "w": 16401,
+                    "h": 950
+                  },
+                  "first": {
+                    "type": "piece",
+                    "id": "P2:5",
+                    "rect": {
+                      "x": 8201,
+                      "y": 10602,
+                      "w": 8200,
+                      "h": 950
+                    }
+                  },
+                  "second": {
+                    "type": "piece",
+                    "id": "P2:6",
+                    "rect": {
+                      "x": 16402,
+                      "y": 10602,
+                      "w": 8200,
+                      "h": 950
+                    }
+                  }
+                }
+              },
+              "second": {
+                "type": "waste",
+                "rect": {
+                  "x": 0,
+                  "y": 11553,
+                  "w": 24602,
+                  "h": 647
+                }
+              }
+            },
+            "second": {
+              "type": "remnant",
+              "id": "R1",
+              "rect": {
+                "x": 24603,
+                "y": 10602,
+                "w": 2849,
+                "h": 1598
+              }
+            }
+          }
+        },
+        "second": {
+          "type": "cut",
+          "axis": "x",
+          "pos": 30305,
+          "kerf": 1,
+          "rect": {
+            "x": 27453,
+            "y": 0,
+            "w": 3047,
+            "h": 12200
+          },
+          "first": {
+            "type": "cut",
+            "axis": "y",
+            "pos": 8200,
+            "kerf": 1,
+            "rect": {
+              "x": 27453,
+              "y": 0,
+              "w": 2852,
+              "h": 12200
+            },
+            "first": {
+              "type": "cut",
+              "axis": "x",
+              "pos": 28403,
+              "kerf": 1,
+              "rect": {
+                "x": 27453,
+                "y": 0,
+                "w": 2852,
+                "h": 8200
+              },
+              "first": {
+                "type": "piece",
+                "id": "P2:1",
+                "rect": {
+                  "x": 27453,
+                  "y": 0,
+                  "w": 950,
+                  "h": 8200
+                }
+              },
+              "second": {
+                "type": "cut",
+                "axis": "x",
+                "pos": 29354,
+                "kerf": 1,
+                "rect": {
+                  "x": 28404,
+                  "y": 0,
+                  "w": 1901,
+                  "h": 8200
+                },
+                "first": {
+                  "type": "piece",
+                  "id": "P2:2",
+                  "rect": {
+                    "x": 28404,
+                    "y": 0,
+                    "w": 950,
+                    "h": 8200
+                  }
+                },
+                "second": {
+                  "type": "piece",
+                  "id": "P2:3",
+                  "rect": {
+                    "x": 29355,
+                    "y": 0,
+                    "w": 950,
+                    "h": 8200
+                  }
+                }
+              }
+            },
+            "second": {
+              "type": "remnant",
+              "id": "R2",
+              "rect": {
+                "x": 27453,
+                "y": 8201,
+                "w": 2852,
+                "h": 3999
+              }
+            }
+          },
+          "second": {
+            "type": "waste",
+            "rect": {
+              "x": 30306,
+              "y": 0,
+              "w": 194,
+              "h": 12200
+            }
+          }
+        }
+      },
+      "steps": [
+        {
+          "order": 1,
+          "axis": "x",
+          "position": 27452,
+          "block": {
+            "x": 0,
+            "y": 0,
+            "w": 30500,
+            "h": 12200
+          },
+          "kerf": 1,
+          "length": 12200
+        },
+        {
+          "order": 2,
+          "axis": "y",
+          "position": 10601,
+          "block": {
+            "x": 0,
+            "y": 0,
+            "w": 27452,
+            "h": 12200
+          },
+          "kerf": 1,
+          "length": 27452
+        },
+        {
+          "order": 3,
+          "axis": "y",
+          "position": 5300,
+          "block": {
+            "x": 0,
+            "y": 0,
+            "w": 27452,
+            "h": 10601
+          },
+          "kerf": 1,
+          "length": 27452
+        },
+        {
+          "order": 4,
+          "axis": "x",
+          "position": 9150,
+          "block": {
+            "x": 0,
+            "y": 0,
+            "w": 27452,
+            "h": 5300
+          },
+          "kerf": 1,
+          "length": 5300
+        },
+        {
+          "order": 5,
+          "axis": "x",
+          "position": 18301,
+          "block": {
+            "x": 9151,
+            "y": 0,
+            "w": 18301,
+            "h": 5300
+          },
+          "kerf": 1,
+          "length": 5300
+        },
+        {
+          "order": 6,
+          "axis": "x",
+          "position": 9150,
+          "block": {
+            "x": 0,
+            "y": 5301,
+            "w": 27452,
+            "h": 5300
+          },
+          "kerf": 1,
+          "length": 5300
+        },
+        {
+          "order": 7,
+          "axis": "x",
+          "position": 18301,
+          "block": {
+            "x": 9151,
+            "y": 5301,
+            "w": 18301,
+            "h": 5300
+          },
+          "kerf": 1,
+          "length": 5300
+        },
+        {
+          "order": 8,
+          "axis": "x",
+          "position": 24602,
+          "block": {
+            "x": 0,
+            "y": 10602,
+            "w": 27452,
+            "h": 1598
+          },
+          "kerf": 1,
+          "length": 1598
+        },
+        {
+          "order": 9,
+          "axis": "y",
+          "position": 11552,
+          "block": {
+            "x": 0,
+            "y": 10602,
+            "w": 24602,
+            "h": 1598
+          },
+          "kerf": 1,
+          "length": 24602
+        },
+        {
+          "order": 10,
+          "axis": "x",
+          "position": 8200,
+          "block": {
+            "x": 0,
+            "y": 10602,
+            "w": 24602,
+            "h": 950
+          },
+          "kerf": 1,
+          "length": 950
+        },
+        {
+          "order": 11,
+          "axis": "x",
+          "position": 16401,
+          "block": {
+            "x": 8201,
+            "y": 10602,
+            "w": 16401,
+            "h": 950
+          },
+          "kerf": 1,
+          "length": 950
+        },
+        {
+          "order": 12,
+          "axis": "x",
+          "position": 30305,
+          "block": {
+            "x": 27453,
+            "y": 0,
+            "w": 3047,
+            "h": 12200
+          },
+          "kerf": 1,
+          "length": 12200
+        },
+        {
+          "order": 13,
+          "axis": "y",
+          "position": 8200,
+          "block": {
+            "x": 27453,
+            "y": 0,
+            "w": 2852,
+            "h": 12200
+          },
+          "kerf": 1,
+          "length": 2852
+        },
+        {
+          "order": 14,
+          "axis": "x",
+          "position": 28403,
+          "block": {
+            "x": 27453,
+            "y": 0,
+            "w": 2852,
+            "h": 8200
+          },
+          "kerf": 1,
+          "length": 8200
+        },
+        {
+          "order": 15,
+          "axis": "x",
+          "position": 29354,
+          "block": {
+            "x": 28404,
+            "y": 0,
+            "w": 1901,
+            "h": 8200
+          },
+          "kerf": 1,
+          "length": 8200
+        }
+      ],
+      "statistics": {
+        "states": 31,
+        "candidate_coordinates": 107,
+        "valid_splits": 28,
+        "rejected_crossing_object": 22,
+        "bound_prunes": 6,
+        "cache": {
+          "hits": 0,
+          "misses": 31,
+          "maxsize": null,
+          "currsize": 31
+        }
+      },
+      "limits": {
+        "seconds": 60.0,
+        "max_states": 1000000
+      },
+      "elapsed_seconds": 0.0
+    }
+  ],
+  "best_found": 15,
+  "general_lower_bound": 14
+}

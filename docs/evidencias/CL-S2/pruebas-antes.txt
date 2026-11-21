@@ -1,0 +1,34 @@
+PHPUnit 11.5.50 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.2.30
+
+FF..F.                                                              6 / 6 (100%)
+
+Time: 00:01.508, Memory: 98.00 MB
+
+There were 3 failures:
+
+1) CutListOptimizerTest::testOrientationMatrix
+Failed asserting that two arrays are identical.
+--- Expected
++++ Actual
+@@ @@
+-Array &0 []
++Array &0 [
++    0 => false,
++]
+
+C:\Users\Ventas1\Documents\checador\checador\tests\Unit\CutListOptimizerTest.php:28
+
+2) CutListOptimizerTest::testKerfAndBounds
+Failed asserting that true is identical to false.
+
+C:\Users\Ventas1\Documents\checador\checador\tests\Unit\CutListOptimizerTest.php:41
+
+3) CutListOptimizerTest::testIncompatibleGrainPreservesQuantity
+Failed asserting that actual size 2 matches expected size 0.
+
+C:\Users\Ventas1\Documents\checador\checador\tests\Unit\CutListOptimizerTest.php:87
+
+FAILURES!
+Tests: 6, Assertions: 27, Failures: 3.

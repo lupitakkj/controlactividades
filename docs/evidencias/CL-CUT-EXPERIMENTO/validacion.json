@@ -1,0 +1,4783 @@
+{
+  "reference_sha256": "e9ec748f77a9a41fa9a979862262d69f99e3cdc89af4a09268fad133439d3c94",
+  "unit_scale": 100,
+  "kerf": 1,
+  "validation_independent_of_solver": true,
+  "semantics": "One full-span cut per block, .01 cm kerf; no stacking; clipped boundary kerf allowed as V2.",
+  "baseline": {
+    "valid": true,
+    "cuts": 15,
+    "pieces": 12,
+    "recoverable_remnants": 2,
+    "remnants": [
+      {
+        "id": "R1",
+        "before_grid": {
+          "x": 24603,
+          "y": 10602,
+          "w": 2849,
+          "h": 1598
+        },
+        "after_grid": {
+          "x": 24603,
+          "y": 10602,
+          "w": 2849,
+          "h": 1598
+        },
+        "before_cm": {
+          "x": "246.03",
+          "y": "106.02",
+          "w": "28.49",
+          "h": "15.98"
+        },
+        "after_cm": {
+          "x": "246.03",
+          "y": "106.02",
+          "w": "28.49",
+          "h": "15.98"
+        },
+        "unchanged": true,
+        "area_cm2_exact": "455.2702"
+      },
+      {
+        "id": "R2",
+        "before_grid": {
+          "x": 27453,
+          "y": 8201,
+          "w": 2852,
+          "h": 3999
+        },
+        "after_grid": {
+          "x": 27453,
+          "y": 8201,
+          "w": 2852,
+          "h": 3999
+        },
+        "before_cm": {
+          "x": "274.53",
+          "y": "82.01",
+          "w": "28.52",
+          "h": "39.99"
+        },
+        "after_cm": {
+          "x": "274.53",
+          "y": "82.01",
+          "w": "28.52",
+          "h": "39.99"
+        },
+        "unchanged": true,
+        "area_cm2_exact": "1140.5148"
+      }
+    ],
+    "protected_area_grid2": 353667850,
+    "waste_area_grid2": 18284294,
+    "kerf_area_grid2": 147856,
+    "sheet_area_grid2": 372100000,
+    "operations": [
+      {
+        "order": 1,
+        "route": "root",
+        "axis": "x",
+        "position": 30305,
+        "block": {
+          "x": 0,
+          "y": 0,
+          "w": 30500,
+          "h": 12200
+        },
+        "segment": {
+          "from": [
+            30305,
+            0
+          ],
+          "to": [
+            30305,
+            12200
+          ]
+        },
+        "kerf": 1,
+        "kerf_in_block": 1
+      },
+      {
+        "order": 2,
+        "route": "root.first",
+        "axis": "x",
+        "position": 27452,
+        "block": {
+          "x": 0,
+          "y": 0,
+          "w": 30305,
+          "h": 12200
+        },
+        "segment": {
+          "from": [
+            27452,
+            0
+          ],
+          "to": [
+            27452,
+            12200
+          ]
+        },
+        "kerf": 1,
+        "kerf_in_block": 1
+      },
+      {
+        "order": 3,
+        "route": "root.first.first",
+        "axis": "y",
+        "position": 10601,
+        "block": {
+          "x": 0,
+          "y": 0,
+          "w": 27452,
+          "h": 12200
+        },
+        "segment": {
+          "from": [
+            0,
+            10601
+          ],
+          "to": [
+            27452,
+            10601
+          ]
+        },
+        "kerf": 1,
+        "kerf_in_block": 1
+      },
+      {
+        "order": 4,
+        "route": "root.first.first.first",
+        "axis": "y",
+        "position": 5300,
+        "block": {
+          "x": 0,
+          "y": 0,
+          "w": 27452,
+          "h": 10601
+        },
+        "segment": {
+          "from": [
+            0,
+            5300
+          ],
+          "to": [
+            27452,
+            5300
+          ]
+        },
+        "kerf": 1,
+        "kerf_in_block": 1
+      },
+      {
+        "order": 5,
+        "route": "root.first.first.first.first",
+        "axis": "x",
+        "position": 18301,
+        "block": {
+          "x": 0,
+          "y": 0,
+          "w": 27452,
+          "h": 5300
+        },
+        "segment": {
+          "from": [
+            18301,
+            0
+          ],
+          "to": [
+            18301,
+            5300
+          ]
+        },
+        "kerf": 1,
+        "kerf_in_block": 1
+      },
+      {
+        "order": 6,
+        "route": "root.first.first.first.first.first",
+        "axis": "x",
+        "position": 9150,
+        "block": {
+          "x": 0,
+          "y": 0,
+          "w": 18301,
+          "h": 5300
+        },
+        "segment": {
+          "from": [
+            9150,
+            0
+          ],
+          "to": [
+            9150,
+            5300
+          ]
+        },
+        "kerf": 1,
+        "kerf_in_block": 1
+      },
+      {
+        "order": 7,
+        "route": "root.first.first.first.second",
+        "axis": "x",
+        "position": 18301,
+        "block": {
+          "x": 0,
+          "y": 5301,
+          "w": 27452,
+          "h": 5300
+        },
+        "segment": {
+          "from": [
+            18301,
+            5301
+          ],
+          "to": [
+            18301,
+            10601
+          ]
+        },
+        "kerf": 1,
+        "kerf_in_block": 1
+      },
+      {
+        "order": 8,
+        "route": "root.first.first.first.second.first",
+        "axis": "x",
+        "position": 9150,
+        "block": {
+          "x": 0,
+          "y": 5301,
+          "w": 18301,
+          "h": 5300
+        },
+        "segment": {
+          "from": [
+            9150,
+            5301
+          ],
+          "to": [
+            9150,
+            10601
+          ]
+        },
+        "kerf": 1,
+        "kerf_in_block": 1
+      },
+      {
+        "order": 9,
+        "route": "root.first.first.second",
+        "axis": "x",
+        "position": 24602,
+        "block": {
+          "x": 0,
+          "y": 10602,
+          "w": 27452,
+          "h": 1598
+        },
+        "segment": {
+          "from": [
+            24602,
+            10602
+          ],
+          "to": [
+            24602,
+            12200
+          ]
+        },
+        "kerf": 1,
+        "kerf_in_block": 1
+      },
+      {
+        "order": 10,
+        "route": "root.first.first.second.first",
+        "axis": "y",
+        "position": 11552,
+        "block": {
+          "x": 0,
+          "y": 10602,
+          "w": 24602,
+          "h": 1598
+        },
+        "segment": {
+          "from": [
+            0,
+            11552
+          ],
+          "to": [
+            24602,
+            11552
+          ]
+        },
+        "kerf": 1,
+        "kerf_in_block": 1
+      },
+      {
+        "order": 11,
+        "route": "root.first.first.second.first.first",
+        "axis": "x",
+        "position": 16401,
+        "block": {
+          "x": 0,
+          "y": 10602,
+          "w": 24602,
+          "h": 950
+        },
+        "segment": {
+          "from": [
+            16401,
+            10602
+          ],
+          "to": [
+            16401,
+            11552
+          ]
+        },
+        "kerf": 1,
+        "kerf_in_block": 1
+      },
+      {
+        "order": 12,
+        "route": "root.first.first.second.first.first.first",
+        "axis": "x",
+        "position": 8200,
+        "block": {
+          "x": 0,
+          "y": 10602,
+          "w": 16401,
+          "h": 950
+        },
+        "segment": {
+          "from": [
+            8200,
+            10602
+          ],
+          "to": [
+            8200,
+            11552
+          ]
+        },
+        "kerf": 1,
+        "kerf_in_block": 1
+      },
+      {
+        "order": 13,
+        "route": "root.first.second",
+        "axis": "y",
+        "position": 8200,
+        "block": {
+          "x": 27453,
+          "y": 0,
+          "w": 2852,
+          "h": 12200
+        },
+        "segment": {
+          "from": [
+            27453,
+            8200
+          ],
+          "to": [
+            30305,
+            8200
+          ]
+        },
+        "kerf": 1,
+        "kerf_in_block": 1
+      },
+      {
+        "order": 14,
+        "route": "root.first.second.first",
+        "axis": "x",
+        "position": 29354,
+        "block": {
+          "x": 27453,
+          "y": 0,
+          "w": 2852,
+          "h": 8200
+        },
+        "segment": {
+          "from": [
+            29354,
+            0
+          ],
+          "to": [
+            29354,
+            8200
+          ]
+        },
+        "kerf": 1,
+        "kerf_in_block": 1
+      },
+      {
+        "order": 15,
+        "route": "root.first.second.first.first",
+        "axis": "x",
+        "position": 28403,
+        "block": {
+          "x": 27453,
+          "y": 0,
+          "w": 1901,
+          "h": 8200
+        },
+        "segment": {
+          "from": [
+            28403,
+            0
+          ],
+          "to": [
+            28403,
+            8200
+          ]
+        },
+        "kerf": 1,
+        "kerf_in_block": 1
+      }
+    ]
+  },
+  "v2_alternatives": [
+    {
+      "name": "vertical-ascendente",
+      "valid": true,
+      "cuts": 17,
+      "pieces": 12,
+      "recoverable_remnants": 2,
+      "remnants": [
+        {
+          "id": "R1",
+          "before_grid": {
+            "x": 24603,
+            "y": 10602,
+            "w": 2849,
+            "h": 1598
+          },
+          "after_grid": {
+            "x": 24603,
+            "y": 10602,
+            "w": 2849,
+            "h": 1598
+          },
+          "before_cm": {
+            "x": "246.03",
+            "y": "106.02",
+            "w": "28.49",
+            "h": "15.98"
+          },
+          "after_cm": {
+            "x": "246.03",
+            "y": "106.02",
+            "w": "28.49",
+            "h": "15.98"
+          },
+          "unchanged": true,
+          "area_cm2_exact": "455.2702"
+        },
+        {
+          "id": "R2",
+          "before_grid": {
+            "x": 27453,
+            "y": 8201,
+            "w": 2852,
+            "h": 3999
+          },
+          "after_grid": {
+            "x": 27453,
+            "y": 8201,
+            "w": 2852,
+            "h": 3999
+          },
+          "before_cm": {
+            "x": "274.53",
+            "y": "82.01",
+            "w": "28.52",
+            "h": "39.99"
+          },
+          "after_cm": {
+            "x": "274.53",
+            "y": "82.01",
+            "w": "28.52",
+            "h": "39.99"
+          },
+          "unchanged": true,
+          "area_cm2_exact": "1140.5148"
+        }
+      ],
+      "protected_area_grid2": 353667850,
+      "waste_area_grid2": 18283000,
+      "kerf_area_grid2": 149150,
+      "sheet_area_grid2": 372100000,
+      "operations": [
+        {
+          "order": 1,
+          "route": "root",
+          "axis": "x",
+          "position": 27452,
+          "block": {
+            "x": 0,
+            "y": 0,
+            "w": 30500,
+            "h": 12200
+          },
+          "segment": {
+            "from": [
+              27452,
+              0
+            ],
+            "to": [
+              27452,
+              12200
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 2,
+          "route": "root.first",
+          "axis": "y",
+          "position": 5300,
+          "block": {
+            "x": 0,
+            "y": 0,
+            "w": 27452,
+            "h": 12200
+          },
+          "segment": {
+            "from": [
+              0,
+              5300
+            ],
+            "to": [
+              27452,
+              5300
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 3,
+          "route": "root.first.first",
+          "axis": "x",
+          "position": 9150,
+          "block": {
+            "x": 0,
+            "y": 0,
+            "w": 27452,
+            "h": 5300
+          },
+          "segment": {
+            "from": [
+              9150,
+              0
+            ],
+            "to": [
+              9150,
+              5300
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 4,
+          "route": "root.first.first.second",
+          "axis": "x",
+          "position": 18301,
+          "block": {
+            "x": 9151,
+            "y": 0,
+            "w": 18301,
+            "h": 5300
+          },
+          "segment": {
+            "from": [
+              18301,
+              0
+            ],
+            "to": [
+              18301,
+              5300
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 5,
+          "route": "root.first.second",
+          "axis": "y",
+          "position": 10601,
+          "block": {
+            "x": 0,
+            "y": 5301,
+            "w": 27452,
+            "h": 6899
+          },
+          "segment": {
+            "from": [
+              0,
+              10601
+            ],
+            "to": [
+              27452,
+              10601
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 6,
+          "route": "root.first.second.first",
+          "axis": "x",
+          "position": 9150,
+          "block": {
+            "x": 0,
+            "y": 5301,
+            "w": 27452,
+            "h": 5300
+          },
+          "segment": {
+            "from": [
+              9150,
+              5301
+            ],
+            "to": [
+              9150,
+              10601
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 7,
+          "route": "root.first.second.first.second",
+          "axis": "x",
+          "position": 18301,
+          "block": {
+            "x": 9151,
+            "y": 5301,
+            "w": 18301,
+            "h": 5300
+          },
+          "segment": {
+            "from": [
+              18301,
+              5301
+            ],
+            "to": [
+              18301,
+              10601
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 8,
+          "route": "root.first.second.second",
+          "axis": "x",
+          "position": 8200,
+          "block": {
+            "x": 0,
+            "y": 10602,
+            "w": 27452,
+            "h": 1598
+          },
+          "segment": {
+            "from": [
+              8200,
+              10602
+            ],
+            "to": [
+              8200,
+              12200
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 9,
+          "route": "root.first.second.second.first",
+          "axis": "y",
+          "position": 11552,
+          "block": {
+            "x": 0,
+            "y": 10602,
+            "w": 8200,
+            "h": 1598
+          },
+          "segment": {
+            "from": [
+              0,
+              11552
+            ],
+            "to": [
+              8200,
+              11552
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 10,
+          "route": "root.first.second.second.second",
+          "axis": "x",
+          "position": 16401,
+          "block": {
+            "x": 8201,
+            "y": 10602,
+            "w": 19251,
+            "h": 1598
+          },
+          "segment": {
+            "from": [
+              16401,
+              10602
+            ],
+            "to": [
+              16401,
+              12200
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 11,
+          "route": "root.first.second.second.second.first",
+          "axis": "y",
+          "position": 11552,
+          "block": {
+            "x": 8201,
+            "y": 10602,
+            "w": 8200,
+            "h": 1598
+          },
+          "segment": {
+            "from": [
+              8201,
+              11552
+            ],
+            "to": [
+              16401,
+              11552
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 12,
+          "route": "root.first.second.second.second.second",
+          "axis": "x",
+          "position": 24602,
+          "block": {
+            "x": 16402,
+            "y": 10602,
+            "w": 11050,
+            "h": 1598
+          },
+          "segment": {
+            "from": [
+              24602,
+              10602
+            ],
+            "to": [
+              24602,
+              12200
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 13,
+          "route": "root.first.second.second.second.second.first",
+          "axis": "y",
+          "position": 11552,
+          "block": {
+            "x": 16402,
+            "y": 10602,
+            "w": 8200,
+            "h": 1598
+          },
+          "segment": {
+            "from": [
+              16402,
+              11552
+            ],
+            "to": [
+              24602,
+              11552
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 14,
+          "route": "root.second",
+          "axis": "x",
+          "position": 30305,
+          "block": {
+            "x": 27453,
+            "y": 0,
+            "w": 3047,
+            "h": 12200
+          },
+          "segment": {
+            "from": [
+              30305,
+              0
+            ],
+            "to": [
+              30305,
+              12200
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 15,
+          "route": "root.second.first",
+          "axis": "y",
+          "position": 8200,
+          "block": {
+            "x": 27453,
+            "y": 0,
+            "w": 2852,
+            "h": 12200
+          },
+          "segment": {
+            "from": [
+              27453,
+              8200
+            ],
+            "to": [
+              30305,
+              8200
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 16,
+          "route": "root.second.first.first",
+          "axis": "x",
+          "position": 28403,
+          "block": {
+            "x": 27453,
+            "y": 0,
+            "w": 2852,
+            "h": 8200
+          },
+          "segment": {
+            "from": [
+              28403,
+              0
+            ],
+            "to": [
+              28403,
+              8200
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 17,
+          "route": "root.second.first.first.second",
+          "axis": "x",
+          "position": 29354,
+          "block": {
+            "x": 28404,
+            "y": 0,
+            "w": 1901,
+            "h": 8200
+          },
+          "segment": {
+            "from": [
+              29354,
+              0
+            ],
+            "to": [
+              29354,
+              8200
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        }
+      ]
+    },
+    {
+      "name": "vertical-descendente",
+      "valid": true,
+      "cuts": 17,
+      "pieces": 12,
+      "recoverable_remnants": 2,
+      "remnants": [
+        {
+          "id": "R1",
+          "before_grid": {
+            "x": 24603,
+            "y": 10602,
+            "w": 2849,
+            "h": 1598
+          },
+          "after_grid": {
+            "x": 24603,
+            "y": 10602,
+            "w": 2849,
+            "h": 1598
+          },
+          "before_cm": {
+            "x": "246.03",
+            "y": "106.02",
+            "w": "28.49",
+            "h": "15.98"
+          },
+          "after_cm": {
+            "x": "246.03",
+            "y": "106.02",
+            "w": "28.49",
+            "h": "15.98"
+          },
+          "unchanged": true,
+          "area_cm2_exact": "455.2702"
+        },
+        {
+          "id": "R2",
+          "before_grid": {
+            "x": 27453,
+            "y": 8201,
+            "w": 2852,
+            "h": 3999
+          },
+          "after_grid": {
+            "x": 27453,
+            "y": 8201,
+            "w": 2852,
+            "h": 3999
+          },
+          "before_cm": {
+            "x": "274.53",
+            "y": "82.01",
+            "w": "28.52",
+            "h": "39.99"
+          },
+          "after_cm": {
+            "x": "274.53",
+            "y": "82.01",
+            "w": "28.52",
+            "h": "39.99"
+          },
+          "unchanged": true,
+          "area_cm2_exact": "1140.5148"
+        }
+      ],
+      "protected_area_grid2": 353667850,
+      "waste_area_grid2": 18283000,
+      "kerf_area_grid2": 149150,
+      "sheet_area_grid2": 372100000,
+      "operations": [
+        {
+          "order": 1,
+          "route": "root",
+          "axis": "x",
+          "position": 30305,
+          "block": {
+            "x": 0,
+            "y": 0,
+            "w": 30500,
+            "h": 12200
+          },
+          "segment": {
+            "from": [
+              30305,
+              0
+            ],
+            "to": [
+              30305,
+              12200
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 2,
+          "route": "root.first",
+          "axis": "x",
+          "position": 27452,
+          "block": {
+            "x": 0,
+            "y": 0,
+            "w": 30305,
+            "h": 12200
+          },
+          "segment": {
+            "from": [
+              27452,
+              0
+            ],
+            "to": [
+              27452,
+              12200
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 3,
+          "route": "root.first.first",
+          "axis": "y",
+          "position": 10601,
+          "block": {
+            "x": 0,
+            "y": 0,
+            "w": 27452,
+            "h": 12200
+          },
+          "segment": {
+            "from": [
+              0,
+              10601
+            ],
+            "to": [
+              27452,
+              10601
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 4,
+          "route": "root.first.first.first",
+          "axis": "x",
+          "position": 18301,
+          "block": {
+            "x": 0,
+            "y": 0,
+            "w": 27452,
+            "h": 10601
+          },
+          "segment": {
+            "from": [
+              18301,
+              0
+            ],
+            "to": [
+              18301,
+              10601
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 5,
+          "route": "root.first.first.first.first",
+          "axis": "x",
+          "position": 9150,
+          "block": {
+            "x": 0,
+            "y": 0,
+            "w": 18301,
+            "h": 10601
+          },
+          "segment": {
+            "from": [
+              9150,
+              0
+            ],
+            "to": [
+              9150,
+              10601
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 6,
+          "route": "root.first.first.first.first.first",
+          "axis": "y",
+          "position": 5300,
+          "block": {
+            "x": 0,
+            "y": 0,
+            "w": 9150,
+            "h": 10601
+          },
+          "segment": {
+            "from": [
+              0,
+              5300
+            ],
+            "to": [
+              9150,
+              5300
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 7,
+          "route": "root.first.first.first.first.second",
+          "axis": "y",
+          "position": 5300,
+          "block": {
+            "x": 9151,
+            "y": 0,
+            "w": 9150,
+            "h": 10601
+          },
+          "segment": {
+            "from": [
+              9151,
+              5300
+            ],
+            "to": [
+              18301,
+              5300
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 8,
+          "route": "root.first.first.first.second",
+          "axis": "y",
+          "position": 5300,
+          "block": {
+            "x": 18302,
+            "y": 0,
+            "w": 9150,
+            "h": 10601
+          },
+          "segment": {
+            "from": [
+              18302,
+              5300
+            ],
+            "to": [
+              27452,
+              5300
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 9,
+          "route": "root.first.first.second",
+          "axis": "x",
+          "position": 24602,
+          "block": {
+            "x": 0,
+            "y": 10602,
+            "w": 27452,
+            "h": 1598
+          },
+          "segment": {
+            "from": [
+              24602,
+              10602
+            ],
+            "to": [
+              24602,
+              12200
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 10,
+          "route": "root.first.first.second.first",
+          "axis": "x",
+          "position": 16401,
+          "block": {
+            "x": 0,
+            "y": 10602,
+            "w": 24602,
+            "h": 1598
+          },
+          "segment": {
+            "from": [
+              16401,
+              10602
+            ],
+            "to": [
+              16401,
+              12200
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 11,
+          "route": "root.first.first.second.first.first",
+          "axis": "x",
+          "position": 8200,
+          "block": {
+            "x": 0,
+            "y": 10602,
+            "w": 16401,
+            "h": 1598
+          },
+          "segment": {
+            "from": [
+              8200,
+              10602
+            ],
+            "to": [
+              8200,
+              12200
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 12,
+          "route": "root.first.first.second.first.first.first",
+          "axis": "y",
+          "position": 11552,
+          "block": {
+            "x": 0,
+            "y": 10602,
+            "w": 8200,
+            "h": 1598
+          },
+          "segment": {
+            "from": [
+              0,
+              11552
+            ],
+            "to": [
+              8200,
+              11552
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 13,
+          "route": "root.first.first.second.first.first.second",
+          "axis": "y",
+          "position": 11552,
+          "block": {
+            "x": 8201,
+            "y": 10602,
+            "w": 8200,
+            "h": 1598
+          },
+          "segment": {
+            "from": [
+              8201,
+              11552
+            ],
+            "to": [
+              16401,
+              11552
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 14,
+          "route": "root.first.first.second.first.second",
+          "axis": "y",
+          "position": 11552,
+          "block": {
+            "x": 16402,
+            "y": 10602,
+            "w": 8200,
+            "h": 1598
+          },
+          "segment": {
+            "from": [
+              16402,
+              11552
+            ],
+            "to": [
+              24602,
+              11552
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 15,
+          "route": "root.first.second",
+          "axis": "y",
+          "position": 8200,
+          "block": {
+            "x": 27453,
+            "y": 0,
+            "w": 2852,
+            "h": 12200
+          },
+          "segment": {
+            "from": [
+              27453,
+              8200
+            ],
+            "to": [
+              30305,
+              8200
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 16,
+          "route": "root.first.second.first",
+          "axis": "x",
+          "position": 29354,
+          "block": {
+            "x": 27453,
+            "y": 0,
+            "w": 2852,
+            "h": 8200
+          },
+          "segment": {
+            "from": [
+              29354,
+              0
+            ],
+            "to": [
+              29354,
+              8200
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 17,
+          "route": "root.first.second.first.first",
+          "axis": "x",
+          "position": 28403,
+          "block": {
+            "x": 27453,
+            "y": 0,
+            "w": 1901,
+            "h": 8200
+          },
+          "segment": {
+            "from": [
+              28403,
+              0
+            ],
+            "to": [
+              28403,
+              8200
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        }
+      ]
+    },
+    {
+      "name": "horizontal-ascendente",
+      "valid": true,
+      "cuts": 18,
+      "pieces": 12,
+      "recoverable_remnants": 2,
+      "remnants": [
+        {
+          "id": "R1",
+          "before_grid": {
+            "x": 24603,
+            "y": 10602,
+            "w": 2849,
+            "h": 1598
+          },
+          "after_grid": {
+            "x": 24603,
+            "y": 10602,
+            "w": 2849,
+            "h": 1598
+          },
+          "before_cm": {
+            "x": "246.03",
+            "y": "106.02",
+            "w": "28.49",
+            "h": "15.98"
+          },
+          "after_cm": {
+            "x": "246.03",
+            "y": "106.02",
+            "w": "28.49",
+            "h": "15.98"
+          },
+          "unchanged": true,
+          "area_cm2_exact": "455.2702"
+        },
+        {
+          "id": "R2",
+          "before_grid": {
+            "x": 27453,
+            "y": 8201,
+            "w": 2852,
+            "h": 3999
+          },
+          "after_grid": {
+            "x": 27453,
+            "y": 8201,
+            "w": 2852,
+            "h": 3999
+          },
+          "before_cm": {
+            "x": "274.53",
+            "y": "82.01",
+            "w": "28.52",
+            "h": "39.99"
+          },
+          "after_cm": {
+            "x": "274.53",
+            "y": "82.01",
+            "w": "28.52",
+            "h": "39.99"
+          },
+          "unchanged": true,
+          "area_cm2_exact": "1140.5148"
+        }
+      ],
+      "protected_area_grid2": 353667850,
+      "waste_area_grid2": 18282806,
+      "kerf_area_grid2": 149344,
+      "sheet_area_grid2": 372100000,
+      "operations": [
+        {
+          "order": 1,
+          "route": "root",
+          "axis": "x",
+          "position": 27452,
+          "block": {
+            "x": 0,
+            "y": 0,
+            "w": 30500,
+            "h": 12200
+          },
+          "segment": {
+            "from": [
+              27452,
+              0
+            ],
+            "to": [
+              27452,
+              12200
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 2,
+          "route": "root.first",
+          "axis": "y",
+          "position": 5300,
+          "block": {
+            "x": 0,
+            "y": 0,
+            "w": 27452,
+            "h": 12200
+          },
+          "segment": {
+            "from": [
+              0,
+              5300
+            ],
+            "to": [
+              27452,
+              5300
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 3,
+          "route": "root.first.first",
+          "axis": "x",
+          "position": 9150,
+          "block": {
+            "x": 0,
+            "y": 0,
+            "w": 27452,
+            "h": 5300
+          },
+          "segment": {
+            "from": [
+              9150,
+              0
+            ],
+            "to": [
+              9150,
+              5300
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 4,
+          "route": "root.first.first.second",
+          "axis": "x",
+          "position": 18301,
+          "block": {
+            "x": 9151,
+            "y": 0,
+            "w": 18301,
+            "h": 5300
+          },
+          "segment": {
+            "from": [
+              18301,
+              0
+            ],
+            "to": [
+              18301,
+              5300
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 5,
+          "route": "root.first.second",
+          "axis": "y",
+          "position": 10601,
+          "block": {
+            "x": 0,
+            "y": 5301,
+            "w": 27452,
+            "h": 6899
+          },
+          "segment": {
+            "from": [
+              0,
+              10601
+            ],
+            "to": [
+              27452,
+              10601
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 6,
+          "route": "root.first.second.first",
+          "axis": "x",
+          "position": 9150,
+          "block": {
+            "x": 0,
+            "y": 5301,
+            "w": 27452,
+            "h": 5300
+          },
+          "segment": {
+            "from": [
+              9150,
+              5301
+            ],
+            "to": [
+              9150,
+              10601
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 7,
+          "route": "root.first.second.first.second",
+          "axis": "x",
+          "position": 18301,
+          "block": {
+            "x": 9151,
+            "y": 5301,
+            "w": 18301,
+            "h": 5300
+          },
+          "segment": {
+            "from": [
+              18301,
+              5301
+            ],
+            "to": [
+              18301,
+              10601
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 8,
+          "route": "root.first.second.second",
+          "axis": "x",
+          "position": 8200,
+          "block": {
+            "x": 0,
+            "y": 10602,
+            "w": 27452,
+            "h": 1598
+          },
+          "segment": {
+            "from": [
+              8200,
+              10602
+            ],
+            "to": [
+              8200,
+              12200
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 9,
+          "route": "root.first.second.second.first",
+          "axis": "y",
+          "position": 11552,
+          "block": {
+            "x": 0,
+            "y": 10602,
+            "w": 8200,
+            "h": 1598
+          },
+          "segment": {
+            "from": [
+              0,
+              11552
+            ],
+            "to": [
+              8200,
+              11552
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 10,
+          "route": "root.first.second.second.second",
+          "axis": "x",
+          "position": 16401,
+          "block": {
+            "x": 8201,
+            "y": 10602,
+            "w": 19251,
+            "h": 1598
+          },
+          "segment": {
+            "from": [
+              16401,
+              10602
+            ],
+            "to": [
+              16401,
+              12200
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 11,
+          "route": "root.first.second.second.second.first",
+          "axis": "y",
+          "position": 11552,
+          "block": {
+            "x": 8201,
+            "y": 10602,
+            "w": 8200,
+            "h": 1598
+          },
+          "segment": {
+            "from": [
+              8201,
+              11552
+            ],
+            "to": [
+              16401,
+              11552
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 12,
+          "route": "root.first.second.second.second.second",
+          "axis": "x",
+          "position": 24602,
+          "block": {
+            "x": 16402,
+            "y": 10602,
+            "w": 11050,
+            "h": 1598
+          },
+          "segment": {
+            "from": [
+              24602,
+              10602
+            ],
+            "to": [
+              24602,
+              12200
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 13,
+          "route": "root.first.second.second.second.second.first",
+          "axis": "y",
+          "position": 11552,
+          "block": {
+            "x": 16402,
+            "y": 10602,
+            "w": 8200,
+            "h": 1598
+          },
+          "segment": {
+            "from": [
+              16402,
+              11552
+            ],
+            "to": [
+              24602,
+              11552
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 14,
+          "route": "root.second",
+          "axis": "y",
+          "position": 8200,
+          "block": {
+            "x": 27453,
+            "y": 0,
+            "w": 3047,
+            "h": 12200
+          },
+          "segment": {
+            "from": [
+              27453,
+              8200
+            ],
+            "to": [
+              30500,
+              8200
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 15,
+          "route": "root.second.first",
+          "axis": "x",
+          "position": 28403,
+          "block": {
+            "x": 27453,
+            "y": 0,
+            "w": 3047,
+            "h": 8200
+          },
+          "segment": {
+            "from": [
+              28403,
+              0
+            ],
+            "to": [
+              28403,
+              8200
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 16,
+          "route": "root.second.first.second",
+          "axis": "x",
+          "position": 29354,
+          "block": {
+            "x": 28404,
+            "y": 0,
+            "w": 2096,
+            "h": 8200
+          },
+          "segment": {
+            "from": [
+              29354,
+              0
+            ],
+            "to": [
+              29354,
+              8200
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 17,
+          "route": "root.second.first.second.second",
+          "axis": "x",
+          "position": 30305,
+          "block": {
+            "x": 29355,
+            "y": 0,
+            "w": 1145,
+            "h": 8200
+          },
+          "segment": {
+            "from": [
+              30305,
+              0
+            ],
+            "to": [
+              30305,
+              8200
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 18,
+          "route": "root.second.second",
+          "axis": "x",
+          "position": 30305,
+          "block": {
+            "x": 27453,
+            "y": 8201,
+            "w": 3047,
+            "h": 3999
+          },
+          "segment": {
+            "from": [
+              30305,
+              8201
+            ],
+            "to": [
+              30305,
+              12200
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        }
+      ]
+    },
+    {
+      "name": "horizontal-descendente",
+      "valid": true,
+      "cuts": 15,
+      "pieces": 12,
+      "recoverable_remnants": 2,
+      "remnants": [
+        {
+          "id": "R1",
+          "before_grid": {
+            "x": 24603,
+            "y": 10602,
+            "w": 2849,
+            "h": 1598
+          },
+          "after_grid": {
+            "x": 24603,
+            "y": 10602,
+            "w": 2849,
+            "h": 1598
+          },
+          "before_cm": {
+            "x": "246.03",
+            "y": "106.02",
+            "w": "28.49",
+            "h": "15.98"
+          },
+          "after_cm": {
+            "x": "246.03",
+            "y": "106.02",
+            "w": "28.49",
+            "h": "15.98"
+          },
+          "unchanged": true,
+          "area_cm2_exact": "455.2702"
+        },
+        {
+          "id": "R2",
+          "before_grid": {
+            "x": 27453,
+            "y": 8201,
+            "w": 2852,
+            "h": 3999
+          },
+          "after_grid": {
+            "x": 27453,
+            "y": 8201,
+            "w": 2852,
+            "h": 3999
+          },
+          "before_cm": {
+            "x": "274.53",
+            "y": "82.01",
+            "w": "28.52",
+            "h": "39.99"
+          },
+          "after_cm": {
+            "x": "274.53",
+            "y": "82.01",
+            "w": "28.52",
+            "h": "39.99"
+          },
+          "unchanged": true,
+          "area_cm2_exact": "1140.5148"
+        }
+      ],
+      "protected_area_grid2": 353667850,
+      "waste_area_grid2": 18284294,
+      "kerf_area_grid2": 147856,
+      "sheet_area_grid2": 372100000,
+      "operations": [
+        {
+          "order": 1,
+          "route": "root",
+          "axis": "x",
+          "position": 30305,
+          "block": {
+            "x": 0,
+            "y": 0,
+            "w": 30500,
+            "h": 12200
+          },
+          "segment": {
+            "from": [
+              30305,
+              0
+            ],
+            "to": [
+              30305,
+              12200
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 2,
+          "route": "root.first",
+          "axis": "x",
+          "position": 27452,
+          "block": {
+            "x": 0,
+            "y": 0,
+            "w": 30305,
+            "h": 12200
+          },
+          "segment": {
+            "from": [
+              27452,
+              0
+            ],
+            "to": [
+              27452,
+              12200
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 3,
+          "route": "root.first.first",
+          "axis": "y",
+          "position": 10601,
+          "block": {
+            "x": 0,
+            "y": 0,
+            "w": 27452,
+            "h": 12200
+          },
+          "segment": {
+            "from": [
+              0,
+              10601
+            ],
+            "to": [
+              27452,
+              10601
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 4,
+          "route": "root.first.first.first",
+          "axis": "y",
+          "position": 5300,
+          "block": {
+            "x": 0,
+            "y": 0,
+            "w": 27452,
+            "h": 10601
+          },
+          "segment": {
+            "from": [
+              0,
+              5300
+            ],
+            "to": [
+              27452,
+              5300
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 5,
+          "route": "root.first.first.first.first",
+          "axis": "x",
+          "position": 18301,
+          "block": {
+            "x": 0,
+            "y": 0,
+            "w": 27452,
+            "h": 5300
+          },
+          "segment": {
+            "from": [
+              18301,
+              0
+            ],
+            "to": [
+              18301,
+              5300
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 6,
+          "route": "root.first.first.first.first.first",
+          "axis": "x",
+          "position": 9150,
+          "block": {
+            "x": 0,
+            "y": 0,
+            "w": 18301,
+            "h": 5300
+          },
+          "segment": {
+            "from": [
+              9150,
+              0
+            ],
+            "to": [
+              9150,
+              5300
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 7,
+          "route": "root.first.first.first.second",
+          "axis": "x",
+          "position": 18301,
+          "block": {
+            "x": 0,
+            "y": 5301,
+            "w": 27452,
+            "h": 5300
+          },
+          "segment": {
+            "from": [
+              18301,
+              5301
+            ],
+            "to": [
+              18301,
+              10601
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 8,
+          "route": "root.first.first.first.second.first",
+          "axis": "x",
+          "position": 9150,
+          "block": {
+            "x": 0,
+            "y": 5301,
+            "w": 18301,
+            "h": 5300
+          },
+          "segment": {
+            "from": [
+              9150,
+              5301
+            ],
+            "to": [
+              9150,
+              10601
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 9,
+          "route": "root.first.first.second",
+          "axis": "x",
+          "position": 24602,
+          "block": {
+            "x": 0,
+            "y": 10602,
+            "w": 27452,
+            "h": 1598
+          },
+          "segment": {
+            "from": [
+              24602,
+              10602
+            ],
+            "to": [
+              24602,
+              12200
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 10,
+          "route": "root.first.first.second.first",
+          "axis": "y",
+          "position": 11552,
+          "block": {
+            "x": 0,
+            "y": 10602,
+            "w": 24602,
+            "h": 1598
+          },
+          "segment": {
+            "from": [
+              0,
+              11552
+            ],
+            "to": [
+              24602,
+              11552
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 11,
+          "route": "root.first.first.second.first.first",
+          "axis": "x",
+          "position": 16401,
+          "block": {
+            "x": 0,
+            "y": 10602,
+            "w": 24602,
+            "h": 950
+          },
+          "segment": {
+            "from": [
+              16401,
+              10602
+            ],
+            "to": [
+              16401,
+              11552
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 12,
+          "route": "root.first.first.second.first.first.first",
+          "axis": "x",
+          "position": 8200,
+          "block": {
+            "x": 0,
+            "y": 10602,
+            "w": 16401,
+            "h": 950
+          },
+          "segment": {
+            "from": [
+              8200,
+              10602
+            ],
+            "to": [
+              8200,
+              11552
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 13,
+          "route": "root.first.second",
+          "axis": "y",
+          "position": 8200,
+          "block": {
+            "x": 27453,
+            "y": 0,
+            "w": 2852,
+            "h": 12200
+          },
+          "segment": {
+            "from": [
+              27453,
+              8200
+            ],
+            "to": [
+              30305,
+              8200
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 14,
+          "route": "root.first.second.first",
+          "axis": "x",
+          "position": 29354,
+          "block": {
+            "x": 27453,
+            "y": 0,
+            "w": 2852,
+            "h": 8200
+          },
+          "segment": {
+            "from": [
+              29354,
+              0
+            ],
+            "to": [
+              29354,
+              8200
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 15,
+          "route": "root.first.second.first.first",
+          "axis": "x",
+          "position": 28403,
+          "block": {
+            "x": 27453,
+            "y": 0,
+            "w": 1901,
+            "h": 8200
+          },
+          "segment": {
+            "from": [
+              28403,
+              0
+            ],
+            "to": [
+              28403,
+              8200
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        }
+      ]
+    }
+  ],
+  "alternatives": [
+    {
+      "name": "vertical_first_ascending",
+      "valid": true,
+      "cuts": 17,
+      "pieces": 12,
+      "recoverable_remnants": 2,
+      "remnants": [
+        {
+          "id": "R1",
+          "before_grid": {
+            "x": 24603,
+            "y": 10602,
+            "w": 2849,
+            "h": 1598
+          },
+          "after_grid": {
+            "x": 24603,
+            "y": 10602,
+            "w": 2849,
+            "h": 1598
+          },
+          "before_cm": {
+            "x": "246.03",
+            "y": "106.02",
+            "w": "28.49",
+            "h": "15.98"
+          },
+          "after_cm": {
+            "x": "246.03",
+            "y": "106.02",
+            "w": "28.49",
+            "h": "15.98"
+          },
+          "unchanged": true,
+          "area_cm2_exact": "455.2702"
+        },
+        {
+          "id": "R2",
+          "before_grid": {
+            "x": 27453,
+            "y": 8201,
+            "w": 2852,
+            "h": 3999
+          },
+          "after_grid": {
+            "x": 27453,
+            "y": 8201,
+            "w": 2852,
+            "h": 3999
+          },
+          "before_cm": {
+            "x": "274.53",
+            "y": "82.01",
+            "w": "28.52",
+            "h": "39.99"
+          },
+          "after_cm": {
+            "x": "274.53",
+            "y": "82.01",
+            "w": "28.52",
+            "h": "39.99"
+          },
+          "unchanged": true,
+          "area_cm2_exact": "1140.5148"
+        }
+      ],
+      "protected_area_grid2": 353667850,
+      "waste_area_grid2": 18283000,
+      "kerf_area_grid2": 149150,
+      "sheet_area_grid2": 372100000,
+      "operations": [
+        {
+          "order": 1,
+          "route": "root",
+          "axis": "x",
+          "position": 27452,
+          "block": {
+            "x": 0,
+            "y": 0,
+            "w": 30500,
+            "h": 12200
+          },
+          "segment": {
+            "from": [
+              27452,
+              0
+            ],
+            "to": [
+              27452,
+              12200
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 2,
+          "route": "root.first",
+          "axis": "y",
+          "position": 5300,
+          "block": {
+            "x": 0,
+            "y": 0,
+            "w": 27452,
+            "h": 12200
+          },
+          "segment": {
+            "from": [
+              0,
+              5300
+            ],
+            "to": [
+              27452,
+              5300
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 3,
+          "route": "root.first.first",
+          "axis": "x",
+          "position": 9150,
+          "block": {
+            "x": 0,
+            "y": 0,
+            "w": 27452,
+            "h": 5300
+          },
+          "segment": {
+            "from": [
+              9150,
+              0
+            ],
+            "to": [
+              9150,
+              5300
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 4,
+          "route": "root.first.first.second",
+          "axis": "x",
+          "position": 18301,
+          "block": {
+            "x": 9151,
+            "y": 0,
+            "w": 18301,
+            "h": 5300
+          },
+          "segment": {
+            "from": [
+              18301,
+              0
+            ],
+            "to": [
+              18301,
+              5300
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 5,
+          "route": "root.first.second",
+          "axis": "y",
+          "position": 10601,
+          "block": {
+            "x": 0,
+            "y": 5301,
+            "w": 27452,
+            "h": 6899
+          },
+          "segment": {
+            "from": [
+              0,
+              10601
+            ],
+            "to": [
+              27452,
+              10601
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 6,
+          "route": "root.first.second.first",
+          "axis": "x",
+          "position": 9150,
+          "block": {
+            "x": 0,
+            "y": 5301,
+            "w": 27452,
+            "h": 5300
+          },
+          "segment": {
+            "from": [
+              9150,
+              5301
+            ],
+            "to": [
+              9150,
+              10601
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 7,
+          "route": "root.first.second.first.second",
+          "axis": "x",
+          "position": 18301,
+          "block": {
+            "x": 9151,
+            "y": 5301,
+            "w": 18301,
+            "h": 5300
+          },
+          "segment": {
+            "from": [
+              18301,
+              5301
+            ],
+            "to": [
+              18301,
+              10601
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 8,
+          "route": "root.first.second.second",
+          "axis": "x",
+          "position": 8200,
+          "block": {
+            "x": 0,
+            "y": 10602,
+            "w": 27452,
+            "h": 1598
+          },
+          "segment": {
+            "from": [
+              8200,
+              10602
+            ],
+            "to": [
+              8200,
+              12200
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 9,
+          "route": "root.first.second.second.first",
+          "axis": "y",
+          "position": 11552,
+          "block": {
+            "x": 0,
+            "y": 10602,
+            "w": 8200,
+            "h": 1598
+          },
+          "segment": {
+            "from": [
+              0,
+              11552
+            ],
+            "to": [
+              8200,
+              11552
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 10,
+          "route": "root.first.second.second.second",
+          "axis": "x",
+          "position": 16401,
+          "block": {
+            "x": 8201,
+            "y": 10602,
+            "w": 19251,
+            "h": 1598
+          },
+          "segment": {
+            "from": [
+              16401,
+              10602
+            ],
+            "to": [
+              16401,
+              12200
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 11,
+          "route": "root.first.second.second.second.first",
+          "axis": "y",
+          "position": 11552,
+          "block": {
+            "x": 8201,
+            "y": 10602,
+            "w": 8200,
+            "h": 1598
+          },
+          "segment": {
+            "from": [
+              8201,
+              11552
+            ],
+            "to": [
+              16401,
+              11552
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 12,
+          "route": "root.first.second.second.second.second",
+          "axis": "x",
+          "position": 24602,
+          "block": {
+            "x": 16402,
+            "y": 10602,
+            "w": 11050,
+            "h": 1598
+          },
+          "segment": {
+            "from": [
+              24602,
+              10602
+            ],
+            "to": [
+              24602,
+              12200
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 13,
+          "route": "root.first.second.second.second.second.first",
+          "axis": "y",
+          "position": 11552,
+          "block": {
+            "x": 16402,
+            "y": 10602,
+            "w": 8200,
+            "h": 1598
+          },
+          "segment": {
+            "from": [
+              16402,
+              11552
+            ],
+            "to": [
+              24602,
+              11552
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 14,
+          "route": "root.second",
+          "axis": "x",
+          "position": 30305,
+          "block": {
+            "x": 27453,
+            "y": 0,
+            "w": 3047,
+            "h": 12200
+          },
+          "segment": {
+            "from": [
+              30305,
+              0
+            ],
+            "to": [
+              30305,
+              12200
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 15,
+          "route": "root.second.first",
+          "axis": "y",
+          "position": 8200,
+          "block": {
+            "x": 27453,
+            "y": 0,
+            "w": 2852,
+            "h": 12200
+          },
+          "segment": {
+            "from": [
+              27453,
+              8200
+            ],
+            "to": [
+              30305,
+              8200
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 16,
+          "route": "root.second.first.first",
+          "axis": "x",
+          "position": 28403,
+          "block": {
+            "x": 27453,
+            "y": 0,
+            "w": 2852,
+            "h": 8200
+          },
+          "segment": {
+            "from": [
+              28403,
+              0
+            ],
+            "to": [
+              28403,
+              8200
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 17,
+          "route": "root.second.first.first.second",
+          "axis": "x",
+          "position": 29354,
+          "block": {
+            "x": 28404,
+            "y": 0,
+            "w": 1901,
+            "h": 8200
+          },
+          "segment": {
+            "from": [
+              29354,
+              0
+            ],
+            "to": [
+              29354,
+              8200
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        }
+      ]
+    },
+    {
+      "name": "vertical_first_descending",
+      "valid": true,
+      "cuts": 17,
+      "pieces": 12,
+      "recoverable_remnants": 2,
+      "remnants": [
+        {
+          "id": "R1",
+          "before_grid": {
+            "x": 24603,
+            "y": 10602,
+            "w": 2849,
+            "h": 1598
+          },
+          "after_grid": {
+            "x": 24603,
+            "y": 10602,
+            "w": 2849,
+            "h": 1598
+          },
+          "before_cm": {
+            "x": "246.03",
+            "y": "106.02",
+            "w": "28.49",
+            "h": "15.98"
+          },
+          "after_cm": {
+            "x": "246.03",
+            "y": "106.02",
+            "w": "28.49",
+            "h": "15.98"
+          },
+          "unchanged": true,
+          "area_cm2_exact": "455.2702"
+        },
+        {
+          "id": "R2",
+          "before_grid": {
+            "x": 27453,
+            "y": 8201,
+            "w": 2852,
+            "h": 3999
+          },
+          "after_grid": {
+            "x": 27453,
+            "y": 8201,
+            "w": 2852,
+            "h": 3999
+          },
+          "before_cm": {
+            "x": "274.53",
+            "y": "82.01",
+            "w": "28.52",
+            "h": "39.99"
+          },
+          "after_cm": {
+            "x": "274.53",
+            "y": "82.01",
+            "w": "28.52",
+            "h": "39.99"
+          },
+          "unchanged": true,
+          "area_cm2_exact": "1140.5148"
+        }
+      ],
+      "protected_area_grid2": 353667850,
+      "waste_area_grid2": 18283000,
+      "kerf_area_grid2": 149150,
+      "sheet_area_grid2": 372100000,
+      "operations": [
+        {
+          "order": 1,
+          "route": "root",
+          "axis": "x",
+          "position": 30305,
+          "block": {
+            "x": 0,
+            "y": 0,
+            "w": 30500,
+            "h": 12200
+          },
+          "segment": {
+            "from": [
+              30305,
+              0
+            ],
+            "to": [
+              30305,
+              12200
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 2,
+          "route": "root.first",
+          "axis": "x",
+          "position": 27452,
+          "block": {
+            "x": 0,
+            "y": 0,
+            "w": 30305,
+            "h": 12200
+          },
+          "segment": {
+            "from": [
+              27452,
+              0
+            ],
+            "to": [
+              27452,
+              12200
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 3,
+          "route": "root.first.first",
+          "axis": "y",
+          "position": 10601,
+          "block": {
+            "x": 0,
+            "y": 0,
+            "w": 27452,
+            "h": 12200
+          },
+          "segment": {
+            "from": [
+              0,
+              10601
+            ],
+            "to": [
+              27452,
+              10601
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 4,
+          "route": "root.first.first.first",
+          "axis": "x",
+          "position": 18301,
+          "block": {
+            "x": 0,
+            "y": 0,
+            "w": 27452,
+            "h": 10601
+          },
+          "segment": {
+            "from": [
+              18301,
+              0
+            ],
+            "to": [
+              18301,
+              10601
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 5,
+          "route": "root.first.first.first.first",
+          "axis": "x",
+          "position": 9150,
+          "block": {
+            "x": 0,
+            "y": 0,
+            "w": 18301,
+            "h": 10601
+          },
+          "segment": {
+            "from": [
+              9150,
+              0
+            ],
+            "to": [
+              9150,
+              10601
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 6,
+          "route": "root.first.first.first.first.first",
+          "axis": "y",
+          "position": 5300,
+          "block": {
+            "x": 0,
+            "y": 0,
+            "w": 9150,
+            "h": 10601
+          },
+          "segment": {
+            "from": [
+              0,
+              5300
+            ],
+            "to": [
+              9150,
+              5300
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 7,
+          "route": "root.first.first.first.first.second",
+          "axis": "y",
+          "position": 5300,
+          "block": {
+            "x": 9151,
+            "y": 0,
+            "w": 9150,
+            "h": 10601
+          },
+          "segment": {
+            "from": [
+              9151,
+              5300
+            ],
+            "to": [
+              18301,
+              5300
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 8,
+          "route": "root.first.first.first.second",
+          "axis": "y",
+          "position": 5300,
+          "block": {
+            "x": 18302,
+            "y": 0,
+            "w": 9150,
+            "h": 10601
+          },
+          "segment": {
+            "from": [
+              18302,
+              5300
+            ],
+            "to": [
+              27452,
+              5300
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 9,
+          "route": "root.first.first.second",
+          "axis": "x",
+          "position": 24602,
+          "block": {
+            "x": 0,
+            "y": 10602,
+            "w": 27452,
+            "h": 1598
+          },
+          "segment": {
+            "from": [
+              24602,
+              10602
+            ],
+            "to": [
+              24602,
+              12200
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 10,
+          "route": "root.first.first.second.first",
+          "axis": "x",
+          "position": 16401,
+          "block": {
+            "x": 0,
+            "y": 10602,
+            "w": 24602,
+            "h": 1598
+          },
+          "segment": {
+            "from": [
+              16401,
+              10602
+            ],
+            "to": [
+              16401,
+              12200
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 11,
+          "route": "root.first.first.second.first.first",
+          "axis": "x",
+          "position": 8200,
+          "block": {
+            "x": 0,
+            "y": 10602,
+            "w": 16401,
+            "h": 1598
+          },
+          "segment": {
+            "from": [
+              8200,
+              10602
+            ],
+            "to": [
+              8200,
+              12200
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 12,
+          "route": "root.first.first.second.first.first.first",
+          "axis": "y",
+          "position": 11552,
+          "block": {
+            "x": 0,
+            "y": 10602,
+            "w": 8200,
+            "h": 1598
+          },
+          "segment": {
+            "from": [
+              0,
+              11552
+            ],
+            "to": [
+              8200,
+              11552
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 13,
+          "route": "root.first.first.second.first.first.second",
+          "axis": "y",
+          "position": 11552,
+          "block": {
+            "x": 8201,
+            "y": 10602,
+            "w": 8200,
+            "h": 1598
+          },
+          "segment": {
+            "from": [
+              8201,
+              11552
+            ],
+            "to": [
+              16401,
+              11552
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 14,
+          "route": "root.first.first.second.first.second",
+          "axis": "y",
+          "position": 11552,
+          "block": {
+            "x": 16402,
+            "y": 10602,
+            "w": 8200,
+            "h": 1598
+          },
+          "segment": {
+            "from": [
+              16402,
+              11552
+            ],
+            "to": [
+              24602,
+              11552
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 15,
+          "route": "root.first.second",
+          "axis": "y",
+          "position": 8200,
+          "block": {
+            "x": 27453,
+            "y": 0,
+            "w": 2852,
+            "h": 12200
+          },
+          "segment": {
+            "from": [
+              27453,
+              8200
+            ],
+            "to": [
+              30305,
+              8200
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 16,
+          "route": "root.first.second.first",
+          "axis": "x",
+          "position": 29354,
+          "block": {
+            "x": 27453,
+            "y": 0,
+            "w": 2852,
+            "h": 8200
+          },
+          "segment": {
+            "from": [
+              29354,
+              0
+            ],
+            "to": [
+              29354,
+              8200
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 17,
+          "route": "root.first.second.first.first",
+          "axis": "x",
+          "position": 28403,
+          "block": {
+            "x": 27453,
+            "y": 0,
+            "w": 1901,
+            "h": 8200
+          },
+          "segment": {
+            "from": [
+              28403,
+              0
+            ],
+            "to": [
+              28403,
+              8200
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        }
+      ]
+    },
+    {
+      "name": "horizontal_first_ascending",
+      "valid": true,
+      "cuts": 18,
+      "pieces": 12,
+      "recoverable_remnants": 2,
+      "remnants": [
+        {
+          "id": "R1",
+          "before_grid": {
+            "x": 24603,
+            "y": 10602,
+            "w": 2849,
+            "h": 1598
+          },
+          "after_grid": {
+            "x": 24603,
+            "y": 10602,
+            "w": 2849,
+            "h": 1598
+          },
+          "before_cm": {
+            "x": "246.03",
+            "y": "106.02",
+            "w": "28.49",
+            "h": "15.98"
+          },
+          "after_cm": {
+            "x": "246.03",
+            "y": "106.02",
+            "w": "28.49",
+            "h": "15.98"
+          },
+          "unchanged": true,
+          "area_cm2_exact": "455.2702"
+        },
+        {
+          "id": "R2",
+          "before_grid": {
+            "x": 27453,
+            "y": 8201,
+            "w": 2852,
+            "h": 3999
+          },
+          "after_grid": {
+            "x": 27453,
+            "y": 8201,
+            "w": 2852,
+            "h": 3999
+          },
+          "before_cm": {
+            "x": "274.53",
+            "y": "82.01",
+            "w": "28.52",
+            "h": "39.99"
+          },
+          "after_cm": {
+            "x": "274.53",
+            "y": "82.01",
+            "w": "28.52",
+            "h": "39.99"
+          },
+          "unchanged": true,
+          "area_cm2_exact": "1140.5148"
+        }
+      ],
+      "protected_area_grid2": 353667850,
+      "waste_area_grid2": 18282806,
+      "kerf_area_grid2": 149344,
+      "sheet_area_grid2": 372100000,
+      "operations": [
+        {
+          "order": 1,
+          "route": "root",
+          "axis": "x",
+          "position": 27452,
+          "block": {
+            "x": 0,
+            "y": 0,
+            "w": 30500,
+            "h": 12200
+          },
+          "segment": {
+            "from": [
+              27452,
+              0
+            ],
+            "to": [
+              27452,
+              12200
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 2,
+          "route": "root.first",
+          "axis": "y",
+          "position": 5300,
+          "block": {
+            "x": 0,
+            "y": 0,
+            "w": 27452,
+            "h": 12200
+          },
+          "segment": {
+            "from": [
+              0,
+              5300
+            ],
+            "to": [
+              27452,
+              5300
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 3,
+          "route": "root.first.first",
+          "axis": "x",
+          "position": 9150,
+          "block": {
+            "x": 0,
+            "y": 0,
+            "w": 27452,
+            "h": 5300
+          },
+          "segment": {
+            "from": [
+              9150,
+              0
+            ],
+            "to": [
+              9150,
+              5300
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 4,
+          "route": "root.first.first.second",
+          "axis": "x",
+          "position": 18301,
+          "block": {
+            "x": 9151,
+            "y": 0,
+            "w": 18301,
+            "h": 5300
+          },
+          "segment": {
+            "from": [
+              18301,
+              0
+            ],
+            "to": [
+              18301,
+              5300
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 5,
+          "route": "root.first.second",
+          "axis": "y",
+          "position": 10601,
+          "block": {
+            "x": 0,
+            "y": 5301,
+            "w": 27452,
+            "h": 6899
+          },
+          "segment": {
+            "from": [
+              0,
+              10601
+            ],
+            "to": [
+              27452,
+              10601
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 6,
+          "route": "root.first.second.first",
+          "axis": "x",
+          "position": 9150,
+          "block": {
+            "x": 0,
+            "y": 5301,
+            "w": 27452,
+            "h": 5300
+          },
+          "segment": {
+            "from": [
+              9150,
+              5301
+            ],
+            "to": [
+              9150,
+              10601
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 7,
+          "route": "root.first.second.first.second",
+          "axis": "x",
+          "position": 18301,
+          "block": {
+            "x": 9151,
+            "y": 5301,
+            "w": 18301,
+            "h": 5300
+          },
+          "segment": {
+            "from": [
+              18301,
+              5301
+            ],
+            "to": [
+              18301,
+              10601
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 8,
+          "route": "root.first.second.second",
+          "axis": "x",
+          "position": 8200,
+          "block": {
+            "x": 0,
+            "y": 10602,
+            "w": 27452,
+            "h": 1598
+          },
+          "segment": {
+            "from": [
+              8200,
+              10602
+            ],
+            "to": [
+              8200,
+              12200
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 9,
+          "route": "root.first.second.second.first",
+          "axis": "y",
+          "position": 11552,
+          "block": {
+            "x": 0,
+            "y": 10602,
+            "w": 8200,
+            "h": 1598
+          },
+          "segment": {
+            "from": [
+              0,
+              11552
+            ],
+            "to": [
+              8200,
+              11552
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 10,
+          "route": "root.first.second.second.second",
+          "axis": "x",
+          "position": 16401,
+          "block": {
+            "x": 8201,
+            "y": 10602,
+            "w": 19251,
+            "h": 1598
+          },
+          "segment": {
+            "from": [
+              16401,
+              10602
+            ],
+            "to": [
+              16401,
+              12200
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 11,
+          "route": "root.first.second.second.second.first",
+          "axis": "y",
+          "position": 11552,
+          "block": {
+            "x": 8201,
+            "y": 10602,
+            "w": 8200,
+            "h": 1598
+          },
+          "segment": {
+            "from": [
+              8201,
+              11552
+            ],
+            "to": [
+              16401,
+              11552
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 12,
+          "route": "root.first.second.second.second.second",
+          "axis": "x",
+          "position": 24602,
+          "block": {
+            "x": 16402,
+            "y": 10602,
+            "w": 11050,
+            "h": 1598
+          },
+          "segment": {
+            "from": [
+              24602,
+              10602
+            ],
+            "to": [
+              24602,
+              12200
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 13,
+          "route": "root.first.second.second.second.second.first",
+          "axis": "y",
+          "position": 11552,
+          "block": {
+            "x": 16402,
+            "y": 10602,
+            "w": 8200,
+            "h": 1598
+          },
+          "segment": {
+            "from": [
+              16402,
+              11552
+            ],
+            "to": [
+              24602,
+              11552
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 14,
+          "route": "root.second",
+          "axis": "y",
+          "position": 8200,
+          "block": {
+            "x": 27453,
+            "y": 0,
+            "w": 3047,
+            "h": 12200
+          },
+          "segment": {
+            "from": [
+              27453,
+              8200
+            ],
+            "to": [
+              30500,
+              8200
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 15,
+          "route": "root.second.first",
+          "axis": "x",
+          "position": 28403,
+          "block": {
+            "x": 27453,
+            "y": 0,
+            "w": 3047,
+            "h": 8200
+          },
+          "segment": {
+            "from": [
+              28403,
+              0
+            ],
+            "to": [
+              28403,
+              8200
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 16,
+          "route": "root.second.first.second",
+          "axis": "x",
+          "position": 29354,
+          "block": {
+            "x": 28404,
+            "y": 0,
+            "w": 2096,
+            "h": 8200
+          },
+          "segment": {
+            "from": [
+              29354,
+              0
+            ],
+            "to": [
+              29354,
+              8200
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 17,
+          "route": "root.second.first.second.second",
+          "axis": "x",
+          "position": 30305,
+          "block": {
+            "x": 29355,
+            "y": 0,
+            "w": 1145,
+            "h": 8200
+          },
+          "segment": {
+            "from": [
+              30305,
+              0
+            ],
+            "to": [
+              30305,
+              8200
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 18,
+          "route": "root.second.second",
+          "axis": "x",
+          "position": 30305,
+          "block": {
+            "x": 27453,
+            "y": 8201,
+            "w": 3047,
+            "h": 3999
+          },
+          "segment": {
+            "from": [
+              30305,
+              8201
+            ],
+            "to": [
+              30305,
+              12200
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        }
+      ]
+    },
+    {
+      "name": "horizontal_first_descending",
+      "valid": true,
+      "cuts": 15,
+      "pieces": 12,
+      "recoverable_remnants": 2,
+      "remnants": [
+        {
+          "id": "R1",
+          "before_grid": {
+            "x": 24603,
+            "y": 10602,
+            "w": 2849,
+            "h": 1598
+          },
+          "after_grid": {
+            "x": 24603,
+            "y": 10602,
+            "w": 2849,
+            "h": 1598
+          },
+          "before_cm": {
+            "x": "246.03",
+            "y": "106.02",
+            "w": "28.49",
+            "h": "15.98"
+          },
+          "after_cm": {
+            "x": "246.03",
+            "y": "106.02",
+            "w": "28.49",
+            "h": "15.98"
+          },
+          "unchanged": true,
+          "area_cm2_exact": "455.2702"
+        },
+        {
+          "id": "R2",
+          "before_grid": {
+            "x": 27453,
+            "y": 8201,
+            "w": 2852,
+            "h": 3999
+          },
+          "after_grid": {
+            "x": 27453,
+            "y": 8201,
+            "w": 2852,
+            "h": 3999
+          },
+          "before_cm": {
+            "x": "274.53",
+            "y": "82.01",
+            "w": "28.52",
+            "h": "39.99"
+          },
+          "after_cm": {
+            "x": "274.53",
+            "y": "82.01",
+            "w": "28.52",
+            "h": "39.99"
+          },
+          "unchanged": true,
+          "area_cm2_exact": "1140.5148"
+        }
+      ],
+      "protected_area_grid2": 353667850,
+      "waste_area_grid2": 18284294,
+      "kerf_area_grid2": 147856,
+      "sheet_area_grid2": 372100000,
+      "operations": [
+        {
+          "order": 1,
+          "route": "root",
+          "axis": "x",
+          "position": 30305,
+          "block": {
+            "x": 0,
+            "y": 0,
+            "w": 30500,
+            "h": 12200
+          },
+          "segment": {
+            "from": [
+              30305,
+              0
+            ],
+            "to": [
+              30305,
+              12200
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 2,
+          "route": "root.first",
+          "axis": "x",
+          "position": 27452,
+          "block": {
+            "x": 0,
+            "y": 0,
+            "w": 30305,
+            "h": 12200
+          },
+          "segment": {
+            "from": [
+              27452,
+              0
+            ],
+            "to": [
+              27452,
+              12200
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 3,
+          "route": "root.first.first",
+          "axis": "y",
+          "position": 10601,
+          "block": {
+            "x": 0,
+            "y": 0,
+            "w": 27452,
+            "h": 12200
+          },
+          "segment": {
+            "from": [
+              0,
+              10601
+            ],
+            "to": [
+              27452,
+              10601
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 4,
+          "route": "root.first.first.first",
+          "axis": "y",
+          "position": 5300,
+          "block": {
+            "x": 0,
+            "y": 0,
+            "w": 27452,
+            "h": 10601
+          },
+          "segment": {
+            "from": [
+              0,
+              5300
+            ],
+            "to": [
+              27452,
+              5300
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 5,
+          "route": "root.first.first.first.first",
+          "axis": "x",
+          "position": 18301,
+          "block": {
+            "x": 0,
+            "y": 0,
+            "w": 27452,
+            "h": 5300
+          },
+          "segment": {
+            "from": [
+              18301,
+              0
+            ],
+            "to": [
+              18301,
+              5300
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 6,
+          "route": "root.first.first.first.first.first",
+          "axis": "x",
+          "position": 9150,
+          "block": {
+            "x": 0,
+            "y": 0,
+            "w": 18301,
+            "h": 5300
+          },
+          "segment": {
+            "from": [
+              9150,
+              0
+            ],
+            "to": [
+              9150,
+              5300
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 7,
+          "route": "root.first.first.first.second",
+          "axis": "x",
+          "position": 18301,
+          "block": {
+            "x": 0,
+            "y": 5301,
+            "w": 27452,
+            "h": 5300
+          },
+          "segment": {
+            "from": [
+              18301,
+              5301
+            ],
+            "to": [
+              18301,
+              10601
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 8,
+          "route": "root.first.first.first.second.first",
+          "axis": "x",
+          "position": 9150,
+          "block": {
+            "x": 0,
+            "y": 5301,
+            "w": 18301,
+            "h": 5300
+          },
+          "segment": {
+            "from": [
+              9150,
+              5301
+            ],
+            "to": [
+              9150,
+              10601
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 9,
+          "route": "root.first.first.second",
+          "axis": "x",
+          "position": 24602,
+          "block": {
+            "x": 0,
+            "y": 10602,
+            "w": 27452,
+            "h": 1598
+          },
+          "segment": {
+            "from": [
+              24602,
+              10602
+            ],
+            "to": [
+              24602,
+              12200
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 10,
+          "route": "root.first.first.second.first",
+          "axis": "y",
+          "position": 11552,
+          "block": {
+            "x": 0,
+            "y": 10602,
+            "w": 24602,
+            "h": 1598
+          },
+          "segment": {
+            "from": [
+              0,
+              11552
+            ],
+            "to": [
+              24602,
+              11552
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 11,
+          "route": "root.first.first.second.first.first",
+          "axis": "x",
+          "position": 16401,
+          "block": {
+            "x": 0,
+            "y": 10602,
+            "w": 24602,
+            "h": 950
+          },
+          "segment": {
+            "from": [
+              16401,
+              10602
+            ],
+            "to": [
+              16401,
+              11552
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 12,
+          "route": "root.first.first.second.first.first.first",
+          "axis": "x",
+          "position": 8200,
+          "block": {
+            "x": 0,
+            "y": 10602,
+            "w": 16401,
+            "h": 950
+          },
+          "segment": {
+            "from": [
+              8200,
+              10602
+            ],
+            "to": [
+              8200,
+              11552
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 13,
+          "route": "root.first.second",
+          "axis": "y",
+          "position": 8200,
+          "block": {
+            "x": 27453,
+            "y": 0,
+            "w": 2852,
+            "h": 12200
+          },
+          "segment": {
+            "from": [
+              27453,
+              8200
+            ],
+            "to": [
+              30305,
+              8200
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 14,
+          "route": "root.first.second.first",
+          "axis": "x",
+          "position": 29354,
+          "block": {
+            "x": 27453,
+            "y": 0,
+            "w": 2852,
+            "h": 8200
+          },
+          "segment": {
+            "from": [
+              29354,
+              0
+            ],
+            "to": [
+              29354,
+              8200
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 15,
+          "route": "root.first.second.first.first",
+          "axis": "x",
+          "position": 28403,
+          "block": {
+            "x": 27453,
+            "y": 0,
+            "w": 1901,
+            "h": 8200
+          },
+          "segment": {
+            "from": [
+              28403,
+              0
+            ],
+            "to": [
+              28403,
+              8200
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        }
+      ]
+    },
+    {
+      "name": "memoized_search_at_most14",
+      "valid": null,
+      "search_status": "no_solution_at_most14_in_candidate_family",
+      "reason": "No sequence produced; geometric validation is not applicable. The independent lower-bound certificate is evaluated separately."
+    },
+    {
+      "name": "memoized_best_at_most15",
+      "valid": true,
+      "cuts": 15,
+      "pieces": 12,
+      "recoverable_remnants": 2,
+      "remnants": [
+        {
+          "id": "R1",
+          "before_grid": {
+            "x": 24603,
+            "y": 10602,
+            "w": 2849,
+            "h": 1598
+          },
+          "after_grid": {
+            "x": 24603,
+            "y": 10602,
+            "w": 2849,
+            "h": 1598
+          },
+          "before_cm": {
+            "x": "246.03",
+            "y": "106.02",
+            "w": "28.49",
+            "h": "15.98"
+          },
+          "after_cm": {
+            "x": "246.03",
+            "y": "106.02",
+            "w": "28.49",
+            "h": "15.98"
+          },
+          "unchanged": true,
+          "area_cm2_exact": "455.2702"
+        },
+        {
+          "id": "R2",
+          "before_grid": {
+            "x": 27453,
+            "y": 8201,
+            "w": 2852,
+            "h": 3999
+          },
+          "after_grid": {
+            "x": 27453,
+            "y": 8201,
+            "w": 2852,
+            "h": 3999
+          },
+          "before_cm": {
+            "x": "274.53",
+            "y": "82.01",
+            "w": "28.52",
+            "h": "39.99"
+          },
+          "after_cm": {
+            "x": "274.53",
+            "y": "82.01",
+            "w": "28.52",
+            "h": "39.99"
+          },
+          "unchanged": true,
+          "area_cm2_exact": "1140.5148"
+        }
+      ],
+      "protected_area_grid2": 353667850,
+      "waste_area_grid2": 18284294,
+      "kerf_area_grid2": 147856,
+      "sheet_area_grid2": 372100000,
+      "operations": [
+        {
+          "order": 1,
+          "route": "root",
+          "axis": "x",
+          "position": 27452,
+          "block": {
+            "x": 0,
+            "y": 0,
+            "w": 30500,
+            "h": 12200
+          },
+          "segment": {
+            "from": [
+              27452,
+              0
+            ],
+            "to": [
+              27452,
+              12200
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 2,
+          "route": "root.first",
+          "axis": "y",
+          "position": 10601,
+          "block": {
+            "x": 0,
+            "y": 0,
+            "w": 27452,
+            "h": 12200
+          },
+          "segment": {
+            "from": [
+              0,
+              10601
+            ],
+            "to": [
+              27452,
+              10601
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 3,
+          "route": "root.first.first",
+          "axis": "y",
+          "position": 5300,
+          "block": {
+            "x": 0,
+            "y": 0,
+            "w": 27452,
+            "h": 10601
+          },
+          "segment": {
+            "from": [
+              0,
+              5300
+            ],
+            "to": [
+              27452,
+              5300
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 4,
+          "route": "root.first.first.first",
+          "axis": "x",
+          "position": 9150,
+          "block": {
+            "x": 0,
+            "y": 0,
+            "w": 27452,
+            "h": 5300
+          },
+          "segment": {
+            "from": [
+              9150,
+              0
+            ],
+            "to": [
+              9150,
+              5300
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 5,
+          "route": "root.first.first.first.second",
+          "axis": "x",
+          "position": 18301,
+          "block": {
+            "x": 9151,
+            "y": 0,
+            "w": 18301,
+            "h": 5300
+          },
+          "segment": {
+            "from": [
+              18301,
+              0
+            ],
+            "to": [
+              18301,
+              5300
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 6,
+          "route": "root.first.first.second",
+          "axis": "x",
+          "position": 9150,
+          "block": {
+            "x": 0,
+            "y": 5301,
+            "w": 27452,
+            "h": 5300
+          },
+          "segment": {
+            "from": [
+              9150,
+              5301
+            ],
+            "to": [
+              9150,
+              10601
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 7,
+          "route": "root.first.first.second.second",
+          "axis": "x",
+          "position": 18301,
+          "block": {
+            "x": 9151,
+            "y": 5301,
+            "w": 18301,
+            "h": 5300
+          },
+          "segment": {
+            "from": [
+              18301,
+              5301
+            ],
+            "to": [
+              18301,
+              10601
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 8,
+          "route": "root.first.second",
+          "axis": "x",
+          "position": 24602,
+          "block": {
+            "x": 0,
+            "y": 10602,
+            "w": 27452,
+            "h": 1598
+          },
+          "segment": {
+            "from": [
+              24602,
+              10602
+            ],
+            "to": [
+              24602,
+              12200
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 9,
+          "route": "root.first.second.first",
+          "axis": "y",
+          "position": 11552,
+          "block": {
+            "x": 0,
+            "y": 10602,
+            "w": 24602,
+            "h": 1598
+          },
+          "segment": {
+            "from": [
+              0,
+              11552
+            ],
+            "to": [
+              24602,
+              11552
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 10,
+          "route": "root.first.second.first.first",
+          "axis": "x",
+          "position": 8200,
+          "block": {
+            "x": 0,
+            "y": 10602,
+            "w": 24602,
+            "h": 950
+          },
+          "segment": {
+            "from": [
+              8200,
+              10602
+            ],
+            "to": [
+              8200,
+              11552
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 11,
+          "route": "root.first.second.first.first.second",
+          "axis": "x",
+          "position": 16401,
+          "block": {
+            "x": 8201,
+            "y": 10602,
+            "w": 16401,
+            "h": 950
+          },
+          "segment": {
+            "from": [
+              16401,
+              10602
+            ],
+            "to": [
+              16401,
+              11552
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 12,
+          "route": "root.second",
+          "axis": "x",
+          "position": 30305,
+          "block": {
+            "x": 27453,
+            "y": 0,
+            "w": 3047,
+            "h": 12200
+          },
+          "segment": {
+            "from": [
+              30305,
+              0
+            ],
+            "to": [
+              30305,
+              12200
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 13,
+          "route": "root.second.first",
+          "axis": "y",
+          "position": 8200,
+          "block": {
+            "x": 27453,
+            "y": 0,
+            "w": 2852,
+            "h": 12200
+          },
+          "segment": {
+            "from": [
+              27453,
+              8200
+            ],
+            "to": [
+              30305,
+              8200
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 14,
+          "route": "root.second.first.first",
+          "axis": "x",
+          "position": 28403,
+          "block": {
+            "x": 27453,
+            "y": 0,
+            "w": 2852,
+            "h": 8200
+          },
+          "segment": {
+            "from": [
+              28403,
+              0
+            ],
+            "to": [
+              28403,
+              8200
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        },
+        {
+          "order": 15,
+          "route": "root.second.first.first.second",
+          "axis": "x",
+          "position": 29354,
+          "block": {
+            "x": 28404,
+            "y": 0,
+            "w": 1901,
+            "h": 8200
+          },
+          "segment": {
+            "from": [
+              29354,
+              0
+            ],
+            "to": [
+              29354,
+              8200
+            ]
+          },
+          "kerf": 1,
+          "kerf_in_block": 1
+        }
+      ]
+    }
+  ],
+  "negative_tests": [
+    {
+      "name": "changed kerf",
+      "rejected": true,
+      "reason": "root: kerf changed"
+    },
+    {
+      "name": "short full-block operation",
+      "rejected": true,
+      "reason": "root: cut does not cross the full block"
+    },
+    {
+      "name": "displaced piece",
+      "rejected": true,
+      "reason": "root.first.first.first.first.first.first: block geometry changed"
+    },
+    {
+      "name": "missing piece",
+      "rejected": true,
+      "reason": "root.first.first.first.first.first.first: discarded a piece or recoverable remnant"
+    },
+    {
+      "name": "duplicate identity",
+      "rejected": true,
+      "reason": "root.first.first.first.first.first.second: object missing, duplicated or joined"
+    },
+    {
+      "name": "discarded recoverable remnant",
+      "rejected": true,
+      "reason": "root.first.first.second.second: discarded a piece or recoverable remnant"
+    },
+    {
+      "name": "resized recoverable remnant",
+      "rejected": true,
+      "reason": "root.first.first.second.second: block geometry changed"
+    },
+    {
+      "name": "cut across recoverable remnant",
+      "rejected": true,
+      "reason": "root.first.first.second: cut/kerf crosses protected object R1"
+    },
+    {
+      "name": "subdivide recoverable remnant into geometrically valid waste blocks",
+      "rejected": true,
+      "reason": "root.first.first.second.second: cut/kerf crosses protected object R1"
+    },
+    {
+      "name": "missing subblock",
+      "rejected": true,
+      "reason": "root.first: missing node"
+    },
+    {
+      "name": "underreported operations",
+      "rejected": true,
+      "reason": "Declared number of operations does not match reconstructed count"
+    }
+  ],
+  "fixed_layout_certificate": {
+    "checked": true,
+    "scope": "This exact fixed layout; 12 finished pieces and 2 indivisible remnants; axis-aligned full-block guillotine cuts, kerf .01 cm, no stacking.",
+    "target_ruled_out": "At most 14 operations",
+    "witness_A_grid": {
+      "x": 30305,
+      "y": 0,
+      "w": 195,
+      "h": 12200
+    },
+    "witness_B_grid": {
+      "x": 0,
+      "y": 11552,
+      "w": 24602,
+      "h": 648
+    },
+    "witness_A_area_cm2": "237.9",
+    "witness_B_area_cm2": "1594.2096",
+    "max_kerf_area_per_cut_cm2": "3.05",
+    "max_kerf_area_14_cuts_cm2": "42.7",
+    "barrier_remnant_ids": [
+      "R1"
+    ],
+    "facts": {
+      "witness_interiors_contain_no_protected_rectangle": true,
+      "each_witness_exceeds_all_14_saw_slabs_combined": true,
+      "barrier_spans_all_witness_B_y_and_lies_between_A_and_B_x": true,
+      "minimum_protected_terminal_blocks": 14,
+      "minimum_additional_waste_terminal_blocks_under_14_cuts": 2,
+      "required_leaves": 16,
+      "maximum_leaves_from_14_binary_or_unary_cuts": 15
+    },
+    "proof": [
+      "Use interiors of A and B, excluding their boundaries. Each is initially waste.",
+      "Every cut removes at most sheet_max_side*kerf area. With at most 14 cuts, neither A nor B can be fully consumed by saw slabs; each retains material.",
+      "If one rectangular waste terminal contained a surviving point in both regions, its x interval would cross the barrier remnant, and its y interval would contain the B point, strictly inside the barrier y range. It would overlap the intact barrier with positive area. Therefore at least two waste terminals are necessary.",
+      "The 14 protected objects need 14 distinct exact terminal blocks. Together with at least two waste terminals this requires 16 leaves. A cut splits only one block into at most two, so 14 operations can create at most 15 leaves. Unary clipped-edge cuts do not increase that maximum. Contradiction."
+    ],
+    "lower_bound_cuts": 15,
+    "validated_upper_bound_cuts": 15,
+    "minimum_for_this_model_certified": true,
+    "minimum_cuts_this_model": 15,
+    "not_a_claim_about_other_packings_or_machines": true
+  }
+}

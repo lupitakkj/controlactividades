@@ -1,0 +1,36 @@
+{
+  "entorno": "Edge real, fixture sintético, sin MySQL",
+  "inicialSinLineas": true,
+  "soloCorteSeleccionado": true,
+  "cambioDeSeleccion": true,
+  "tecladoEnter": true,
+  "reinicioSinLineas": true,
+  "desktopTable": {
+    "display": "table",
+    "row": "table-row",
+    "cells": 3,
+    "headers": [
+      "Paso",
+      "Corte",
+      "Medida"
+    ],
+    "text": "1\tVertical\nReferencia\n\t303.05 cm\nDesde izquierda",
+    "width": 238.796875,
+    "available": 239
+  },
+  "mobileTable": {
+    "display": "table",
+    "row": "table-row",
+    "cells": 3,
+    "headers": [
+      "Paso",
+      "Corte",
+      "Medida"
+    ],
+    "text": "1\nSeleccionado\n\tVertical\nReferencia\n\t303.05 cm\nDesde izquierda",
+    "width": 308,
+    "available": 332
+  },
+  "redExternaBloqueada": true,
+  "errores": []
+}

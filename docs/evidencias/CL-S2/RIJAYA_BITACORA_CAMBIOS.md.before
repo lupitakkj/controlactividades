@@ -1,0 +1,280 @@
+# RIJAYA — Bitácora de cambios
+
+**Fecha de inicio:** 13 de noviembre de 2026
+
+Este archivo registra las modificaciones realizadas a partir de su creación.
+
+El historial anterior se encuentra en `RIJAYA_HISTORIAL_MAESTRO.md`.
+
+## Reglas
+
+- Agregar al final una entrada por intervención con cambios. Omitir las consultas de solo lectura.
+- No borrar cambios anteriores.
+- No registrar despliegues sin evidencia.
+- Separar propuestas de modificaciones realizadas.
+- Documentar pruebas y errores pendientes.
+
+## Registro inicial
+
+### 2026-11-13 — Creación de memoria para Codex
+
+**Módulo:** Documentación general.
+
+**Estado:** DOCUMENTADO.
+
+**Cambio:** Se estableció una fuente de información histórica para RIJAYA y una skill para su mantenimiento.
+
+**Despliegue:** Pendiente de incorporar al repositorio.
+
+---
+
+## Plantilla de nuevas entradas
+
+### AAAA-MM-DD — Nombre del cambio
+
+**Módulo:**
+
+**Estado:**
+
+**Solicitud:**
+
+**Comportamiento anterior:**
+
+**Problema identificado:**
+
+**Solución implementada:**
+
+**Archivos modificados:**
+
+**Cambios en base de datos:**
+
+**Pruebas realizadas:**
+
+**Resultado:**
+
+**Commit de Git:**
+
+**Despliegue a producción:**
+
+**Errores pendientes:**
+
+**Próximos pasos:**
+
+---
+### 2026-11-13 11:04 (Ciudad de México) — Verificación inicial de la memoria de RIJAYA
+
+**Módulo:** Documentación general.
+
+**Estado:** DOCUMENTADO LOCALMENTE.
+
+**Solicitud:** Consultar la memoria de RIJAYA, comprobar las reglas contra el código y registrar las intervenciones en la bitácora.
+
+**Hallazgo:** El historial maestro contenía el procedimiento de mantenimiento de la memoria. La plantilla de entorno usa SQLite y el código admite MySQL.
+
+**Solución:** Agregar al historial referencias verificadas sobre dependencias, configuración de base de datos, permisos y avance.
+
+**Archivos modificados:** `docs/RIJAYA_HISTORIAL_MAESTRO.md` y `docs/RIJAYA_BITACORA_CAMBIOS.md`.
+
+**Cambios en base de datos:** Ninguno.
+
+**Verificación:** Inspección estática de dependencias, configuración, rutas, cálculos de avance y scripts SQL. Comprobación documental de conservación de las entradas previas y de las referencias agregadas.
+
+**Despliegue a producción:** No realizado.
+
+**Pendiente:** Confirmar la configuración efectiva de InfinityFree cuando una intervención dependa de ella.
+
+### 2026-11-13 — Tabla de auditoría en el Checador local
+
+**Módulo:** Inicio de sesión y auditoría.
+**Solicitud:** Corregir el error HTTP 500 al iniciar sesión en el entorno local.
+**Causa:** La base MySQL local carecía de auditoria_eventos y RegistrarAuditoria intentaba insertar el evento del POST de inicio de sesión.
+**Solución:** Aplicado en la base local checador el CREATE TABLE IF NOT EXISTS del SQL versionado database/sql/2026_11_10_bitacora_interna.sql.
+**Archivos:** Bitácora actualizada. Se reutilizó el SQL existente.
+**Verificación:** Se confirmó que la tabla faltaba antes de aplicar el SQL y que existe después. Una petición sintética al middleware de auditoría devolvió HTTP 302 y registró el evento. La transacción de prueba se revirtió y se verificó que el evento sintético no quedó guardado.
+**Estado:** Corregido y verificado localmente en el middleware. Pendiente de validar el inicio de sesión completo con una cuenta real. Producción sin intervención.
+
+### 2026-11-13 — Recuperación local de semanas operativas
+
+**Módulo:** Dashboard de Producción.
+**Objetivo y alcance:** Restaurar únicamente semanas_operativas en la base local checador (127.0.0.1:3307).
+**Implementación:** Se extrajeron estructura, índices y 53 filas del respaldo entregado. Se generó un SQL manual de dos sentencias, con InnoDB para verificar y revertir la carga de filas si fallaba.
+**Archivos:** Bitácora y SQL de recuperación guardado fuera del repositorio.
+**Verificación:** 53 filas importadas y Laravel seleccionó la semana 46 de 2026. La ejecución directa del controlador avanzó hasta encontrar otra tabla ausente, pedidos (SQLSTATE 42S02).
+**Estado y pendientes:** Semanas operativas recuperadas localmente. Dashboard aún bloqueado por un esquema local incompleto. Revisar por separado el alcance de recuperación de las demás tablas.
+
+### 2026-11-13 — Restauración completa del respaldo local
+
+**Módulo:** Base local del Checador y Dashboard de Producción.
+**Implementación:** Restauradas las 79 tablas en checador_final en MariaDB local 127.0.0.1:3307. Se reconstruyeron columnas omitidas en auditoria_eventos, receta_componentes y variantes_productos con el SQL del proyecto y los datos exportados. Se agregaron claves primarias id donde el AUTO_INCREMENT del respaldo las requería.
+**Archivos:** .env local (DB_DATABASE=checador_final) y bitácora. La base anterior checador se conserva para revertir la conexión.
+**Verificación:** 79 tablas, 251 pedidos y 53 semanas. Dashboard de Producción renderizado mediante Laravel con usuario de prueba cargado localmente. Login HTTP 200.
+**Pendientes:** Validar con la sesión de navegador y recorrer los demás módulos. Los esquemas parciales de intentos de importación quedaron fuera de la conexión activa.
+
+### 2026-11-13 12:12 (Ciudad de México) — Recuperación de memoria Backend
+
+**Módulo y estado:** Backend · documentación local.
+**Solicitud y alcance:** Reconstruir el contexto desde chats accesibles, documentación y código en c86149f. Conservar las entradas previas y distinguir implementación, antecedentes, propuestas y pendientes.
+**Archivos:** Creado docs/especialidades/BACKEND.md. Actualizados docs/RIJAYA_HISTORIAL_MAESTRO.md y docs/RIJAYA_BITACORA_CAMBIOS.md.
+**Implementación:** Inventario de módulos, contratos Laravel/Blade/MySQL, reglas de avance, permisos, API, incidentes y flujo por slices. Revisiones estáticas independientes de Backend, Database y QA.
+**Verificación y evidencia:** Referencias locales, conservación de ambos documentos y alcance del diff comprobados mediante verificaciones documentales. Evidencia adjunta en el chat Backend. Las pruebas funcionales históricas se consignan con su contexto.
+**SQL, commit y despliegue:** Ninguno.
+**Pendientes y riesgos:** Matriz de permisos por recurso, destinos de rutas ausentes, perímetro API, esquema efectivo y pruebas aisladas por slice. Reapertura y cancelación explícitas siguen como propuestas.
+
+
+### 2026-11-13 12:24 (Ciudad de México) — Recuperación de memoria Frontend
+
+**Módulo y estado:** Frontend · documentación local.
+**Solicitud y alcance:** Recuperar los antecedentes de interfaz desde los chats accesibles de Codex y contrastarlos con la documentación y el código en c86149f.
+**Archivos:** Creado docs/especialidades/FRONTEND.md. Actualizados docs/RIJAYA_HISTORIAL_MAESTRO.md y docs/RIJAYA_BITACORA_CAMBIOS.md.
+**Implementación:** Inventario de Blade, CSS, JavaScript, pantallas, formularios, tablas, filtros, modales, calendarios y diseño responsivo. Se documentaron correcciones históricas, contratos Laravel y pendientes. Revisiones estáticas independientes de Frontend y Backend.
+**Verificación:** Comprobaciones de enlaces locales, conservación de los documentos previos y alcance del diff. Evidencia de la verificación documental en el chat Frontend. Las pruebas funcionales históricas conservan su contexto.
+**SQL, commit, push y despliegue:** Ninguno.
+**Pendientes:** Validación en navegador, contratos y permisos por recurso, persistencia en Agenda y pruebas por slice. Reapertura y cancelación explícitas siguen como propuestas.
+
+### 2026-11-13 12:37 (Ciudad de México) — Configuración del Coordinador General
+
+**Módulo y estado:** Coordinación · configuración documental local.
+**Solicitud:** Conservar las reglas del rol para futuras sesiones y revisar la memoria existente.
+**Archivos:** Creado [coordinador-general.md](agent-context/coordinador-general.md). Actualizados [AGENTS.md](../AGENTS.md), [historial maestro](RIJAYA_HISTORIAL_MAESTRO.md), esta bitácora y [DATABASE.md](especialidades/DATABASE.md).
+**Decisión:** Descubrimiento desde AGENTS.md, autorización explícita para commits y cambios de datos mediante SQL manual. El usuario ejecuta el SQL productivo.
+**Criterios y evidencia:** Verificación documental de enlaces, skills, perfiles, alcance y formato del diff. La salida de la verificación se adjunta en el chat de Coordinación.
+**Git, SQL y despliegue:** Rama desarrollo, revisión base c86149f y tres commits preexistentes por delante de la referencia local origin/desarrollo. Cambios de esta intervención sin commit. Sin push, SQL ni despliegue.
+**Pendientes:** La guía antigua de auditoría conserva una instrucción de migración retirada. El inventario de Database identifica el SQL vigente. El siguiente slice queda sujeto a autorización.
+
+### 2026-11-13 12:51 (Ciudad de México) — SLICE 0 — Corrección de configuración y documentación de RIJAYA
+
+**Módulo y estado:** Coordinación y configuración local · implementación del slice autorizado.
+**Solicitud y solución:** Retirar dos llamadas automáticas a migraciones de Composer, documentar la activación manual de auditoría y alinear el alcance de los slices y las reglas de registro.
+**Archivos:** `composer.json`, `AGENTS.md`, `docs/bitacora-interna.md`, `docs/RIJAYA_HISTORIAL_MAESTRO.md`, `docs/especialidades/FRONTEND.md` y `docs/RIJAYA_BITACORA_CAMBIOS.md`.
+**Pruebas y evidencia:** Comprobación estática del JSON, de los comandos conservados, del enlace SQL, de las reglas documentales, del alcance y de la preservación de cambios previos. Captura `rijaya-slice-0-verificacion.png` adjunta al cierre del chat de Coordinación.
+**Git, SQL y producción:** Rama desarrollo, base c86149f. Cambios locales sin commit. Se referenció el SQL existente de auditoría; no se generó ni ejecutó SQL. Sin push ni despliegue.
+**Riesgo y pendiente:** Una instalación nueva requiere aprovisionar manualmente su esquema. Pendiente de revisión por el usuario.
+
+### 2026-11-13 17:19 (Ciudad de México) — Permisos de Importación de pedidos
+
+**Módulo y alcance:** Importación de pedidos. Se reconocen los roles Ventas y Gerencia Ventas al autorizar la vista y la carga. El menú usa la misma capacidad de lectura.
+**Archivos:** app/Providers/AppServiceProvider.php, resources/views/layouts/navigation.blade.php, docs/RIJAYA_HISTORIAL_MAESTRO.md, docs/RIJAYA_BITACORA_CAMBIOS.md.
+**Pruebas:** Gate de Laravel con roles sintéticos. Ventas y Gerencia Ventas permitidos. Supervisor y Diseñador sin permiso adicional, denegados. Sintaxis PHP correcta. La sesión del navegador era Supervisor y recibió 403. No se cargó un archivo. Evidencia de Gate en el chat.
+**Estado:** Implementado localmente. Sin SQL ni cambios de esquema. Sin commit, push o despliegue.
+
+### 2026-11-13 17:22 (Ciudad de México) — Cambio local de asignación de rol
+
+**Módulo:** Usuarios e Importación de pedidos. Por autorización expresa se sustituyó una asignación Supervisor por Gerencia Ventas en model_has_roles de la base local.
+**Archivos y SQL:** Bitácora actualizada. SQL de una fila conservado fuera del repositorio. Para revertir, aplicar la transición inversa condicionada al rol actual.
+**Verificación:** Una fila cambiada en transacción. Laravel confirmó el rol de destino y las capacidades de abrir Importación y cargar pedidos. Sin commit, push ni despliegue.
+
+### 2026-11-13 17:28 (Ciudad de México) — Recepción local de archivos Excel
+
+**Módulo:** Importación de pedidos.
+**Causa:** PHP no pudo crear el archivo temporal de una carga de prueba (código 6). Los límites locales de PHP también eran inferiores al máximo de Laravel.
+**Solución:** Se reinició el servidor local con upload_tmp_dir en storage/app/php-upload-tmp, upload_max_filesize=20M y post_max_size=64M. Se mostraron mensajes en español y el límite de la aplicación en el formulario.
+**Archivos:** app/Http/Controllers/ImportacionController.php, resources/views/importaciones/index.blade.php y esta bitácora. La configuración se aplicó al proceso local y debe repetirse si se reinicia.
+**Pruebas:** PHP recibió 20 MiB en una prueba multipart aislada y rechazó 20 MiB más un byte. El Checador respondió HTTP 200 y el controlador pasó php -l. Evidencia: rijaya-carga-excel.png, adjunta en el chat.
+**Estado:** Corregida la recepción local. Pendiente reintentar el Excel original. Sin SQL, commit, push ni despliegue.
+
+### 2026-11-13 17:36 (Ciudad de México) — Lectura de Excel en Importación
+
+**Módulo:** Importación de pedidos. Se redujo la memoria de lectura al omitir celdas vacías, acotar columnas a los encabezados y procesar por fila. Se liberan las hojas al cerrar cada archivo.
+**Archivos:** app/Http/Controllers/ImportacionController.php y esta bitácora.
+**Pruebas:** XLSX y XLS sintéticos con formato extendido llegaron a la validación del controlador y devolvieron 302. Una prueba comparativa conservó identificador, resultado de fórmula y fecha. Sintaxis y diff verificados.
+**Estado:** Cambio local. El archivo original no estaba disponible y no se confirmó la causa específica de ese envío. Sin SQL, commit, push ni despliegue.
+
+
+### 2026-11-13 18:27 (Ciudad de México) — CO-S1
+
+Control Operativo y captura de Despiece aplican la matriz aprobada y la precedencia por guard web. Surtido verifica ambas capacidades antes de escribir cuando genera actividad. El PATCH de estado rechaza cancelación y reactivación. Despiece comprueba el estado bajo bloqueo antes de las ramas normal y N/A.
+
+Se modificaron el proveedor Laravel, rutas web, controladores de Control Operativo y Despiece, sus vistas y la navegación. Se creó la clase de autorización y la prueba funcional. Se actualizaron las memorias de Backend y Frontend, el historial maestro y esta bitácora.
+
+PHPUnit pasó 17 pruebas y 247 aserciones sin ejecutar SQL. Quedan pendientes la persistencia y concurrencia en MySQL aislado, la descarga XLSX y la verificación en navegador. Evidencia en cos1-verificacion.png y diff en cos1.patch, ambos adjuntos en el chat. Cambios locales sin preparar. El índice previo se conservó. SQL y despliegue no requeridos para esta intervención.
+
+
+### 2026-11-14 — Cierre de CO-S1
+
+**Alcance:** Persistencia del primer surtido y bloqueo visual de captura de cancelados. Backend /root/cierre_backend ajustó ControlOperativoController.php. Frontend /root/cierre_frontend ajustó DespieceController.php y resources/views/despiece/index.blade.php. Database /root/cierre_database revisó transacciones y esquema por lectura. Coordinación actualizó el historial, esta bitácora y las memorias de Backend y Frontend.
+
+**Pruebas:** Coordinación ejecutó 17 pruebas y 247 aserciones de regresión y comprobó alta, actualización, limpieza y actividad con dobles. El límite de ejecución impidió invocar QA. La captura de esa salida y el parche exclusivo quedaron fuera del repositorio.
+
+**Estado:** Parcialmente verificado. Falta MySQL aislado autorizado para persistencia real, rollback, rechazo HTTP sobre registros cancelados persistidos y concurrencia. El índice de Git se preservó y los cambios quedaron sin preparar. Sin SQL de cambio ni despliegue.
+
+### 2026-11-17 — Recuperación del arranque local de MySQL
+
+**Módulo:** Entorno local e inicio de sesión.
+**Problema:** Login fallaba con SQLSTATE 2002 porque MariaDB no escuchaba en 3307. La ejecución con consola confirmó metadatos dañados en multi-master.info y el fallo de inicialización de replicación.
+**Solución:** Arranque de una única instancia local con my.ini existente y argumentos --port=3307 --bind-address=127.0.0.1 --skip-slave-start --master-info-file=checador-local-master.info. Se reutilizó el archivo alternativo existente multi-checador-local-master.info, vacío. El proceso requiere acceso fuera del entorno restringido a los archivos de XAMPP.
+**Archivos:** Esta bitácora. Argumentos aplicados al proceso, sin modificar my.ini. Al reiniciar MySQL debe conservarse este comando.
+**Pruebas:** Puerto 3307 en escucha. Laravel SELECT 1 y consulta de users correctos. GET /login HTTP 200. Inicio de sesión real con credenciales ya completadas por el navegador redirigió a /dashboard-produccion y mostró el dashboard. Captura visible en el chat.
+**Estado:** Servicio local recuperado y acceso verificado. Sin SQL manual de cambio, commit, push ni despliegue. Pendiente conservar los argumentos indicados en próximos arranques.
+
+### 2026-11-17 — Cambio autorizado de rol local del usuario 38
+
+**Módulo:** Usuarios y permisos. Por autorización expresa se sustituyó Gerencia Ventas por Operador de producción (guard web), mediante relación Spatie y transacción en model_has_roles. Roles identificados por nombre y guard; se preservan asignaciones distintas de la sustituida.
+**Entorno:** Exclusivamente 127.0.0.1:3307, checador_final, comprobado antes de escribir. Sin acceso a InfinityFree.
+**Pruebas:** Lectura previa: Gerencia Ventas. Lectura posterior desde base: Operador de producción. Gates reales: ver=true, editar=false, ventas=false, actividades=true, despiece.capturar=true. Salida de terminal como evidencia; comprobación visual de sesión pendiente.
+**Archivos:** docs/RIJAYA_BITACORA_CAMBIOS.md (registro añadido). Sin cambios de implementación ni scripts SQL físicos; escritura local ejecutada mediante Laravel, sin migraciones. Reversión viable: sustituir el rol destino por Gerencia Ventas previa autorización.
+**Estado:** Asignación y permisos verificados por lectura y Gates. Rama desarrollo. Sin git add, commit, push ni despliegue. Trabajo preexistente preservado.
+
+### 2026-11-17 — CO-S1: campos de consulta para Operador
+
+**Solicitud y resultado:** Abastecimiento, Fecha de producción y Entrega de información se muestran como texto cuando faltan sus Gates; autorizados conservan edición. Ordenación de Entrega información compatible con texto. Sin cambio de matriz ni cálculos.
+**Delegación real:** /root/readonly_fields (Frontend, vista), /root/readonly_qa (QA, prueba), /root/readonly_backend_database (Backend y revisión de necesidades Database, solo lectura). Coordinación: navegador, regresión y memoria.
+**Archivos:** resources/views/control-operativo/index.blade.php; tests/Feature/ControlOperativoAuthorizationTest.php; docs/RIJAYA_BITACORA_CAMBIOS.md; docs/RIJAYA_HISTORIAL_MAESTRO.md; docs/especialidades/FRONTEND.md; docs/evidencias/CO-S1-consulta-operador/campos-consulta.jpg; docs/evidencias/CO-S1-consulta-operador/phpunit.txt.
+**Pruebas:** PHPUnit directo 18 pruebas,250 aserciones OK, sin SQL ni RefreshDatabase; operador HTTP403 en tres PATCH. Frontend informa compilación/lint Blade y12 aserciones de render aislado correctas. Navegador local recargado:0 controles de las tres clases, valores conservados como texto. Captura real y salida PHPUnit en carpeta de evidencia indicada. git diff --check correcto, avisos CRLF existentes.
+**Estado:** Cambio visual verificado en sesión local; comprobación móvil específica pendiente. Rama desarrollo,55 archivos previamente preparados preservados. Sin add,commit,push ni despliegue. Sin SQL ni cambios de base en esta intervención. Producción intacta. Reversión: retirar únicamente ramas de presentación añadidas, conservando Gates existentes.
+
+### 2026-11-17 — CO-S1: reparación de ordenación de encabezados
+
+**Causa:** El botón exportar no se renderiza sin permiso, pero su addEventListener incondicional lanzaba TypeError e interrumpía el registro de ordenación. **Corrección:** optional chaining al registrar ese evento, único cambio funcional de una línea en resources/views/control-operativo/index.blade.php:3312. Copia previa temporal conservada.
+**Delegación:** /root/sort_review Frontend diagnóstico/corrección; Coordinación navegador, regresión y documentación. No requiere Backend/Database: sin cambios de contrato ni datos.
+**Pruebas:** Frontend compilación Blade/lint y Node botón ausente/presente correctos. Navegador real Operador:24 comprobaciones asc/desc de12 encabezados visibles,252 filas, correctas; filtro Pendientes conservado. Pedido descendente14401,14335,14267,14245, persistente tras recarga. Pendientes2 columnas ocultas (Su Pedido,Enviar a): intento visual no logró hacerlas visibles; configuración de checks restaurada. Exportación completa por rol autorizado y móvil específico no probados. Regresión PHPUnit18 pruebas250 aserciones OK sin SQL.
+**Archivos:** vista indicada; docs/RIJAYA_BITACORA_CAMBIOS.md; docs/especialidades/FRONTEND.md; docs/evidencias/CO-S1-ordenacion/pruebas-navegador.json; docs/evidencias/CO-S1-ordenacion/pedido-desc.jpg.
+**Estado:** Corrección local comprobada para encabezados visibles. No SQL ni datos modificados, no producción. Sin add/commit/push/despliegue; trabajo anterior preservado. Reversión: retirar solo el operador opcional agregado (restauraría el fallo).
+
+### 2026-11-17 12:10 (Ciudad de México) — CO-M1: tabla móvil de Control Operativo
+
+**Solicitud autorizada:** Tabla móvil compacta (Pedido, Cliente, Estado, Avance), Pedido fijo, detalle de otros datos/actividades, controles táctiles; escritorio y permisos existentes conservados. Solo Control Operativo.
+**Implementación:** resources/views/control-operativo/index.blade.php, único editor /root/co_mobile_frontend. Detalle reutiliza nodos dentro de la fila y restaura al cerrar/Escape/cambiar tamaño; alternancia completa/compacta no cambia preferencias persistidas. Sin cambios de cálculos, rutas, modelos o controladores.
+**Delegación:** Backend /root/co_mobile_backend revisó contratos; Database /root/co_mobile_database confirmó sin SQL; QA /root/co_mobile_qa ejecutó regresión y15 aserciones Node/VM; Coordinación ejecutó navegador y memoria.
+**Archivos modificados:** vista indicada, esta bitácora, docs/RIJAYA_HISTORIAL_MAESTRO.md, docs/especialidades/FRONTEND.md. Creados en docs/evidencias/CO-M1/: README.md, antes-movil.jpg, movil-tabla.jpg, movil-detalle.jpg, escritorio.jpg, navegador.json, vista.patch, phpunit.txt. Raíz absoluta C:\Users\Ventas1\Documents\checador\checador.
+**Pruebas:** 18 pruebas250 aserciones PHPUnit OK sin SQL; compilación Blade/lint/sintaxis JS correctos. Navegador Administrador:4 columnas, detalle/cierre/Escape, formulario actividad sin envío, filtro yordenación,14 columnas escritorio,252 filas1278 controles conservados. Pedido sticky comprobado con scroll1261.25px; sin errores consola. Evidencias y ficha en README de CO-M1.
+**Estado y pendientes:** Implementado y verificado localmente con Administrador. Visual Operador pendiente, sin cambio de roles. No prueba de persistencia ni cierre completo CO-S1. Reversión por parche exclusivo respecto copia previa preservando trabajo anterior.
+**Git y producción:** desarrollo;55 archivos preparados anteriores intactos; sin add,commit,push,merge,reset,stash ni despliegue. No SQL ni cambios de datos o producción. Vista candidata de publicación, destino InfinityFree por verificar. Docs ypruebas no publicar automáticamente.
+
+### 2026-11-17 — CO-M1: menú cubierto al volver de móvil a escritorio
+
+**Problema y causa:** Después de resize, bindings Alpine basados en window.innerWidth no se reevaluaban si sidebarOpen no cambiaba. Escritorio conservaba mobile-content-full sin margen; menú quedaba cubierto. Navegador confirmó margen0px con ancho1570px.
+**Corrección:** resources/views/layouts/app.blade.php agrega viewportMovil reactivo actualizado en cada resize; margen depende de ese estado. resources/views/layouts/navigation.blade.php usa el mismo estado para overlay, botón móvil y ocultación. Contratos de permisos intactos. Cambios anteriores de navegación preservados mediante copia temporal y patch exclusivo.
+**Delegación:** /root/menu_overlap entregó causa y cambios; /root/menu_qa informó regresión18 pruebas250 aserciones OK. Ambos alcanzaron límite de ejecución antes del informe final; Coordinación repitió regresión y completó compilación Blade/lint, navegador y evidencia.
+**Pruebas reales:** escritorio contraído margen64px; expandido256px; ambos coinciden con borde de navegación. Móvil margen0px y menú oculto; regreso sin recargar a escritorio1588px restaura64px; nueva expansión256px. Capturas reales y resize.json en docs/evidencias/CO-M1-menu/. Regresión repetida18 pruebas250 aserciones OK sin base real. Ambos Blade compilan y lint correcto. Primer intento de lint no pudo crear temporal por ruta del sistema; repetición con ruta temporal explícita correcta.
+**Archivos:** los dos Blade indicados; esta bitácora; docs/especialidades/FRONTEND.md; evidencias creadas antes.jpg, menu-expandido.jpg, regreso-escritorio.jpg, resize.json, phpunit.txt, correccion.patch en docs/evidencias/CO-M1-menu/. Raíz C:\Users\Ventas1\Documents\checador\checador.
+**Estado:** corrección verificada localmente en Control Operativo. Layout compartido: revisión visual de otros módulos pendiente. No cambios SQL, datos, migraciones ni producción. Rama desarrollo; índice anterior intacto; sin add, commit, push ni despliegue. Publicación candidata: ambos Blade juntos, destino InfinityFree por verificar. Reversión por patch exclusivo; no descartar trabajo anterior.
+
+### 2026-11-17 — CO-M1: menú hamburguesa móvil por encima del contenido
+
+**Solicitud y causa:** Menú móvil se abría debajo de Control Operativo. Capas de tabla100/130/150 ypanel columnas999999 escapaban del contenido ysuperaban menú50. Fondo móvil también estaba anulado por bloque CSS duplicado display:none.
+**Solución:** resources/views/layouts/app.blade.php agrega .app-content con position:relative,z-index:0 yclase en wrapper. resources/views/layouts/navigation.blade.php elimina exclusivamente el bloque duplicado del fondo. Conserva permisos, rutas, controles ydatos. Cambios previos preservados en copias temporales yparche exclusivo.
+**Delegación real:** Frontend /root/hamburger_layers implementó ycompiló ambos Blade, lint correcto y6 comprobaciones estáticas aprobadas. QA /root/hamburger_qa revisó yejecutó regresión18 pruebas250 aserciones OK; Coordinación repitió PHPUnit yverificó navegador.
+**Navegador:** Inicialmente ocho enlaces comprobados no recibían toques; después todos los ocho sí. Fondo block al abrir ynone al tocar fuera; detalle yformulario Nueva actividad abren sin guardar. Navegación por menú desde Dashboard aControl Operativo, aDespiece yregreso aControl Operativo confirmada. Captura real de Despiece disponible. Viewport restaurado, escritorio1588px margen64px. Se requirió inicio de sesión del usuario durante verificación; no se capturaron credenciales. Un timeout de automatización se recuperó sin cambios de implementación adicionales.
+**Archivos:** los dos Blade indicados, esta bitácora, docs/especialidades/FRONTEND.md. Creados docs/evidencias/CO-M1-menu-movil/antes.jpg, menu-abierto.jpg, navegacion-despiece.jpg, phpunit.txt, correccion.patch. Raíz absoluta C:\Users\Ventas1\Documents\checador\checador.
+**Estado:** Corrección local verificada para menú sobre Control Operativo yselección de módulo. Otros módulos ymodal surtido no revisados exhaustivamente; no se declara verificación global. No SQL manual, migraciones ni cambios de pedidos/roles. Sin producción, add,commit,push ni despliegue. Índice SHA256 D174C0C6F8A713DB9F0641BD796048506FD3215ABF9167D8B18BC5387BB46948 preservado. Reversión por parche propio conservando correcciones anteriores. Candidatos hosting: ambos Blade, destino por verificar; evidencia ydocs no publicar automáticamente.
+
+### 2026-11-18 09:50 (Ciudad de México) — Recuperación del arranque MySQL local
+
+**Solicitud:** Corregir servicio MySQL que caía con assertion InnoDB os0file.cc6132/slot. Database /root/mysql_crash_review investigó en solo lectura; Coordinación ejecutó recuperación autorizada. Los avisos LSN futuros eran del17nov, no prueba concluyente de corrupción actual.
+**Preservación:** MySQL detenido antes de copia;999 archivos físicos comparados por SHA256. Ensayo en copia independiente puerto33318, con datadir, innodb_data_home_dir, innodb_log_group_home_dir y temporales redirigidos a copia. Nunca se usó InfinityFree.
+**Solución:** Ensayo con innodb_buffer_pool_load_at_startup=0 arrancó y permitió leer/checkear79 tablas. Se añadió exclusivamente esa opción y comentario en C:\xampp\mysql\bin\my.ini, preservando copia anterior. Sin innodb_force_recovery, eliminación de logs, reemplazo de ibdata1 ni importación de datos. Tras cierre limpio, un intento inmediato encontró ibdata1 ocupado; reintento cuando terminó el proceso anterior correcto. Servicio actual127.0.0.1:3307.
+**Respaldos:** C:\Users\Ventas1\Documents\Respaldos-RIJAYA\mysql-20261118-72676061e19b4ed98bff5c0762eb9ca4\ contiene data\ (999 archivos), inventario.csv con rutas/hashes, my-original.ini y checador_final-respaldo.sql (2987231bytes), generado desde copia y no aplicado. Copias de trabajo temporales conservadas fuera de Git.
+**Pruebas:** Laravel SELECT1 correcto,12 usuarios y252 pedidos;79 resultados OK en mysqlcheck y aviso adicional importaciones (MyISAM) sobre cliente usando tabla/cierre previo. No se reparó esa tabla. Precarga0 comprobada por SELECT; puerto3307 activo; reinicio confirmado; GET/login200. Captura real de acceso limpio en acceso.jpg. Inicio de sesión autenticado no probado. Reporte HTML a partir de salidas reales creado; no fue capturado en navegador porque política bloquea URLsfile; no se intentó evadir.
+**Archivos del repositorio:** esta bitácora, docs/especialidades/DATABASE.md, docs/RIJAYA_HISTORIAL_MAESTRO.md. Evidencia nueva docs/evidencias/MYSQL-LOCAL-20261118/: comprobacion-tablas.txt, conexion.txt, verificacion.html, acceso.jpg, my-ini.patch, README.md. Archivo externo modificado: C:\xampp\mysql\bin\my.ini. Motores alteran sus logs y temporales al arrancar; inventario privado documenta respaldo anterior, sin reproducir datos en Git.
+**Estado:** Acceso MySQL restablecido y verificado. No se certifica integridad lógica exhaustiva ni recuperación del backup por importación. Causa interna exacta no demostrada. Aviso importaciones pendiente. Reversión: detener limpiamente, esperar salida completa y restaurar my-original.ini (reintroduciría ajuste anterior posiblemente fallido); datos no requieren reversión por esta opción.
+**Git/producción:** desarrollo; índice SHA256 D174C0C6F8A713DB9F0641BD796048506FD3215ABF9167D8B18BC5387BB46948 intacto. Sin add,commit,push ni despliegue. Configuración XAMPP exclusivamente local; ningún archivo candidato para InfinityFree. No SQL de aplicación ni migraciones; sí SELECT yCHECK de diagnóstico y respaldo lógico, no ejecutado como restauración.
+
+### 2026-11-18 10:12 (Ciudad de México) — USR-S1: temporales y restablecimiento de usuarios
+
+**Solicitud autorizada:** Administrador puede ver y entregar la contraseña temporal correcta al crear y restablecer cuentas; las contraseñas actuales no son recuperables.
+**Implementación:** UsuarioController valida Administrador web antes de consultar, guarda hash exacto de temporal enviada y rol en transacción, restablece con nueva temporal servidor y rotación de remember_token; JSON no-store. Ruta PATCH numérica limitada a seis/minuto. Vista permite generar criptográficamente, mostrar/ocultar, copiar y confirmar restablecimiento, sin storage de secretos ni duplicación de envíos. Se retiró credencial SMTP incrustada; solo correo SMTP configurado, con entrega manual informada si no se envía.
+**Delegación real:** /root/users_backend (controlador y rutas), /root/users_frontend (vista), /root/users_qa (prueba nueva). Database no se pudo asignar por límite de agentes; Coordinación revisó invariantes y esquema documental. No se declara ejecutada esa delegación.
+**Archivos:** app/Http/Controllers/UsuarioController.php; routes/web.php; resources/views/usuarios/index.blade.php; tests/Feature/UsuarioPasswordAdministrationTest.php; esta bitácora; docs/RIJAYA_HISTORIAL_MAESTRO.md; docs/especialidades/BACKEND.md; docs/especialidades/FRONTEND.md. Creados docs/evidencias/USR-S1/README.md, cambios-revisables.diff (redactado, no aplicable), phpunit.txt, usuarios-escritorio.jpg, usuarios-movil.jpg. Rutas absolutas bajo C:\Users\Ventas1\Documents\checador\checador.
+**Pruebas:** nuevas 11/73; conjuntas con CO 29/323 aprobadas en PHPUnit directo sin SQL ni PDO real; Frontend 23 aserciones JS sintéticas aprobadas; compilación/lint correctos. Navegador real escritorio/móvil con contraseña oculta; no se incluyeron secretos en capturas. Timeout al probar confirmación, cancelación real no certificada; sí cubierta sintéticamente.
+**Validación manual:** usuario confirmó expresamente que él restableció y copió la contraseña de su cuenta Administrador durante la revisión. Se distingue de pruebas automáticas; sí hubo esa actualización de hash/token por acción manual del usuario. Coordinación no leyó ni registró la contraseña. No se crearon cuentas reales mediante pruebas.
+**Estado y pendientes:** parcialmente verificado; creación/rollback real MySQL aislado, SMTP real e inicio con nueva contraseña pendientes. No se garantiza cierre de sesiones abiertas ni expiración automática. Sin SQL independiente ni cambios de esquema, migraciones, producción o despliegue. Sin add/commit/push/merge/reset/stash; índice anterior y55 archivos preparados preservados. Copias y diff propio permiten separar trabajo anterior; detalles en ficha USR-S1.

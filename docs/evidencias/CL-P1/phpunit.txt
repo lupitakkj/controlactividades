@@ -1,0 +1,9 @@
+PHPUnit 11.5.50 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.2.30
+
+..........................................                        42 / 42 (100%)
+
+Time: 00:03.793, Memory: 124.00 MB
+
+OK (42 tests, 287 assertions)

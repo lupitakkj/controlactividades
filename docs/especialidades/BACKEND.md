@@ -62,3 +62,50 @@ Usar `analisis-requisitos` para escenarios de aceptación, `planificador-slices`
 
 Cada modificación debe registrar archivos creados, modificados o eliminados, comportamiento, dependencias, pruebas, errores y pendientes. Actualizar este archivo y la bitácora central, y registrar decisiones confirmadas en el historial maestro. Los commits, push y cambios en producción requieren autorización explícita. SQL destructivo queda fuera de este trabajo.
 
+
+
+### CO-S1 — Autorización local
+
+Los Gates aplican los permisos del rol de mayor precedencia. Surtido exige edición y actividades cuando crea una actividad. Despiece usa una capacidad independiente y comprueba el estado persistido bajo bloqueo antes de capturar.
+
+
+### CO-S1-C1 — Primer surtido
+
+El controlador prepara el registro relacionado cuando falta, asigna explícitamente el surtido y guarda dentro de la transacción que incluye la actividad.
+
+### 2026-11-18 — USR-S1
+UsuarioController aplica Administrador web, creación hash de temporal enviada, transacción de cuenta/rol y reset con temporal servidor y remember_token nuevo. PATCH usuarios/{usuario}/password, ID numérico, seis/minuto; autorización anterior a búsqueda. JSON no-store sin flash de secretos. SMTP solo configurado; sin credencial embebida ni driver log para temporales. Nuevas pruebas11/73 y regresión conjunta29/323 aprobadas con conexión sintética. MySQL aislado y SMTP real pendientes. Ver ficha docs/evidencias/USR-S1/README.md.
+
+
+### 2026-11-18 11:20 — CL-S2 CutList
+
+Coordinación modificó únicamente CutListOptimizer (veta/rotación, unidades incompatibles y separación kerf) y creó tests/Unit/CutListOptimizerTest.php. Backend /root/cl_s2_backend, QA /root/cl_s2_qa y Database /root/cl_s2_database entregaron revisiones estáticas sin editar. Coordinación:6 pruebas98 aserciones aisladas OK; sin Laravel/DB/SQL. Evidencias, diff y limitaciones en docs/evidencias/CL-S2/README.md. Publicación pendiente, seguridad CL-S1 pendiente y captura bloqueada por política del navegador.
+
+
+### 2026-11-18 11:45 — CL-S3 CutList
+
+CutListMaterialSummary calcula medidas/pesos opcionales y estima hojas adicionales geométricamente con límites. CutListController valida configuración y agrega resumen_materiales; no cambia motorCL-S2.19tests163assertions incluyendo validación antes de consultas y regresión. Integración HTTP real pendiente. Evidencias, responsables y límites en docs/evidencias/CL-S3/README.md. No producción ni publicación.
+
+
+### 2026-11-19 09:40 — CL-P1 guardar/cargar proyectos
+
+Servicio/controlador/política/modelos nuevos de proyectos privados; rutas web con sesión/auth/CSRF y DTO sin datos globales. Transacciones/versiones y errores seguros; optimización de borrador pura. Backend_finish13 pruebas62aserciones propias; Coordinación conjunto42/287 yHTTPreal sinSQL. Persistencia MySQL yrollback reales pendientes. Inventario, contratos, responsables ylímites: docs/evidencias/CL-P1/README.md. Sin publicación ni producción.
+
+
+### 2026-11-20 09:58 — Verificación de arranque local
+MySQLrecuperado con únicoarranque normal. Script tools/iniciar-checador.ps1 ahora exige configuraciónlocal validada y conexiónreal Laravel/PDO SELECT1/DATABASE/@@port antes y despuésHTTP200+5s; helper tools/verificar-mysql-local.php sin bootstrapproveedoresaplicación. QAguardas/lint aprobadas. APPCRASH0x80000003 confirmado Windows20nov09:52:08; causa interna pendiente, sinreparaciones. Detalle bitácora y docs/evidencias/MYSQL-ARRANQUE-20261120/verificacion.txt. NoSQLmodificación ni producción, no serviciosWindows. Configproductiva intacta.
+
+
+### 2026-11-20 10:14 — CL-C1
+Motor reconstruye partición física sin descartar piezas y clasifica completitud; score tres modalidades/umbrales comunes y métricas coherentes. Servicio valida enum prioridad ydefault compatible conJSONprevio.54PHP/426PASS; archivos/diff en ../evidencias/CL-C1/README.md. SinSQL, sin ampliarbúsqueda; óptimo global no acreditado.
+
+
+### 2026-11-20 14:43 — PaqueteCutList
+ControladorMaterial límites100/999999.99/decimal2 ytest2/15. Proyectosprivados/cálculo completos enpaquete; routesweb candidatoHEAD+CutList noCOUsuarios.55PHP415 candidatoaisladoPASS sinDB. No publicar hastacomparardestino/esquema. Ver ../../releases/CutList-20261120-01/LEER_PRIMERO.md.
+
+
+## CL-CUT-EXPERIMENTO — 2026-11-21 (investigación local)
+
+Solicitud: buscar menos de 15 cortes sin mover 12 piezas ni dos retales de V2. Backend `/root/exp_cortes_backend`, búsqueda `/root/exp_cortes_busqueda` y QA `/root/exp_cortes_qa` entregaron sus informes. Variantes: 17/17/18/15; búsqueda memoizada no mejora 15. Validación independiente: diez árboles válidos, once mutaciones rechazadas; cota matemática 15 para este acomodo y modelo de guillotina sin apilamiento, no para otros acomodos o máquinas. Decisión: conservar V2 sin cambios. Kerf 0.01 cm y geometrías exactas preservados.
+
+Archivos: cinco herramientas `tests/experiments/cutlist_guillotine_*` y evidencias `docs/evidencias/CL-CUT-EXPERIMENTO/`; inventario completo con rutas relativas y absolutas en `archivos.csv`. Pruebas PHP/simulador/validador y capturas reales de Edge aislado satisfactorias; JSON, salidas, límites y demostración en README.md de esa carpeta. Sin SQL, migraciones, acceso a bases reales, cambios de aplicación ni producción. Git desarrollo: índice y cambios anteriores preservados, sin add/commit/push. Estado: investigación concluida; ninguna mejora implementada, sin siguiente slice. Pendiente: revisión del usuario; validación industrial fuera del alcance.

@@ -67,3 +67,71 @@ Las pruebas históricas de navegador, compilación Blade, descarga XLSX y render
 Usar `analisis-requisitos` para definir aceptación y `planificador-slices` para ordenar entregas. Aplicar `ejecutor-slices` al implementar una entrega autorizada y `pruebas-automaticas` para verificarla. Acordar con Backend ruta, método, campos, formato de respuesta, errores y permisos antes de depender del contrato. Incluir a Database si la interfaz cambia persistencia, integridad o consultas.
 
 En cada intervención con cambios, registrar todos los archivos, cambios visuales y funcionales, pruebas con resultados, evidencia y dependencias pendientes. Actualizar este documento y la bitácora central con `memoria-proyectos`, y el historial maestro cuando se confirme una decisión. Omite las consultas de solo lectura en la bitácora. Los commits, el push y las acciones en producción requieren autorización explícita.
+
+
+### CO-S1 — Lectura y edición
+
+El menú de Control Operativo usa el Gate de lectura. Los controles de edición, actividades, Ventas, exportación y captura de Despiece usan sus respectivas capacidades. El estado Cancelado se muestra como valor fijo.
+
+
+### CO-S1-C2 — Despiece cancelado
+
+Despiece muestra el estado Cancelado y bloquea los controles y el envío de captura en escritorio y móvil para esas filas.
+
+### 2026-11-17 — Control Operativo en consulta
+Sin Gate editar, Abastecimiento y Fecha producción se renderizan como texto; sin Gate ventas, Entrega información también. Se conserva ordenación y controles autorizados. Evidencia: docs/evidencias/CO-S1-consulta-operador/. Regresión18 pruebas250 aserciones; visual local verificado; móvil específico pendiente.
+
+### 2026-11-17 — Ordenación y exportación opcional
+El registro del evento exportar comprueba que el botón exista. Evita interrumpir ordenación cuando el rol no exporta.24 comprobaciones navegador correctas para12 encabezados visibles;2 ocultos pendientes. Evidencia en docs/evidencias/CO-S1-ordenacion/.
+
+### 2026-11-17 — CO-M1 móvil
+Control Operativo ≤768px: cuatro columnas principales y detalle accesible por pedido con nodos originales, cierre/Escape/resize y tabla completa opcional. Pedido fijo, filtros táctiles; escritorio conserva columnas y permisos CO-S1. Única vista modificada resources/views/control-operativo/index.blade.php.18 pruebas250 aserciones y15 aserciones JS correctas; navegador real Administrador verificado, Operador visual pendiente. Ficha, parche ycapturas en docs/evidencias/CO-M1/.
+
+### 2026-11-17 — Corrección de resize del menú
+El layout y navegación comparten viewportMovil reactivo; evita conservar margen móvil al volver a escritorio. Control Operativo verificado con menú contraído64px y expandido256px, móvil y regreso sin recarga. Evidencia docs/evidencias/CO-M1-menu/. Regresión18 pruebas250 aserciones OK. Otros módulos pendientes de revisión visual; permisos sin cambios.
+
+### 2026-11-17 — Capas del menú móvil
+Layout .app-content encapsula las capas internas (relative,z-index0); menú50 y fondo40 quedan por encima. Eliminada regla duplicada que ocultaba fondo móvil. Navegador confirmó8 enlaces tocables, cierre exterior y navegación aDespiece/regreso, detalle yNueva actividad sin enviar.18 pruebas250 aserciones OK. Evidencias docs/evidencias/CO-M1-menu-movil/. Permisos ydatos sin cambios; revisión global de otros módulos pendiente.
+
+### 2026-11-18 — USR-S1
+Usuarios muestra generación criptográfica de16 caracteres, resultado identificado con Mostrar/Ocultar/Copiar/Cerrar y confirmación explícita por fila para restablecer. Solo Administrador web. Contratos JSON acordados con Backend; sin localStorage, logs de secretos ni HTML de usuario interpolado.23 aserciones sintéticas y compilación correctas; capturas reales escritorio/móvil con secretos ocultos. Restablecimiento manual confirmado por usuario; cancelación nativa real no certificada por timeout. Evidencia y límites en docs/evidencias/USR-S1/.
+
+
+### 2026-11-18 11:45 — CL-S3 CutList
+
+CutList muestra área unitaria/total y peso estimado de piezas/hojas. Peso opcional kg/hoja o kg/m² en localStorage explícito. Panel faltantes seguro con textContent; móviles mantienen scroll. Capturas reales de vista con fixtures sintéticos; recarga y equivalencia unidades probadas. Sin datos reales. Evidencias, responsables y límites en docs/evidencias/CL-S3/README.md. No producción ni publicación.
+
+
+### 2026-11-18 13:29 — CL-S4: carrusel CutList
+
+Vista cutlist/index.blade.php agrupa hoja completa (encabezado/plano/lista) y muestra una por vez. Navegación accesible, selector, Ver todas, flechas y swipe neutro; impresiónCSS conserva todas. Editor /root/cl_s4_carousel_frontend; QA/Backend/Database revisaron sineditar. Coordinación verificóDOMreal escritorio/móvil y36aserciones sintéticas; regresiónPHP19/163OK. Primera prueba encontró cierreHTMLprematuro, corregido antes de repetir. Evidencias/rutas/diff y límites en docs/evidencias/CL-S4/README.md. SinSQL/producción; impresión física ytouch físico pendientes.
+
+
+### 2026-11-18 16:37 — CL-S5 paneles CutList
+
+Frontend /root/cl_s5_frontend aplicó paneles30/70, fichas yplegables, botónfijo ytabs<=900px; IDsestables para loaders. Agente yQA agotaronlímite antesinforme; Coordinaciónverificódesktop/edición/pesos/modalconfixtureJSONsintético y32asercionespestañas+36carrusel.19tests163assertionsregresiónOK. Cambiosconcurrentes materiales/CL-S6/CL-S7 conservados porconfirmaciónusuario. Móvilvisual/zoom/impresiónreal pendientesporcorteherramienta. Evidencias/parches/rutas en docs/evidencias/CL-S5/README.md. SinSQL/producción.
+
+
+### 2026-11-19 09:40 — CL-P1 guardar/cargar proyectos
+
+Guardar/Cargar/Copia/Nuevo, proyecto activo/propietario, cambios sin guardar ydiálogo Guardar/Descartar/Cancelar; peso/config por proyecto sin localStorageglobal. Adapter de borrador local conserva editores, paneles yplanos. Copia de legado explícita Admin.78aserciones nuevas yregresión36/32; visual sintético escritorio/móvil verificado por Coordinación. SQL aún no aplicado. Inventario, contratos, responsables ylímites: docs/evidencias/CL-P1/README.md. Sin publicación ni producción.
+
+
+### 2026-11-20 10:14 — CL-C1
+Selectorprioridad integrado en config/load/dirty; desperdicioirrecuperable yretales separados, warning secuencia incompleta.20JSnuevas+36carrusel+32panelesPASS; Edgeheadless sintético escritorio/móvil con captura real, sin layoutautenticado. JSproyectos preexistente falla71sinmutación; original intacto, importlegacydirty pendiente. Ver ../evidencias/CL-C1/README.md.
+
+
+### 2026-11-20 14:43 — PaqueteCutList
+importedDraftNeedsSave evita perder aviso;borrador guardado/load/newlimpia. Usuario incluyó vista concurrentereciente condiálogometadatos ytablas;preservada. Testssimulanconfirmaciónreal ytimeout,176JS/16scriptsPASS. Capturasrealesfixtureensobreescritorio/móvil; layoutcandidatogeneradoHEAD+CutList+shellsinCOgates. No navegaciónproductivaverificada. Ver ../../releases/CutList-20261120-01/LEER_PRIMERO.md.
+
+
+### 2026-11-20 15:05 — CL-SEQ1
+Editor /root/secuencia_frontend: details.cutlist-cut-sequence porhoja ypanelDetalles, tablaresponsive/caption yprint. Orden/tipo/medida relativa/bloque/longitud/kerf; estadosincompleto/ausente/malformado y0exacto.39nuevas+176regresiónJS aprobadas; Root55PHP415 ybrowserrealaislado capturado. Solo cambiavista más2tests; motor/paqueteZIP intactos. Ver ../evidencias/CL-SEQ1/README.md.
+
+
+### 2026-11-20 15:15 — Secuencia en Detalles
+Secuenciafuera delplano; enpanelDetallesdesktop yDetallesdeestahoja móvil. Tarjetasadaptadasa panelestrecho.222JS/16scripts ybrowserrealaisladoPASS; capturas en ../evidencias/CL-SEQ1-DETALLES. SoloUI/tests; sinmotorSQLGitpublicación.
+
+
+### 2026-11-21 09:26 — CL-CUT-ID
+Botones28pxsobreplano conbadgeN yaria-pressed, colorselección ymensajeCorteN; pasosDetallesactivanlinea yviceversa. Teclado/mobile, resetyhojasindependientes.43JSnuevas+222regresiones=265PASS;browserrealaislado2hojas/Enter/ida-vueltaPASS. Etiqueta hidden!important yrestauraciónfoco nointrusiva. CoordenadasABS,sinmotor/DB. Rootcerrótrasarranqueintermedio. Ver ../evidencias/CL-CUT-ID/README.md.

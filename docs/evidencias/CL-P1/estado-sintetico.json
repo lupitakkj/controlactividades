@@ -1,0 +1,118 @@
+{
+  "marker": "clp1-synthetic-only",
+  "next": 4,
+  "projects": {
+    "1": {
+      "nombre": "Proyecto Alfa de prueba",
+      "descripcion": "Guardado desde otra sesión sintética",
+      "version": 2,
+      "configuracion": {
+        "kerf": 0.4,
+        "separar_materiales": true,
+        "considerar_grano": true,
+        "permitir_rotacion": true
+      },
+      "piezas": [
+        {
+          "id": 1,
+          "largo": 100,
+          "ancho": 50,
+          "cantidad": 2,
+          "material_id": 1,
+          "material_nombre": "MDF SINTETICO 15 mm",
+          "material_espesor": 15,
+          "etiqueta": "Pieza sintética A",
+          "direccion_grano": "horizontal",
+          "permitir_rotacion": true
+        }
+      ],
+      "hojas": [
+        {
+          "id": 1,
+          "largo": 244,
+          "ancho": 122,
+          "cantidad": 1,
+          "material_id": 1,
+          "material_nombre": "MDF SINTETICO 15 mm",
+          "material_espesor": 15,
+          "etiqueta": "Hoja sintética A",
+          "peso_valor": 10,
+          "peso_unidad": "kg_m2"
+        }
+      ],
+      "id": 1,
+      "usuario_id": 101,
+      "propietario": {
+        "id": 101,
+        "nombre": "Usuario Alfa"
+      },
+      "updated_at": "2026-11-19T15:30:25+00:00"
+    },
+    "2": {
+      "nombre": "Proyecto Alfa de prueba (copia)",
+      "descripcion": null,
+      "version": 2,
+      "configuracion": {
+        "kerf": 0.4,
+        "separar_materiales": true,
+        "considerar_grano": true,
+        "permitir_rotacion": true
+      },
+      "piezas": [
+        {
+          "id": 1,
+          "largo": 100,
+          "ancho": 50,
+          "cantidad": 3,
+          "material_id": 1,
+          "material_nombre": "MDF SINTETICO 15 mm",
+          "material_espesor": 15,
+          "etiqueta": "Pieza sintética A",
+          "direccion_grano": "horizontal",
+          "permitir_rotacion": true
+        }
+      ],
+      "hojas": [
+        {
+          "id": 1,
+          "largo": 244,
+          "ancho": 122,
+          "cantidad": 1,
+          "material_id": 1,
+          "material_nombre": "MDF SINTETICO 15 mm",
+          "material_espesor": 15,
+          "etiqueta": "Hoja sintética A",
+          "peso_valor": 10,
+          "peso_unidad": "kg_m2"
+        }
+      ],
+      "id": 2,
+      "usuario_id": 101,
+      "propietario": {
+        "id": 101,
+        "nombre": "Usuario Alfa"
+      },
+      "updated_at": "2026-11-19T15:29:01+00:00"
+    },
+    "3": {
+      "nombre": "Proyecto Beta de prueba",
+      "descripcion": null,
+      "configuracion": {
+        "kerf": 0.3,
+        "separar_materiales": true,
+        "considerar_grano": true,
+        "permitir_rotacion": true
+      },
+      "piezas": [],
+      "hojas": [],
+      "id": 3,
+      "usuario_id": 202,
+      "propietario": {
+        "id": 202,
+        "nombre": "Usuario Beta"
+      },
+      "version": 1,
+      "updated_at": "2026-11-19T15:29:47+00:00"
+    }
+  }
+}

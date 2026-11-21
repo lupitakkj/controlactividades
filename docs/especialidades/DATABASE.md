@@ -153,3 +153,33 @@ Lectura de las definiciones CREATE y las claves e índices de ALTER, sin importa
 | `tickets_calidad` | `id` bigint(20) UNSIGNED !, `usuario_id` bigint(20) UNSIGNED, `ticket_codigo` varchar(20) !, `pedido_id` bigint(20) UNSIGNED !, `partida_id` bigint(20) UNSIGNED, `nombre` varchar(150) !, `correo` varchar(150), `prioridad` enum !, `tipo` varchar(100), `subtipo` varchar(100), `problema` text !, `cantidad_afectada` decimal(15,4), `estado` enum !, `fecha_cierre` datetime, `created_at` timestamp, `updated_at` timestamp | PK (id); Único (ticket_codigo); Índice (pedido_id); Índice (partida_id); Índice (estado); Índice (prioridad); Índice (usuario_id) | — |
 | `users` | `id` bigint(20) UNSIGNED !, `name` varchar(255) !, `email` varchar(255) !, `email_verified_at` timestamp, `password` varchar(255) !, `remember_token` varchar(100), `created_at` timestamp, `updated_at` timestamp | PK (id); Único (email) | — |
 | `variantes_productos` | `id` bigint(20) UNSIGNED !, `producto_id` bigint(20) UNSIGNED !, `nombre` varchar(150) !, `dimensiones` longtext | — | — |
+
+### 2026-11-18 — MySQL local recuperado
+MariaDB10.4.32 caía con assertion slot después de iniciar InnoDB. Respaldo físico offline999 archivos y dump lógico fuera de Git. Ensayo copia33318 con todos los directorios InnoDB aislados arrancó al desactivar precarga; opción innodb_buffer_pool_load_at_startup=0 persistida en C:\xampp\mysql\bin\my.ini. Servicio local3307 recuperado, SELECT1/12usuarios/252pedidos y79 resultados checkOK. Aviso adicional importaciones MyISAM (cliente en uso/cierre previo) pendiente; sin REPAIR. No borrado de logs ni force_recovery ni importaciones. Detalles y rutas en bitácora y docs/evidencias/MYSQL-LOCAL-20261118/README.md. No producción ni publicación.
+
+
+### 2026-11-18 11:45 — CL-S3 CutList
+
+Modelos/esquema documental no confirman peso/densidad. Slice usa configuración de solicitud/navegador; no modifica modelos, esquema ni datos. Sin SQL/migraciones/conexiones a bases. Persistencia central requeriría validar estructura real y autorización posterior. Evidencias, responsables y límites en docs/evidencias/CL-S3/README.md. No producción ni publicación.
+
+
+### 2026-11-18 17:12 — Arranque directo local autorizado permanentemente
+
+MariaDB3307 recuperado con parámetros locales documentados sin modificar my.ini; PDOchecador_final/SELECT1/@@port correctos. Usuario autoriza futuros arranques de esta instancia local sin nueva confirmación; procedimiento tools/iniciar-checador.ps1 evita instancias duplicadas. No incluye reparaciones, cambios SQL oproducción. Detalles/evidencias en docs/evidencias/MYSQL-ARRANQUE-20261118/README.md.
+
+
+### 2026-11-19 09:40 — CL-P1 guardar/cargar proyectos
+
+Dos SQL manuales preparados por /root/cl_p1_database:3CREATEInnoDB nuevos,FKinternasRESTRICT,claves locales únicas ychecks. Sin FKexternas a users/materiales al no confirmar motor/esquema destino. Metadatos locales consultados por Coordinación; scripts NO ejecutados. Sin cambios heredados. Persistencia/concurrencia/rollback requieren MySQLaislado autorizado. No DROP de reversión automático. Inventario, contratos, responsables ylímites: docs/evidencias/CL-P1/README.md. Sin publicación ni producción.
+
+
+### 2026-11-20 09:58 — Verificación de arranque local
+MySQLrecuperado con únicoarranque normal. Script tools/iniciar-checador.ps1 ahora exige configuraciónlocal validada y conexiónreal Laravel/PDO SELECT1/DATABASE/@@port antes y despuésHTTP200+5s; helper tools/verificar-mysql-local.php sin bootstrapproveedoresaplicación. QAguardas/lint aprobadas. APPCRASH0x80000003 confirmado Windows20nov09:52:08; causa interna pendiente, sinreparaciones. Detalle bitácora y docs/evidencias/MYSQL-ARRANQUE-20261120/verificacion.txt. NoSQLmodificación ni producción, no serviciosWindows. Configproductiva intacta.
+
+
+### 2026-11-20 10:14 — CL-C1
+Revisión /root/cl_c1_database: prioridad nueva cabe en configuracionJSON versionado; castsarray, create/update/DTO conservan campo, defaultcompatible. No requiere SQL ni esquema nuevo. No conexiones reales. SQLCLP1 previo no aplicado/persistenciaMySQL siguen pendientes. Ver ../evidencias/CL-C1/README.md.
+
+
+### 2026-11-20 14:43 — SQLpaqueteCutList
+Database creócopias01preflight/02aplicaciónexacta/03verificación enreleases/CutList-20261120-01/02_SQL_MANUAL.3CREATE nuevasInnoDB; sinaplicar. PreflightcontratoJSON/materiales/legado/versiones. NoDROP/copia de datos, niSQLproductivo. PersistenciaMySQLaislada ydestinopendientes; no declarar listo. Ver ../../releases/CutList-20261120-01/LEER_PRIMERO.md.

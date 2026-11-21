@@ -1,0 +1,1362 @@
+--- a/app/Services/CutListOptimizer.php
++++ b/app/Services/CutListOptimizer.php
+@@ -18,9 +18,14 @@
+     ) {
+         // Valores predeterminados de los ajustes del optimizador.
+         // La vista/controlador puede sobrescribirlos enviando estos campos.
++        // Un solo umbral de retal: conservar el nombre antiguo solo como alias.
++        if (!array_key_exists('lado_minimo_retal_cm', $configuracion)
++            && array_key_exists('dimension_minima_retal_cm', $configuracion)) {
++            $configuracion['lado_minimo_retal_cm'] = $configuracion['dimension_minima_retal_cm'];
++        }
+         $configuracion = array_merge([
+             'prioridad_optimizacion' => 'menor_cantidad_tableros',
+-            'dimension_minima_retal_cm' => 20.0,
++            'dimension_minima_retal_cm' => 10.0,
+             'lado_minimo_retal_cm' => 10.0,
+             'area_minima_retal_cm2' => 100.0,
+             'saneado_bordes_cm' => 0.0,
+@@ -39,6 +44,7 @@
+ 
+         $configuracion['lado_minimo_retal_cm'] = max(0.0, (float) $configuracion['lado_minimo_retal_cm']);
+         $configuracion['area_minima_retal_cm2'] = max(0.0, (float) $configuracion['area_minima_retal_cm2']);
++        $configuracion['dimension_minima_retal_cm'] = $configuracion['lado_minimo_retal_cm'];
+ 
+         $configuracion['saneado_bordes_cm'] = max(
+             0.0,
+@@ -215,6 +221,7 @@
+             $bloquesRecursivos[] = [
+                 'hoja_id' => $hoja['id'],
+                 'hoja_numero' => $hoja['numero'],
++                'cantidad_piezas' => count($colocadasHoja),
+                 'arbol' => $this->detectarBloquesRecursivos(
+                     $colocadasHoja,
+                     0,
+@@ -826,60 +833,7 @@
+                 continue;
+             }
+ 
+-            $hojasUsadas = [];
+-            foreach ($candidato['colocadas'] as $pieza) {
+-                $hojasUsadas[$pieza['hoja_id'] . ':' . $pieza['hoja_numero']] = true;
+-            }
+-
+-            $areaLibre = 0.0;
+-            $areaRetalMayor = 0.0;
+-            $concentracionRetales = 0.0;
+-            $ladoCortoMayor = 0.0;
+-            $cantidadRetales = 0;
+-
+-            // No contar tableros completos sin usar como "retales": no son
+-            // sobrantes de corte y distorsionarían la comparación.
+-            foreach ($candidato['sobrantes'] as $sobrante) {
+-                $claveHoja = $sobrante['hoja_id'] . ':' . $sobrante['hoja_numero'];
+-                if (!isset($hojasUsadas[$claveHoja])) {
+-                    continue;
+-                }
+-
+-                $area = (float) ($sobrante['area'] ?? 0);
+-                $largoRetal = (float) ($sobrante['largo'] ?? 0);
+-                $anchoRetal = (float) ($sobrante['ancho'] ?? 0);
+-
+-                if (
+-                    $area <= 0 ||
+-                    $largoRetal + 0.000001 < (float) $configuracion['dimension_minima_retal_cm'] ||
+-                    $anchoRetal + 0.000001 < (float) $configuracion['dimension_minima_retal_cm']
+-                ) {
+-                    continue;
+-                }
+-
+-                $ladoCorto = min($largoRetal, $anchoRetal);
+-
+-                $areaLibre += $area;
+-                $areaRetalMayor = max($areaRetalMayor, $area);
+-                $ladoCortoMayor = max($ladoCortoMayor, $ladoCorto);
+-                $concentracionRetales += $area * $area;
+-                $cantidadRetales++;
+-            }
+-
+-            // Prioridad acordada:
+-            // 1. Más piezas colocadas.
+-            // 2. Menos tableros abiertos.
+-            // 3. Mejor aprovechamiento/retales como desempate.
+-            $score = [
+-                count($candidato['colocadas']),
+-                -count($candidato['no_colocadas']),
+-                -count($hojasUsadas),
+-                round($areaLibre, 3),
+-                round($areaRetalMayor, 3),
+-                round($concentracionRetales, 3),
+-                round($ladoCortoMayor, 3),
+-                -$cantidadRetales,
+-            ];
++            $score = $this->puntuarCandidato($candidato, $hojas, $configuracion);
+ 
+             if ($mejor === null || $score > $mejorScore) {
+                 $mejor = $candidato;
+@@ -901,6 +855,60 @@
+             }, $piezas),
+             'sobrantes' => [],
+         ];
++    }
++
++    /** Compara candidatos con las mismas unidades y umbrales que las estadísticas. */
++    private function puntuarCandidato(array $candidato, array $hojas, array $configuracion): array
++    {
++        $usadas = [];
++        $areaPiezas = 0.0;
++        foreach ($candidato['colocadas'] as $pieza) {
++            $usadas[$pieza['hoja_id'] . ':' . $pieza['hoja_numero']] = true;
++            $areaPiezas += (float) $pieza['largo'] * (float) $pieza['ancho'];
++        }
++        $areaConsumida = 0.0;
++        foreach ($hojas as $hoja) {
++            if (isset($usadas[$hoja['id'] . ':' . $hoja['numero']])) {
++                $areaConsumida += (float) $hoja['largo'] * (float) $hoja['ancho'];
++            }
++        }
++        $ladoMinimo = max(0.0, (float) ($configuracion['lado_minimo_retal_cm']
++            ?? $configuracion['dimension_minima_retal_cm'] ?? 10));
++        $areaMinima = max(0.0, (float) ($configuracion['area_minima_retal_cm2'] ?? 100));
++        $areaUtil = 0.0;
++        $concentracion = 0.0;
++        $cantidad = 0;
++        foreach ($candidato['sobrantes'] as $retal) {
++            if (!isset($usadas[$retal['hoja_id'] . ':' . $retal['hoja_numero']])) {
++                continue;
++            }
++            $largo = max(0.0, (float) $retal['largo']);
++            $ancho = max(0.0, (float) $retal['ancho']);
++            $area = round($largo * $ancho, 2);
++            if ($largo <= 0 || $ancho <= 0 || $largo + 0.000001 < $ladoMinimo
++                || $ancho + 0.000001 < $ladoMinimo || $area + 0.000001 < $areaMinima) {
++                continue;
++            }
++            $areaUtil += $area;
++            $concentracion += $area * $area;
++            $cantidad++;
++        }
++        $irrecuperable = max(0.0, $areaConsumida - $areaPiezas - $areaUtil);
++        $ratioUtil = $areaConsumida > 0 ? $areaUtil / $areaConsumida : 0;
++        $concentracionNormalizada = $areaConsumida > 0
++            ? $concentracion / ($areaConsumida * $areaConsumida) : 0;
++        $comun = [count($candidato['colocadas']), -count($candidato['no_colocadas'])];
++        $n = count($usadas);
++        $prioridad = $configuracion['prioridad_optimizacion'] ?? 'menor_cantidad_tableros';
++        $criterios = match ($prioridad) {
++            'menor_desperdicio' => [-round($irrecuperable, 4), -round($areaConsumida, 4), -$n,
++                round($ratioUtil, 9), round($concentracionNormalizada, 9), -$cantidad],
++            'mejores_retales' => [-$n, -round($areaConsumida, 4), round($concentracionNormalizada, 9),
++                round($ratioUtil, 9), -$cantidad],
++            default => [-$n, -round($areaConsumida, 4), round($ratioUtil, 9),
++                round($concentracionNormalizada, 9), -$cantidad],
++        };
++        return array_merge($comun, $criterios);
+     }
+ 
+     /**
+@@ -2036,9 +2044,8 @@
+             // DESPERDICIO %
+             // ======================================
+ 
+-            $porcentajeDesperdicio =
+-                100 -
+-                $porcentajeAprovechamiento;
++            $porcentajeDesperdicio = $areaHoja > 0
++                ? ($areaDesperdicio / $areaHoja) * 100 : 0;
+ 
+ 
+             // ======================================
+@@ -2110,6 +2117,12 @@
+                     2
+                 ),
+ 
++                'porcentaje_retales_recuperables' => $areaHoja > 0
++                    ? round($areaRetalesRecuperables / $areaHoja * 100, 2) : 0,
++                'area_no_convertida' => max(0.0, $areaHoja - $areaPiezas),
++                'porcentaje_no_convertido' => $areaHoja > 0
++                    ? round(($areaHoja - $areaPiezas) / $areaHoja * 100, 2) : 0,
++
+                 'cantidad_piezas' =>
+                 count($piezasDeEstaHoja),
+ 
+@@ -2161,9 +2174,8 @@
+         }
+ 
+ 
+-        $porcentajeDesperdicioTotal =
+-            100 -
+-            $porcentajeAprovechamientoTotal;
++        $porcentajeDesperdicioTotal = $areaHojasTotal > 0
++            ? ($areaDesperdicioTotal / $areaHojasTotal) * 100 : 0;
+ 
+ 
+         return [
+@@ -2217,6 +2229,12 @@
+             // --------------------------------------
+             // DETALLE INDIVIDUAL
+             // --------------------------------------
++
++            'porcentaje_retales_recuperables' => $areaHojasTotal > 0
++                ? round($areaRetalesRecuperablesTotal / $areaHojasTotal * 100, 2) : 0,
++            'area_no_convertida' => max(0.0, $areaHojasTotal - $areaPiezasTotal),
++            'porcentaje_no_convertido' => $areaHojasTotal > 0
++                ? round(($areaHojasTotal - $areaPiezasTotal) / $areaHojasTotal * 100, 2) : 0,
+ 
+             'detalle_hojas' =>
+             $detalleHojas,
+@@ -4517,11 +4535,12 @@
+             $cortes = [];
+             $bloquesPendientes = [];
+             $contador = 0;
++            $piezasTerminales = [];
+ 
+             $recorrer = function (
+                 array $nodo,
+                 string $ruta = 'Tablero'
+-            ) use (&$recorrer, &$cortes, &$bloquesPendientes, &$contador) {
++            ) use (&$recorrer, &$cortes, &$bloquesPendientes, &$contador, &$piezasTerminales) {
+                 $tipo = $nodo['tipo'] ?? '';
+ 
+                 if ($tipo === 'corte_vertical' || $tipo === 'corte_horizontal') {
+@@ -4600,7 +4619,13 @@
+                     return;
+                 }
+ 
+-                if ($tipo === 'bloque') {
++                if ($tipo === 'pieza') {
++                    $clave = ($nodo['pieza_id'] ?? '') . ':' . ($nodo['numero'] ?? '');
++                    $piezasTerminales[$clave] = ($piezasTerminales[$clave] ?? 0) + 1;
++                    return;
++                }
++
++                if ($tipo !== 'retal') {
+                     $piezas = $nodo['piezas'] ?? [];
+                     $bloquesPendientes[] = [
+                         'ruta' => $ruta,
+@@ -4618,6 +4643,16 @@
+                 $recorrer($bloqueHoja['arbol']);
+             }
+ 
++            $esperadas = $bloqueHoja['cantidad_piezas'] ?? count($piezasTerminales);
++            $repetidas = array_filter($piezasTerminales, fn ($cantidad) => $cantidad !== 1);
++            if (count($piezasTerminales) !== $esperadas || $repetidas !== []
++                || !isset($bloqueHoja['arbol'])) {
++                $bloquesPendientes[] = [
++                    'ruta' => 'Tablero', 'cantidad_piezas' => $esperadas,
++                    'motivo' => 'La secuencia no conserva todas las piezas originales una sola vez.',
++                ];
++            }
++
+             $resultado[] = [
+                 'hoja_id' => $bloqueHoja['hoja_id'] ?? null,
+                 'hoja_numero' => $bloqueHoja['hoja_numero'] ?? null,
+@@ -4631,6 +4666,11 @@
+         return $resultado;
+     }
+ 
++    /**
++     * Reconstruye una partición guillotina completa. Cada corte debe asignar
++     * TODAS las piezas a un lado sin tocar ninguna; también separa retales.
++     * Si no existe tal partición se conserva el bloque como pendiente.
++     */
+     private function detectarBloquesRecursivos(
+         array $colocadas,
+         float $x,
+@@ -4639,276 +4679,96 @@
+         float $ancho,
+         float $kerf
+     ): array {
+-
+-        // Piezas que están completamente dentro de este bloque
+-        $piezasBloque = [];
+-
++        $eps = 0.000001;
++        $kerf = max(0.0, $kerf);
++        $bloque = ['x' => $x, 'y' => $y, 'largo' => $largo, 'ancho' => $ancho];
++        if ($colocadas === []) {
++            return ['tipo' => 'retal'] + $bloque;
++        }
++        // No filtrar silenciosamente piezas fuera del bloque: perderlas haría
++        // que una lista incompleta aparentara estar terminada.
+         foreach ($colocadas as $pieza) {
+-
+-            $piezaDerecha = $pieza['x'] + $pieza['largo'];
+-            $piezaAbajo   = $pieza['y'] + $pieza['ancho'];
+-
+-            if (
+-                $pieza['x'] >= $x &&
+-                $pieza['y'] >= $y &&
+-                $piezaDerecha <= $x + $largo + 0.01 &&
+-                $piezaAbajo <= $y + $ancho + 0.01
+-            ) {
+-                $piezasBloque[] = $pieza;
+-            }
+-        }
+-
+-        // Si no hay piezas, es un retal
+-        if (count($piezasBloque) === 0) {
+-            return [
+-                'tipo' => 'retal',
+-                'x' => $x,
+-                'y' => $y,
+-                'largo' => $largo,
+-                'ancho' => $ancho,
+-            ];
+-        }
+-
+-        // Si solamente hay una pieza, terminamos aquí
+-        if (count($piezasBloque) === 1) {
+-
+-            $pieza = $piezasBloque[0];
+-
+-            return [
+-                'tipo' => 'pieza',
+-                'pieza_id' => $pieza['pieza_id'],
+-                'numero' => $pieza['numero'],
+-                'etiqueta' => $pieza['etiqueta'],
+-                'x' => $pieza['x'],
+-                'y' => $pieza['y'],
+-                'largo' => $pieza['largo'],
+-                'ancho' => $pieza['ancho'],
+-                'rotada' => $pieza['rotada'],
+-            ];
+-        }
+-
+-        /*
+-     * ==========================================
+-     * BUSCAR CORTE VERTICAL
+-     * ==========================================
+-     */
+-
+-        $posicionesX = [];
+-
+-        foreach ($piezasBloque as $pieza) {
+-
+-            $derecha = $pieza['x'] + $pieza['largo'];
+-
+-            if (
+-                $derecha > $x &&
+-                $derecha < $x + $largo
+-            ) {
+-                $posicionesX[] = $derecha;
+-            }
+-
+-            if (
+-                $pieza['x'] > $x &&
+-                $pieza['x'] < $x + $largo
+-            ) {
+-                $posicionesX[] = $pieza['x'];
+-            }
+-        }
+-
+-        usort($posicionesX, function ($a, $b) use ($x, $largo) {
+-            $centro = $x + ($largo / 2);
+-
+-            return abs($b - $centro) <=> abs($a - $centro);
+-        });
+-
+-        foreach ($posicionesX as $posicionX) {
+-
+-            $izquierda = [];
+-            $derecha = [];
+-
+-            foreach ($piezasBloque as $pieza) {
+-
+-                $piezaDerecha = $pieza['x'] + $pieza['largo'];
+-
+-                if ($piezaDerecha <= $posicionX + 0.01) {
+-                    $izquierda[] = $pieza;
+-                }
+-
+-                if ($pieza['x'] >= $posicionX + $kerf - 0.01) {
+-                    $derecha[] = $pieza;
+-                }
+-            }
+-
+-            if (
+-                count($izquierda) > 0 &&
+-                count($derecha) > 0
+-            ) {
+-
+-                $anchoIzquierda = $posicionX - $x;
+-                $anchoDerecha =
+-                    ($x + $largo) -
+-                    ($posicionX + $kerf);
+-
+-                if (
+-                    $anchoIzquierda > 0 &&
+-                    $anchoDerecha > 0
+-                ) {
+-
+-                    return [
+-                        'tipo' => 'corte_vertical',
+-
+-                        'x' => $posicionX,
+-                        'y' => $y,
+-
+-                        'largo' => $largo,
+-                        'ancho' => $ancho,
+-
+-                        'corte' => [
+-                            'direccion' => 'vertical',
+-                            'posicion' => $posicionX,
+-                            'longitud' => $ancho,
+-                            'kerf' => $kerf,
+-                        ],
+-
+-                        'izquierda' =>
+-                        $this->detectarBloquesRecursivos(
+-                            $colocadas,
+-                            $x,
+-                            $y,
+-                            $anchoIzquierda,
+-                            $ancho,
+-                            $kerf
+-                        ),
+-
+-                        'derecha' =>
+-                        $this->detectarBloquesRecursivos(
+-                            $colocadas,
+-                            $posicionX + $kerf,
+-                            $y,
+-                            $anchoDerecha,
+-                            $ancho,
+-                            $kerf
+-                        ),
+-                    ];
+-                }
+-            }
+-        }
+-
+-        /*
+-     * ==========================================
+-     * BUSCAR CORTE HORIZONTAL
+-     * ==========================================
+-     */
+-
+-        $posicionesY = [];
+-
+-        foreach ($piezasBloque as $pieza) {
+-
+-            $abajo = $pieza['y'] + $pieza['ancho'];
+-
+-            if (
+-                $abajo > $y &&
+-                $abajo < $y + $ancho
+-            ) {
+-                $posicionesY[] = $abajo;
+-            }
+-
+-            if (
+-                $pieza['y'] > $y &&
+-                $pieza['y'] < $y + $ancho
+-            ) {
+-                $posicionesY[] = $pieza['y'];
+-            }
+-        }
+-
+-        sort($posicionesY);
+-
+-        foreach ($posicionesY as $posicionY) {
+-
+-            $arriba = [];
+-            $abajo = [];
+-
+-            foreach ($piezasBloque as $pieza) {
+-
+-                $piezaAbajo = $pieza['y'] + $pieza['ancho'];
+-
+-                if ($piezaAbajo <= $posicionY + 0.01) {
+-                    $arriba[] = $pieza;
+-                }
+-
+-                if ($pieza['y'] >= $posicionY + $kerf - 0.01) {
+-                    $abajo[] = $pieza;
+-                }
+-            }
+-
+-            if (
+-                count($arriba) > 0 &&
+-                count($abajo) > 0
+-            ) {
+-
+-                $altoArriba = $posicionY - $y;
+-
+-                $altoAbajo =
+-                    ($y + $ancho) -
+-                    ($posicionY + $kerf);
+-
+-                if (
+-                    $altoArriba > 0 &&
+-                    $altoAbajo > 0
+-                ) {
+-
+-                    return [
+-                        'tipo' => 'corte_horizontal',
+-
+-                        'x' => $x,
+-                        'y' => $posicionY,
+-
+-                        'largo' => $largo,
+-                        'ancho' => $ancho,
+-
+-                        'corte' => [
+-                            'direccion' => 'horizontal',
+-                            'posicion' => $posicionY,
+-                            'longitud' => $largo,
+-                            'kerf' => $kerf,
+-                        ],
+-
+-                        'arriba' =>
+-                        $this->detectarBloquesRecursivos(
+-                            $colocadas,
+-                            $x,
+-                            $y,
+-                            $largo,
+-                            $altoArriba,
+-                            $kerf
+-                        ),
+-
+-                        'abajo' =>
+-                        $this->detectarBloquesRecursivos(
+-                            $colocadas,
+-                            $x,
+-                            $posicionY + $kerf,
+-                            $largo,
+-                            $altoAbajo,
+-                            $kerf
+-                        ),
+-                    ];
+-                }
+-            }
+-        }
+-
+-        /*
+-     * ==========================================
+-     * SI NO PODEMOS DIVIDIR
+-     * ==========================================
+-     */
+-
+-        return [
+-            'tipo' => 'bloque',
+-            'x' => $x,
+-            'y' => $y,
+-            'largo' => $largo,
+-            'ancho' => $ancho,
+-            'piezas' => $piezasBloque,
+-        ];
++            if ($pieza['x'] < $x - $eps || $pieza['y'] < $y - $eps
++                || $pieza['x'] + $pieza['largo'] > $x + $largo + $eps
++                || $pieza['y'] + $pieza['ancho'] > $y + $ancho + $eps) {
++                return ['tipo' => 'bloque', 'piezas' => $colocadas] + $bloque;
++            }
++        }
++        if (count($colocadas) === 1) {
++            $pieza = $colocadas[0];
++            if (abs($pieza['x'] - $x) <= $eps && abs($pieza['y'] - $y) <= $eps
++                && abs($pieza['largo'] - $largo) <= $eps
++                && abs($pieza['ancho'] - $ancho) <= $eps) {
++                return ['tipo' => 'pieza'] + $pieza;
++            }
++        }
++        foreach (['vertical', 'horizontal'] as $direccion) {
++            $eje = $direccion === 'vertical' ? 'x' : 'y';
++            $dimension = $direccion === 'vertical' ? 'largo' : 'ancho';
++            $origen = $direccion === 'vertical' ? $x : $y;
++            $extension = $direccion === 'vertical' ? $largo : $ancho;
++            $fin = $origen + $extension;
++            $posiciones = [];
++            foreach ($colocadas as $pieza) {
++                $posiciones[] = (float) $pieza[$eje] + (float) $pieza[$dimension];
++                $posiciones[] = (float) $pieza[$eje] - $kerf;
++            }
++            sort($posiciones, SORT_NUMERIC);
++            $previa = null;
++            foreach ($posiciones as $posicion) {
++                if ($previa !== null && abs($posicion - $previa) <= $eps) {
++                    continue;
++                }
++                $previa = $posicion;
++                if ($posicion <= $origen + $eps || $posicion >= $fin - $eps) {
++                    continue;
++                }
++                // Si la sierra sobrepasa el borde exterior solo consume la
++                // franja que pertenece a este bloque; no exige kerf al borde.
++                $finCorte = min($fin, $posicion + $kerf);
++                $antes = [];
++                $despues = [];
++                $valido = true;
++                foreach ($colocadas as $pieza) {
++                    if ($pieza[$eje] + $pieza[$dimension] <= $posicion + $eps) {
++                        $antes[] = $pieza;
++                    } elseif ($pieza[$eje] >= $finCorte - $eps) {
++                        $despues[] = $pieza;
++                    } else {
++                        $valido = false;
++                        break;
++                    }
++                }
++                if (!$valido) {
++                    continue;
++                }
++                $medidaAntes = $posicion - $origen;
++                $medidaDespues = max(0.0, $fin - $finCorte);
++                $nodo = ['tipo' => 'corte_' . $direccion] + $bloque;
++                $nodo['corte'] = [
++                    'direccion' => $direccion, 'posicion' => $posicion,
++                    'longitud' => $direccion === 'vertical' ? $ancho : $largo,
++                    'kerf' => $kerf,
++                    'kerf_en_bloque' => $finCorte - $posicion,
++                ];
++                if ($direccion === 'vertical') {
++                    $nodo['izquierda'] = $this->detectarBloquesRecursivos(
++                        $antes, $x, $y, $medidaAntes, $ancho, $kerf);
++                    if ($medidaDespues > $eps) {
++                        $nodo['derecha'] = $this->detectarBloquesRecursivos(
++                            $despues, $finCorte, $y, $medidaDespues, $ancho, $kerf);
++                    }
++                } else {
++                    $nodo['arriba'] = $this->detectarBloquesRecursivos(
++                        $antes, $x, $y, $largo, $medidaAntes, $kerf);
++                    if ($medidaDespues > $eps) {
++                        $nodo['abajo'] = $this->detectarBloquesRecursivos(
++                            $despues, $x, $finCorte, $largo, $medidaDespues, $kerf);
++                    }
++                }
++                return $nodo;
++            }
++        }
++        return ['tipo' => 'bloque', 'piezas' => $colocadas] + $bloque;
+     }
+ }
+--- a/app/Services/CutListProjectService.php
++++ b/app/Services/CutListProjectService.php
+@@ -24,7 +24,8 @@
+             'nombre' => ($draft ? 'sometimes' : 'required').'|string|max:150',
+             'descripcion' => 'nullable|string|max:3000',
+             'version' => ($requireVersion ? 'required' : 'sometimes').'|integer|min:1|max:4294967294',
+-            'configuracion' => 'required|array:kerf,separar_materiales,considerar_grano,permitir_rotacion,lado_minimo_retal_cm,area_minima_retal_cm2',
++            'configuracion' => 'required|array:kerf,separar_materiales,considerar_grano,permitir_rotacion,lado_minimo_retal_cm,area_minima_retal_cm2,prioridad_optimizacion',
++            'configuracion.prioridad_optimizacion' => 'sometimes|in:menor_cantidad_tableros,menor_desperdicio,mejores_retales',
+             'configuracion.kerf' => 'required|numeric|min:0|max:5',
+             'configuracion.separar_materiales' => 'required|boolean',
+             'configuracion.considerar_grano' => 'required|boolean',
+@@ -85,6 +86,7 @@
+         }
+         $data['descripcion'] = $data['descripcion'] ?? null;
+         $data['configuracion'] = [
++            'prioridad_optimizacion' => $data['configuracion']['prioridad_optimizacion'] ?? 'menor_cantidad_tableros',
+             'kerf' => (float) $data['configuracion']['kerf'],
+             'separar_materiales' => (bool) $data['configuracion']['separar_materiales'],
+             'considerar_grano' => (bool) $data['configuracion']['considerar_grano'],
+--- a/resources/views/cutlist/index.blade.php
++++ b/resources/views/cutlist/index.blade.php
+@@ -441,7 +441,7 @@
+         }
+ .cutlist-root .resultado-resumen {
+             display: grid;
+-            grid-template-columns: repeat(3, 1fr);
++            grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+             gap: 16px;
+             padding: 20px;
+         }
+@@ -1045,7 +1045,7 @@
+     // CL-P1: borrador privado en memoria; nunca usa las tablas globales de piezas/hojas.
+     (() => {
+         const originalFetch = window.fetch.bind(window);
+-        const defaults = { kerf: .3, separar_materiales: true, considerar_grano: true, permitir_rotacion: true, lado_minimo_retal_cm: 10, area_minima_retal_cm2: 100 };
++        const defaults = { kerf: .3, separar_materiales: true, considerar_grano: true, permitir_rotacion: true, lado_minimo_retal_cm: 10, area_minima_retal_cm2: 100, prioridad_optimizacion: 'menor_cantidad_tableros' };
+         const clone = value => JSON.parse(JSON.stringify(value));
+         const escapeText = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+         let draft = { id: null, nombre: '', descripcion: '', version: null, configuracion: clone(defaults), piezas: [], hojas: [] };
+@@ -1606,6 +1606,16 @@
+             <div class="optimization-options">
+ 
+                 <div class="option">
++                    <label for="opcionPrioridadOptimizacion">Prioridad de optimización</label>
++                    <select id="opcionPrioridadOptimizacion" aria-describedby="cutlist-priority-help">
++                        <option value="menor_cantidad_tableros">Menor cantidad de tableros</option>
++                        <option value="menor_desperdicio">Menor desperdicio irrecuperable</option>
++                        <option value="mejores_retales">Mejores retales reutilizables</option>
++                    </select>
++                    <small id="cutlist-priority-help" style="display:block;margin-top:7px;color:#64748b">Siempre se prioriza colocar las piezas. La búsqueda es aproximada; no garantiza el mínimo global.</small>
++                </div>
++
++                <div class="option">
+ 
+                     <label>
+                         Espesor de corte / Kerf (cm)
+@@ -1626,7 +1636,7 @@
+                     <input type="number" id="opcionLadoMinimoRetal" value="10" min="0" max="100000" step="0.01">
+                     <label for="opcionAreaMinimaRetal" style="margin-top:9px">Área mínima recuperable (cm²)</label>
+                     <input type="number" id="opcionAreaMinimaRetal" value="100" min="0" max="10000000000" step="0.01">
+-                    <small style="display:block;margin-top:7px;color:#64748b">Los sobrantes menores se contabilizan como desperdicio, sin cambiar el acomodo de las piezas.</small>
++                    <small style="display:block;margin-top:7px;color:#64748b">Estos mínimos se usan para elegir el acomodo y clasificar los retales. Los sobrantes menores cuentan como desperdicio irrecuperable.</small>
+                 </div>
+ 
+                 <div class="option">
+@@ -4469,6 +4479,7 @@
+                 );
+             const ladoMinimoRetal = document.getElementById('opcionLadoMinimoRetal');
+             const areaMinimaRetal = document.getElementById('opcionAreaMinimaRetal');
++            const prioridadOptimizacion = document.getElementById('opcionPrioridadOptimizacion');
+ 
+ 
+             // ==========================================
+@@ -4485,7 +4496,8 @@
+ 
+                 permitir_rotacion: true,
+                 lado_minimo_retal_cm: 10,
+-                area_minima_retal_cm2: 100
++                area_minima_retal_cm2: 100,
++                prioridad_optimizacion: 'menor_cantidad_tableros'
+ 
+             };
+ 
+@@ -4525,6 +4537,8 @@
+                     true;
+                 ladoMinimoRetal.value = configuracion.lado_minimo_retal_cm ?? 10;
+                 areaMinimaRetal.value = configuracion.area_minima_retal_cm2 ?? 100;
++                prioridadOptimizacion.value = ['menor_cantidad_tableros', 'menor_desperdicio', 'mejores_retales'].includes(configuracion.prioridad_optimizacion)
++                    ? configuracion.prioridad_optimizacion : 'menor_cantidad_tableros';
+ 
+             }
+ 
+@@ -4545,7 +4559,8 @@
+ 
+                     permitir_rotacion: permitirRotacion.checked,
+                     lado_minimo_retal_cm: Number(ladoMinimoRetal.value),
+-                    area_minima_retal_cm2: Number(areaMinimaRetal.value)
++                    area_minima_retal_cm2: Number(areaMinimaRetal.value),
++                    prioridad_optimizacion: prioridadOptimizacion.value
+ 
+                 };
+ 
+@@ -4600,6 +4615,7 @@
+                 'change',
+                 guardarConfiguracion
+             );
++            prioridadOptimizacion.addEventListener('change', guardarConfiguracion);
+ 
+ 
+             // ==========================================
+@@ -4923,6 +4939,7 @@
+ 
+                 const detalleHojas =
+                     estadisticas.detalle_hojas || [];
++                const listasCortes = resultado.resultado.lista_cortes || [];
+ 
+ 
+                 // ==========================================
+@@ -4955,7 +4972,7 @@
+                 </div>
+ 
+                 <div class="resultado-label">
+-                    Aprovechamiento
++                    Área en piezas
+                 </div>
+ 
+             </div>
+@@ -4970,9 +4987,14 @@
+                 </div>
+ 
+                 <div class="resultado-label">
+-                    Desperdicio
++                    Desperdicio irrecuperable
+                 </div>
+ 
++            </div>
++
++            <div class="resultado-indicador">
++                <div class="resultado-valor">${Number(estadisticas.porcentaje_retales_recuperables || 0).toFixed(2)}%</div>
++                <div class="resultado-label">Retales recuperables</div>
+             </div>
+ 
+         </div>
+@@ -4986,6 +5008,10 @@
+ 
+                 detalleHojas.forEach(
+                     (hoja, indice) => {
++                        const listaCortes = listasCortes.find(lista =>
++                            String(lista.hoja_id) === String(hoja.hoja_id)
++                            && String(lista.hoja_numero) === String(hoja.hoja_numero));
++                        const cortesVerificados = listaCortes?.lista_completa === true;
+ 
+                         html += `
+ 
+@@ -5066,7 +5092,7 @@
+                                 ).toLocaleString()}
+                             </strong>
+ 
+-                            cm² desperdicio
++                            cm² de desperdicio irrecuperable
+ 
+                         </div>
+ 
+@@ -5081,6 +5107,12 @@
+                         </div>
+ 
+                     </div>
++
++                    ${!cortesVerificados ? `
++                    <div class="cutlist-cut-warning" role="alert" style="margin:12px 18px;padding:12px;border:1px solid #f59e0b;border-radius:8px;background:#fffbeb;color:#92400e">
++                        <strong>Secuencia de corte pendiente de revisión.</strong>
++                        El plano muestra el acomodo, pero no hay una secuencia completa verificada para separar todas las piezas. Revisa el procedimiento antes de cortar.
++                    </div>` : ''}
+ 
+                     <!-- La tarjeta de hoja continúa incluyendo plano y lista. -->
+                     <!-- ==========================================
+--- /dev/null
++++ b/tests/Unit/CutListCalculationCorrectionTest.php
+@@ -0,0 +1,276 @@
++<?php
++
++use App\Services\CutListOptimizer;
++use App\Services\CutListProjectService;
++use Illuminate\Container\Container;
++use Illuminate\Support\Facades\Facade;
++use Illuminate\Support\Facades\Log;
++use PHPUnit\Framework\TestCase;
++use Psr\Log\NullLogger;
++use Illuminate\Translation\ArrayLoader;
++use Illuminate\Translation\Translator;
++use Illuminate\Validation\Factory;
++use Illuminate\Validation\ValidationException;
++
++/** Pure geometry tests: no Laravel application, SQL connection or real records. */
++final class CutListCalculationCorrectionTest extends TestCase
++{
++    private function invoke(string $method, mixed ...$args): mixed
++    {
++        return (new ReflectionMethod(CutListOptimizer::class, $method))->invoke(new CutListOptimizer, ...$args);
++    }
++
++    private function configuration(array $replace = []): array
++    {
++        return array_replace([
++            'kerf' => .3, 'separar_materiales' => true, 'considerar_grano' => true,
++            'permitir_rotacion' => false, 'prioridad_optimizacion' => 'menor_cantidad_tableros',
++            'lado_minimo_retal_cm' => 10.0, 'area_minima_retal_cm2' => 100.0,
++        ], $replace);
++    }
++
++    private function piece(array $replace = []): object
++    {
++        return (object) array_replace([
++            'id' => 1, 'cantidad' => 1, 'largo' => 50, 'ancho' => 40,
++            'material_id' => 1, 'material' => null, 'etiqueta' => 'Synthetic piece',
++            'direccion_grano' => 'indiferente', 'permitir_rotacion' => false,
++        ], $replace);
++    }
++
++    private function sheet(array $replace = []): object
++    {
++        return (object) array_replace([
++            'id' => 1, 'cantidad' => 1, 'largo' => 100, 'ancho' => 100,
++            'material_id' => 1, 'material' => null, 'etiqueta' => 'Synthetic sheet',
++        ], $replace);
++    }
++
++    private function optimize(array $pieces = [], array $sheets = [], array $config = []): array
++    {
++        $oldApp = Facade::getFacadeApplication();
++        Facade::clearResolvedInstances();
++        Facade::setFacadeApplication(new Container);
++        Log::swap(new Illuminate\Log\Logger(new NullLogger));
++        try {
++            return (new CutListOptimizer)->optimizar(
++                $pieces ?: [$this->piece()], $sheets ?: [$this->sheet()], $this->configuration($config)
++            );
++        } finally {
++            Facade::clearResolvedInstances();
++            Facade::setFacadeApplication($oldApp);
++        }
++    }
++
++    private function placed(array $replace = []): array
++    {
++        return array_replace([
++            'pieza_id' => 1, 'numero' => 1, 'etiqueta' => 'Synthetic', 'material_id' => 1,
++            'hoja_id' => 1, 'hoja_numero' => 1, 'x' => 0.0, 'y' => 0.0,
++            'largo' => 50.0, 'ancho' => 40.0, 'rotada' => false,
++        ], $replace);
++    }
++
++    private function treeAreaAndPieces(array $node, array &$identities): float
++    {
++        $type = $node['tipo'];
++        self::assertNotSame('bloque', $type, 'A declared complete tree must have no unresolved block.');
++        if ($type === 'pieza') {
++            $identities[] = $node['pieza_id'].':'.$node['numero'];
++        }
++        if ($type === 'pieza' || $type === 'retal') {
++            return $node['largo'] * $node['ancho'];
++        }
++        $vertical = $type === 'corte_vertical';
++        $kerfArea = ($node['corte']['kerf_en_bloque'] ?? $node['corte']['kerf']) * ($vertical ? $node['ancho'] : $node['largo']);
++        $area = $kerfArea;
++        foreach ($vertical ? ['izquierda', 'derecha'] : ['arriba', 'abajo'] as $branch) {
++            if (isset($node[$branch])) {
++                $area += $this->treeAreaAndPieces($node[$branch], $identities);
++            }
++        }
++        self::assertEqualsWithDelta($node['largo'] * $node['ancho'], $area, .00001);
++        return $area;
++    }
++
++    public function testSinglePartialPieceRequiresTwoPhysicalCuts(): void
++    {
++        $r = $this->optimize();
++        self::assertTrue($r['validacion']['correcta']);
++        self::assertCount(1, $r['lista_cortes']);
++        self::assertTrue($r['lista_cortes'][0]['lista_completa']);
++        self::assertSame(2, $r['lista_cortes'][0]['cantidad_cortes']);
++        $identities = [];
++        self::assertEqualsWithDelta(10000.0, $this->treeAreaAndPieces($r['bloques_recursivos'][0]['arbol'], $identities), .00001);
++        self::assertSame(['1:1'], $identities);
++    }
++
++    public function testExactSheetNeedsNoCutAndNoWaste(): void
++    {
++        $r = $this->optimize([$this->piece(['largo' => 100, 'ancho' => 100])]);
++        self::assertTrue($r['lista_cortes'][0]['lista_completa']);
++        self::assertSame(0, $r['lista_cortes'][0]['cantidad_cortes']);
++        self::assertEquals(0, $r['estadisticas']['area_desperdicio']);
++        self::assertEquals(0, $r['estadisticas']['porcentaje_desperdicio']);
++        self::assertEquals(100, $r['estadisticas']['porcentaje_aprovechamiento']);
++    }
++
++    public function testSawCanOverhangTheOuterEdgeWithoutLosingTheFinalPiece(): void
++    {
++        $r = $this->optimize([$this->piece(['largo' => 99.9, 'ancho' => 100])]);
++        self::assertTrue($r['validacion']['correcta']);
++        self::assertTrue($r['lista_cortes'][0]['lista_completa']);
++        self::assertSame(1, $r['lista_cortes'][0]['cantidad_cortes']);
++        $identities = [];
++        self::assertEqualsWithDelta(10000, $this->treeAreaAndPieces($r['bloques_recursivos'][0]['arbol'], $identities), .00001);
++        self::assertSame(['1:1'], $identities);
++    }
++
++    public function testSmallestSufficientSheetWinsInsteadOfRewardingExtraStockArea(): void
++    {
++        foreach (['menor_cantidad_tableros', 'menor_desperdicio', 'mejores_retales'] as $priority) {
++            $r = $this->optimize([], [$this->sheet(), $this->sheet(['id' => 2, 'largo' => 200])], ['prioridad_optimizacion' => $priority]);
++            self::assertSame(1, $r['colocacion']['colocadas'][0]['hoja_id'], $priority);
++            self::assertEquals(10000, $r['estadisticas']['area_hojas']);
++            self::assertEquals(20, $r['estadisticas']['porcentaje_aprovechamiento']);
++        }
++    }
++
++    public function testWastePercentAndRecoverableRemaindersDescribeTheSameAreas(): void
++    {
++        $r = $this->optimize();
++        foreach ([$r['estadisticas'], ...$r['estadisticas']['detalle_hojas']] as $stats) {
++            $area = $stats['area_hojas'] ?? $stats['area_hoja'];
++            self::assertEqualsWithDelta(round(100 * $stats['area_desperdicio'] / $area, 2), $stats['porcentaje_desperdicio'], .001);
++            self::assertEqualsWithDelta(round(100 * $stats['area_retales_recuperables'] / $area, 2), $stats['porcentaje_retales_recuperables'], .001);
++            self::assertEqualsWithDelta($area, $stats['area_piezas'] + $stats['area_retales_recuperables'] + $stats['area_desperdicio'], .02);
++            self::assertEqualsWithDelta(100, $stats['porcentaje_aprovechamiento'] + $stats['porcentaje_retales_recuperables'] + $stats['porcentaje_desperdicio'], .02);
++        }
++    }
++
++    public function testCutCoordinatesUseBlockOriginAndRemainInsideIt(): void
++    {
++        $tree = $this->invoke('detectarBloquesRecursivos', [$this->placed(['x' => 10.0, 'y' => 20.0])], 10.0, 20.0, 100.0, 100.0, .3);
++        self::assertEquals(10, $tree['x']);
++        self::assertEquals(20, $tree['y']);
++        $list = $this->invoke('generarListaCortesOrdenada', [['hoja_id' => 1, 'hoja_numero' => 1, 'arbol' => $tree]])[0];
++        self::assertTrue($list['lista_completa']);
++        self::assertSame(2, $list['cantidad_cortes']);
++        foreach ($list['cortes'] as $cut) {
++            $block = $cut['bloque'];
++            self::assertGreaterThan(0, $cut['distancia_borde_bloque']);
++            foreach ([['desde_x', 'x', 'largo'], ['hasta_x', 'x', 'largo'], ['desde_y', 'y', 'ancho'], ['hasta_y', 'y', 'ancho']] as [$coordinate, $origin, $size]) {
++                self::assertGreaterThanOrEqual($block[$origin] - .001, $cut[$coordinate]);
++                self::assertLessThanOrEqual($block[$origin] + $block[$size] + .001, $cut[$coordinate]);
++            }
++        }
++    }
++
++    public function testNonGuillotineLayoutIsNeverReportedAsACompleteCuttingProcedure(): void
++    {
++        $pieces = [];
++        foreach ([[0,0,6,4], [6,0,4,6], [4,6,6,4], [0,4,4,6], [4,4,2,2]] as $i => [$x,$y,$l,$w]) {
++            $pieces[] = $this->placed(['pieza_id' => $i + 1, 'x' => (float) $x, 'y' => (float) $y, 'largo' => (float) $l, 'ancho' => (float) $w]);
++        }
++        $tree = $this->invoke('detectarBloquesRecursivos', $pieces, 0.0, 0.0, 10.0, 10.0, 0.0);
++        $list = $this->invoke('generarListaCortesOrdenada', [['hoja_id' => 1, 'hoja_numero' => 1, 'arbol' => $tree]])[0];
++        self::assertFalse($list['lista_completa']);
++        self::assertNotEmpty($list['bloques_pendientes_revision']);
++    }
++
++    public function testMultiplePiecesAreConservedAndRespectMaterialsBoundsAndKerf(): void
++    {
++        $r = $this->optimize([
++            $this->piece(['cantidad' => 3, 'largo' => 30, 'ancho' => 20]),
++            $this->piece(['id' => 2, 'cantidad' => 2, 'largo' => 20, 'ancho' => 15]),
++            $this->piece(['id' => 3, 'material_id' => 2, 'largo' => 30, 'ancho' => 30]),
++        ], [$this->sheet(), $this->sheet(['id' => 2, 'material_id' => 2])]);
++        self::assertTrue($r['validacion']['correcta']);
++        self::assertCount(6, $r['colocacion']['colocadas']);
++        self::assertSame([], $r['colocacion']['no_colocadas']);
++        $expected = [];
++        foreach ($r['colocacion']['colocadas'] as $piece) {
++            $expected[] = $piece['pieza_id'].':'.$piece['numero'];
++            self::assertSame($piece['material_id'], $piece['hoja_id']);
++        }
++        $actual = [];
++        foreach ($r['bloques_recursivos'] as $i => $block) {
++            self::assertTrue($r['lista_cortes'][$i]['lista_completa']);
++            $this->treeAreaAndPieces($block['arbol'], $actual);
++        }
++        sort($expected);
++        sort($actual);
++        self::assertSame($expected, $actual);
++    }
++
++    public function testConfiguredRetalThresholdControlsBothScoringAndStatistics(): void
++    {
++        $sheets = [['id' => 1, 'numero' => 1, 'largo' => 100.0, 'ancho' => 100.0, 'etiqueta' => 'Synthetic', 'material_id' => 1, 'material' => null]];
++        $candidate = ['colocadas' => [$this->placed()], 'no_colocadas' => [], 'sobrantes' => [
++            ['hoja_id' => 1, 'hoja_numero' => 1, 'x' => 0, 'y' => 0, 'largo' => 15.0, 'ancho' => 20.0, 'area' => 300.0],
++        ]];
++        $low = $this->configuration(['lado_minimo_retal_cm' => 10]);
++        $high = $this->configuration(['lado_minimo_retal_cm' => 16]);
++        self::assertTrue($this->invoke('puntuarCandidato', $candidate, $sheets, $low) > $this->invoke('puntuarCandidato', $candidate, $sheets, $high));
++        $a = $this->invoke('calcularEstadisticas', $candidate['colocadas'], $sheets, $candidate['sobrantes'], 10.0, 100.0);
++        $b = $this->invoke('calcularEstadisticas', $candidate['colocadas'], $sheets, $candidate['sobrantes'], 16.0, 100.0);
++        self::assertEquals(300, $a['area_retales_recuperables']);
++        self::assertEquals(0, $b['area_retales_recuperables']);
++    }
++
++    public function testMinimumWasteAndMinimumSheetCountActuallyRankCandidatesDifferently(): void
++    {
++        $sheets = [
++            ['id' => 1, 'numero' => 1, 'largo' => 100, 'ancho' => 100],
++            ['id' => 2, 'numero' => 1, 'largo' => 80, 'ancho' => 50],
++            ['id' => 3, 'numero' => 1, 'largo' => 80, 'ancho' => 50],
++        ];
++        $one = ['colocadas' => [$this->placed(['largo' => 25]), $this->placed(['pieza_id' => 2, 'largo' => 25, 'x' => 25.3])], 'no_colocadas' => [], 'sobrantes' => [
++            ['hoja_id' => 1, 'hoja_numero' => 1, 'largo' => 100, 'ancho' => 70, 'area' => 7000],
++        ]];
++        $two = ['colocadas' => [$this->placed(['hoja_id' => 2, 'largo' => 25]), $this->placed(['pieza_id' => 2, 'hoja_id' => 3, 'largo' => 25])], 'no_colocadas' => [], 'sobrantes' => [
++            ['hoja_id' => 2, 'hoja_numero' => 1, 'largo' => 59, 'ancho' => 50, 'area' => 2950],
++            ['hoja_id' => 3, 'hoja_numero' => 1, 'largo' => 59, 'ancho' => 50, 'area' => 2950],
++        ]];
++        $default = $this->configuration();
++        $waste = $this->configuration(['prioridad_optimizacion' => 'menor_desperdicio']);
++        self::assertTrue($this->invoke('puntuarCandidato', $one, $sheets, $default) > $this->invoke('puntuarCandidato', $two, $sheets, $default));
++        self::assertTrue($this->invoke('puntuarCandidato', $two, $sheets, $waste) > $this->invoke('puntuarCandidato', $one, $sheets, $waste));
++    }
++
++    public function testBetterRemnantsPrefersConcentrationOverFragmentedRecovery(): void
++    {
++        $sheets = [['id' => 1, 'numero' => 1, 'largo' => 100, 'ancho' => 100]];
++        $base = ['colocadas' => [$this->placed()], 'no_colocadas' => []];
++        $remnant = fn (int $length): array => ['hoja_id' => 1, 'hoja_numero' => 1, 'largo' => $length, 'ancho' => 100, 'area' => $length * 100];
++        // Controlled scoring fixtures: equal demand and consumed sheet area.
++        $concentrated = $base + ['sobrantes' => [$remnant(60)]];
++        $fragmented = $base + ['sobrantes' => [$remnant(50), $remnant(20)]];
++        $default = $this->configuration();
++        $better = $this->configuration(['prioridad_optimizacion' => 'mejores_retales']);
++        self::assertTrue($this->invoke('puntuarCandidato', $fragmented, $sheets, $default) > $this->invoke('puntuarCandidato', $concentrated, $sheets, $default));
++        self::assertTrue($this->invoke('puntuarCandidato', $concentrated, $sheets, $better) > $this->invoke('puntuarCandidato', $fragmented, $sheets, $better));
++    }
++
++    public function testProjectValidationDefaultsAndPreservesAllSupportedPriorities(): void
++    {
++        $service = new CutListProjectService;
++        $factory = new Factory(new Translator(new ArrayLoader, 'es'));
++        $payload = ['nombre' => 'Synthetic project', 'configuracion' => $this->configuration(), 'piezas' => [], 'hojas' => []];
++        foreach (['menor_cantidad_tableros', 'menor_desperdicio', 'mejores_retales'] as $priority) {
++            $payload['configuracion']['prioridad_optimizacion'] = $priority;
++            $data = $service->validate($payload, factory: $factory);
++            self::assertSame($priority, $data['configuracion']['prioridad_optimizacion']);
++            self::assertSame($priority, $service->optimizerInput($data)[2]['prioridad_optimizacion']);
++        }
++        unset($payload['configuracion']['prioridad_optimizacion']);
++        self::assertSame('menor_cantidad_tableros', $service->validate($payload, factory: $factory)['configuracion']['prioridad_optimizacion']);
++        $payload['configuracion']['prioridad_optimizacion'] = 'untrusted_priority';
++        try {
++            $service->validate($payload, factory: $factory);
++            self::fail('Invalid priority accepted.');
++        } catch (ValidationException $error) {
++            self::assertArrayHasKey('configuracion.prioridad_optimizacion', $error->errors());
++        }
++    }
++}
+--- a/tests/Feature/CutListProjectsHttpTest.php
++++ b/tests/Feature/CutListProjectsHttpTest.php
+@@ -19,12 +19,26 @@
+         parent::setUp();
+         config(['database.default'=>'clp1_blocked','database.connections'=>['clp1_blocked'=>['driver'=>'sqlite','database'=>':memory:','prefix'=>'']], 'session.driver'=>'array','cache.default'=>'array']);
+         DB::connection()->beforeExecuting(static function (): never { throw new \LogicException('CL-P1 HTTP: SQL prohibido en estas pruebas.'); });
++        // La navegación consulta @can: catálogo de permisos vacío y sintético,
++        // exclusivamente en memoria; no desactiva autorización ni middleware.
++        config(['permission.cache.store'=>'array']);
++        $this->app->make(\Spatie\Permission\PermissionRegistrar::class)->initializeCache();
++        \Illuminate\Support\Facades\Cache::store('array')->put(config('permission.cache.key'), ['alias'=>[], 'permissions'=>[], 'roles'=>[]]);
+         $this->withoutMiddleware(RegistrarAuditoria::class);
+     }
+ 
+     private function actor(): User
+     {
+-        $user=new User; $user->forceFill(['id'=>101,'name'=>'Usuario sintético']); return $user;
++        // Rol autorizado solo en memoria: mantiene el middleware real activo
++        // sin consultar tablas de Spatie ni depender de una base existente.
++        $role = new \Spatie\Permission\Models\Role;
++        $role->forceFill(['id'=>99001,'name'=>'Producción','guard_name'=>'web']);
++        $role->setRelation('permissions',new \Illuminate\Database\Eloquent\Collection);
++        $user=new User;
++        $user->forceFill(['id'=>101,'name'=>'Usuario sintético']);
++        $user->setRelation('roles',new \Illuminate\Database\Eloquent\Collection([$role]));
++        $user->setRelation('permissions',new \Illuminate\Database\Eloquent\Collection);
++        return $user;
+     }
+ 
+     private function payload(): array
+--- /dev/null
++++ b/tests/cutlist-calculation-ui.test.cjs
+@@ -0,0 +1,61 @@
++const fs = require('node:fs');
++const vm = require('node:vm');
++const assert = require('node:assert/strict');
++const source = fs.readFileSync('resources/views/cutlist/index.blade.php', 'utf8');
++const scripts = [...source.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].map(match => match[1]);
++for (const script of scripts) new vm.Script(script);
++const nodes = new Map();
++const node = id => {
++    if (!nodes.has(id)) nodes.set(id, { value: '', checked: false, listeners: {}, innerHTML: '',
++        addEventListener(type, callback) { this.listeners[type] = callback; },
++        querySelectorAll() { return []; } });
++    return nodes.get(id);
++};
++let initialize, changes = 0, assertions = 0;
++const check = (actual, expected) => { assert.deepEqual(actual, expected); assertions++; };
++const document = { getElementById: node, addEventListener(type, callback) { initialize = callback; } };
++const window = { cutlistProjects: { changed() { changes++; } } };
++const context = { document, window, console };
++vm.createContext(context);
++const configuration = scripts.find(script => script.includes('function obtenerConfiguracion()'));
++vm.runInContext(configuration, context);
++initialize();
++check(window.obtenerConfiguracionCutList().prioridad_optimizacion, 'menor_cantidad_tableros');
++for (const priority of ['menor_cantidad_tableros', 'menor_desperdicio', 'mejores_retales']) {
++    window.aplicarConfiguracionProyectoCutList({ prioridad_optimizacion: priority, kerf: .4 });
++    check(window.obtenerConfiguracionCutList().prioridad_optimizacion, priority);
++    check(window.obtenerConfiguracionCutList().kerf, .4);
++}
++window.aplicarConfiguracionProyectoCutList({ prioridad_optimizacion: 'invalid' });
++check(node('opcionPrioridadOptimizacion').value, 'menor_cantidad_tableros');
++node('opcionPrioridadOptimizacion').value = 'mejores_retales';
++node('opcionPrioridadOptimizacion').listeners.change();
++check(changes, 1);
++check(window.obtenerConfiguracionCutList().prioridad_optimizacion, 'mejores_retales');
++
++// Expose the existing renderer only inside this VM; production code is unchanged.
++const rendering = scripts.find(script => script.includes('function mostrarResultadoCutList(resultado)'))
++    .replace('function mostrarResultadoCutList(resultado) {', 'window.testRender = function(resultado) {');
++vm.runInContext(rendering, context);
++initialize();
++const statistics = { hojas_utilizadas: 1, porcentaje_aprovechamiento: 20,
++    porcentaje_desperdicio: .45, porcentaje_retales_recuperables: 79.55,
++    detalle_hojas: [{ hoja_id: 1, hoja_numero: 1, largo: 100, ancho: 100,
++        porcentaje_aprovechamiento: 20, cantidad_piezas: 1, area_piezas: 2000,
++        area_desperdicio: 45, area_retales_recuperables: 7955, retales: [], piezas: [] }] };
++const render = lists => {
++    window.testRender({ resultado: { estadisticas: statistics, lista_cortes: lists } });
++    return node('resultado-optimizacion').innerHTML;
++};
++const complete = render([{ hoja_id: 1, hoja_numero: 1, lista_completa: true }]);
++check(complete.includes('20.00%'), true);
++check(complete.includes('0.45%'), true);
++check(complete.includes('79.55%'), true);
++check(complete.includes('Desperdicio irrecuperable'), true);
++check(complete.includes('Retales recuperables'), true);
++check(complete.includes('cutlist-cut-warning'), false);
++check(render([{ hoja_id: 1, hoja_numero: 1, lista_completa: false }]).includes('role="alert"'), true);
++check(render([]).includes('Secuencia de corte pendiente de revisión.'), true);
++check(render([{ hoja_id: 2, hoja_numero: 1, lista_completa: true }]).includes('cutlist-cut-warning'), true);
++check(render([{ hoja_id: 1, hoja_numero: 2, lista_completa: true }]).includes('cutlist-cut-warning'), true);
++console.log(`${scripts.length} scripts sintaxis OK; ${assertions} aserciones configuración/prioridades/indicadores/advertencia por hoja OK. DOM sintético sin red ni DB.`);
+--- /dev/null
++++ b/tests/cutlist-calculation-browser.cjs
+@@ -0,0 +1,113 @@
++// CL-C1: navegador real, vista/servicios reales, solo fixture sintético sin DB.
++const fs = require('node:fs');
++const os = require('node:os');
++const path = require('node:path');
++const net = require('node:net');
++const {spawn} = require('node:child_process');
++const assert = require('node:assert/strict');
++const root = path.resolve(__dirname, '..');
++const output = path.resolve(root, 'docs/evidencias/CL-C1');
++const temporary = fs.mkdtempSync(path.join(os.tmpdir(), 'rijaya-cl-p1-c1-'));
++const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
++async function free(port) {
++  await new Promise((resolve, reject) => {
++    const server = net.createServer();
++    server.once('error', reject);
++    server.listen(port, '127.0.0.1', () => server.close(resolve));
++  });
++}
++async function ready(url) {
++  for (let n=0; n<60; n++) {
++    try {const r=await fetch(url); if (r.ok) return r;} catch {}
++    await pause(250);
++  }
++  throw new Error('Servidor sintético no disponible');
++}
++let php, browser, socket;
++(async () => {
++  await free(18767); await free(18768);
++  fs.mkdirSync(output, {recursive:true});
++  php=spawn('C:/xampp/php82/php.exe', ['-S','127.0.0.1:18767','tests/fixtures/cutlist-project-router.php'], {
++    cwd:root, windowsHide:true, stdio:'ignore', env:{...process.env, RIJAYA_CLP1_FIXTURE_DIR:temporary}
++  });
++  await ready('http://127.0.0.1:18767/cutlist');
++  browser=spawn('C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', [
++    '--headless=new','--disable-gpu','--no-first-run','--no-default-browser-check',
++    '--disable-background-networking','--disable-component-update','--disable-sync',
++    '--remote-debugging-address=127.0.0.1','--remote-debugging-port=18768',
++    '--user-data-dir='+path.join(temporary,'edge'), 'about:blank'
++  ], {windowsHide:true, stdio:'ignore'});
++  const targets=await (await ready('http://127.0.0.1:18768/json/list')).json();
++  const target=targets.find(item=>item.type==='page');
++  assert.ok(target);
++  socket=new WebSocket(target.webSocketDebuggerUrl);
++  await new Promise((resolve,reject)=>{socket.onopen=resolve;socket.onerror=reject;});
++  let id=0;const pending=new Map(); const errors=[];
++  function send(method,params={}) {
++    return new Promise((resolve,reject)=>{const key=++id; const timer=setTimeout(()=>{pending.delete(key);reject(new Error('CDP timeout: '+method));},12000);pending.set(key,{resolve:v=>{clearTimeout(timer);resolve(v);},reject:e=>{clearTimeout(timer);reject(e);}});socket.send(JSON.stringify({id:key,method,params}));});
++  }
++  socket.onmessage=async event=>{
++    const message=JSON.parse(event.data);
++    if(message.id) {const p=pending.get(message.id);if(p){pending.delete(message.id);message.error?p.reject(new Error(JSON.stringify(message.error))):p.resolve(message.result);}}
++    if(message.method==='Runtime.exceptionThrown') errors.push(message.params.exceptionDetails.text);
++    if(message.method==='Page.javascriptDialogOpening') {
++      console.log('Diálogo sintético:',message.params.message);
++      await send('Page.handleJavaScriptDialog',{accept:false});
++    }
++    if(message.method==='Fetch.requestPaused') {
++      const {requestId,request}=message.params;
++      const url=new URL(request.url);
++      if(url.hostname==='127.0.0.1'&&url.port==='18767'&&url.pathname==='/cutlist') {
++        // El fixture sirve Blade sin el layout autenticado. Solo sustituye su
++        // envoltorio por un documento con el mismo viewport; no altera los
++        // estilos/scripts ni simula los resultados del motor.
++        const view=fs.readFileSync(path.join(root,'resources/views/cutlist/index.blade.php'),'utf8')
++          .replace(/\{\{--[\s\S]*?--\}\}/g,'').replace(/<\/?x-app-layout>/g,'');
++        const html='<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="csrf-token" content="synthetic-only"></head><body><p style="font:12px Arial;background:#fef3c7;padding:5px;margin:0">CL-C1 · PRUEBA SINTÉTICA SIN MYSQL · vista sin navegación del layout</p>'+view+'</body></html>';
++        await send('Fetch.fulfillRequest',{requestId,responseCode:200,responseHeaders:[{name:'Content-Type',value:'text/html;charset=utf-8'}],body:Buffer.from(html).toString('base64')});
++        return;
++      }
++      const allowed=url.hostname==='127.0.0.1'&&url.port==='18767';
++      await send(allowed?'Fetch.continueRequest':'Fetch.failRequest', allowed?{requestId}:{requestId,errorReason:'BlockedByClient'});
++    }
++  };
++  await send('Runtime.enable');await send('Page.enable');
++  console.log('CDP conectado; preparando navegación sintética');
++  await send('Fetch.enable',{patterns:[{urlPattern:'*'}]});
++  await send('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});
++  await send('Page.navigate',{url:'http://127.0.0.1:18767/cutlist?actor=alpha'});
++  console.log('Documento solicitado; esperando adaptador');
++  await pause(1200);
++  async function evaluate(expression) {
++    const result=await send('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true});
++    if(result.exceptionDetails) throw new Error(JSON.stringify(result.exceptionDetails));
++    return result.result.value;
++  }
++  for(let i=0;i<60;i++) {if(await evaluate('!!window.cutlistProjects && !!window.cargarPiezas'))break;await pause(150);}
++  const material={material_id:1, material_nombre:'MDF SINTÉTICO',material_espesor:15,etiqueta:'Prueba CL-C1'};
++  const draft={id:null,version:null,nombre:'PRUEBA AISLADA CL-C1 — SIN MYSQL',descripcion:'Una pieza; dos formatos disponibles',
++    configuracion:{kerf:.3,separar_materiales:true,considerar_grano:true,permitir_rotacion:false,lado_minimo_retal_cm:10,area_minima_retal_cm2:100,prioridad_optimizacion:'menor_cantidad_tableros'},
++    piezas:[{...material,id:1,largo:50,ancho:40,cantidad:1,direccion_grano:'indiferente',permitir_rotacion:false}],
++    hojas:[{...material,id:1,largo:100,ancho:100,cantidad:1,peso_valor:null,peso_unidad:null},{...material,id:2,largo:200,ancho:100,cantidad:1,peso_valor:null,peso_unidad:null}]};
++  await evaluate(`(async()=>{await window.cutlistProjects.adopt(${JSON.stringify(draft)});const previous=window.fetch;window.fetch=async(...args)=>{const response=await previous(...args);if(String(args[0]).includes('optimizar'))window.__c1Result=await response.clone().json();return response;};document.getElementById('btnOptimizar').click();})()`);
++  let result;
++  for(let i=0;i<100;i++) {result=await evaluate('window.__c1Result||null');if(result)break;await pause(200);}
++  assert.equal(result?.success,true);
++  const r=result.resultado;
++  assert.equal(r.colocacion.colocadas[0].hoja_id,1);
++  assert.equal(r.lista_cortes[0].lista_completa,true);
++  assert.ok(r.lista_cortes[0].cantidad_cortes>=2);
++  assert.ok(Math.abs(r.estadisticas.porcentaje_aprovechamiento-20)<.01);
++  const capture=async name=>{await pause(400);const image=await send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});fs.writeFileSync(path.join(output,name),Buffer.from(image.data,'base64'));};
++  await capture('escritorio.png');
++  await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
++  await evaluate("window.cutlistWorkspace?.show('results')");
++  await capture('movil.png');
++  await evaluate("document.getElementById('cutlist-results-panel').scrollTop=330;document.getElementById('cutlist-results-panel').scrollIntoView({block:'start'})");
++  await capture('movil-indicadores.png');
++  assert.deepEqual(errors,[]);
++  fs.writeFileSync(path.join(output,'navegador.json'),JSON.stringify({entorno:'Edge headless, fixture sintético sin MySQL',red:'Solo127.0.0.1:18767; solicitudes externas bloqueadas',hoja_elegida:1,estadisticas:r.estadisticas,lista_cortes:r.lista_cortes,errores:errors},null,2));
++  console.log('CL-C1 navegador real OK: formato pequeño, 20%, cortes completos, escritorio/móvil; sin MySQL.');
++})().catch(error=>{console.error(error);process.exitCode=1;}).finally(()=>{
++  if(socket)socket.close();if(browser)browser.kill();if(php)php.kill();
++});
+--- a/docs/RIJAYA_BITACORA_CAMBIOS.md
++++ b/docs/RIJAYA_BITACORA_CAMBIOS.md
+@@ -370,3 +370,11 @@
+ ### 2026-11-20 — Arranque local: verificación real MySQL obligatoria
+ Usuario solicita corregir nueva caída y verificar MySQL en cada inicio. Windows Application Error1000/WER1001 registró APPCRASH mysqld10.4.32 a09:52:08, excepción0x80000003 tras ready3307. Causa interna pendiente; dump existente C:\xampp\mysql\data\mysqld.dmp, no alterado. Backend /root/arranque_mysql modificó tools/iniciar-checador.ps1 y creó tools/verificar-mysql-local.php: valida configuración efectiva Laravel antes de conectar, solo127.0.0.1:3307/checador_final, rechaza URLs/read/write/socket/INIT_COMMAND; consulta solo SELECT1/DATABASE/@@port. Comprueba antes de arrancar PHP, HTTPlogin200 y repite MySQL tras5s. No éxito basado solo en puerto. Copia previa script en Temp/rijaya-arranque-30460e72157942af97f58381964151c6.
+ Pruebas: único arranque autorizado exitoso; conexión real dos veces y revalidación posterior por Coordinación aprobadas; QA /root/arranque_qa lintPHP/parserPowerShell/config-onlyPASS y URLexterna rechazadaexit2 antes de conectar. Database /root/mysql_diagnostico confirmó caídaWindows sin atribuir corrupción ni reparación. Evidencia terminal docs/evidencias/MYSQL-ARRANQUE-20261120/verificacion.txt. Captura no obtenida: runtime CUA terminó inesperadamente al inicializar. Estado: disponibilidad local recuperada, causa raíz del crash pendiente;5s no garantiza permanencia. No tareasWindows/servicios, recuperación forzada, reparación, SQLmodificación, migraciones o producción. Arranque normal del motor sí escribe sus archivos internos; no equivale a modificación de datos por aplicación. Gitdesarrollo con cambiosprevios preservados; sinadd/commit/push. No candidato para InfinityFree: herramientas locales.
++
++
++### 2026-11-20 10:14 — CL-C1: corrección del cálculo CutList (local)
++Solicitud autorizada: corregir secuencia física, prioridades y métricas tras auditoría, sin ampliar la búsqueda ni modificar datos. Motor: árbol que separa pieza/retales, conserva identidades y origen del bloque; lista no completa si faltan piezas o divisiones. Score por tres prioridades efectivas, superficie consumida antes de premiar grandes sobrantes; criterio de retal común lado/área. Desperdicio irrecuperable y retales separados con porcentajes coherentes. Vista: selector, carga/default/dirty y advertencia por secuencia incompleta. Servicio CL-P1: enum/default de prioridad dentro del JSON, sin esquema nuevo.
++Pruebas finales reales:54 PHP/426 aserciones aprobadas (44 puras/364 +10 HTTP/62). JS13scripts válidos y20 nuevas+36carrusel+32paneles aprobadas. Fixture HTTP actualizado solo con rolProducción/permisos/cachéSpatie en memoria; mantiene guardasSQL/auth/roles/CSRF. Primer ensayo HTTP falló por fixture desfasado, registro conservado. Incidencia previa JSproyectos: falla línea71 al esperar dirty sin mutación; diagnóstico adicional importLegacy dirty pendiente de CL-P1. Test original preservado idéntico, no corregir aplicación ajena al cálculo.
++Navegador real Edgeheadless, vista/scripts y servicios actuales, fixture sintético sin MySQL y red limitada127.0.0.1:18767: pieza50x40 con hojas100x100/200x100 elige pequeña,20%piezas/0.45%irrecuperable/79.55%retales,2cortes completos. Capturas escritorio1440x1000 y móvil390x844. Se sustituyó solo envoltorio Blade por documento con viewport; no certifica navegación/layout autenticado completo. La herramienta CUA falló1920; alternativa headless exitosa. Procesos de fixture terminados. Sin cuentas ni datos reales.
++Delegación real completada: /root/cl_c1_motor editor motor; /root/cl_c1_frontend vista+testJSnuevo; /root/cl_c1_qa testPHPnuevo+fixtureHTTP; /root/cl_c1_database revisión estática compatibilidadJSON sinSQL. Root servicio/probe navegador/docs/evidencias. Un editor por archivo.
++Archivos exactos, rutas ydiff exclusivo respecto de copia inicial en docs/evidencias/CL-C1/README.md yslice.patch. Copia inicial: C:\Users\Ventas1\AppData\Local\Temp\rijaya-cl-c1-bdb3ad29666e41c289ab96f60676d603. Gitdesarrollo, índice previo intacto, modificaciones ajenas preservadas. Sinadd/commit/push/reset/stash/merge/despliegue. NoSQL generado/aplicado, sin bases ni producción modificadas. Estado: correcciones verificadas en los casos automatizados y visual sintético; módulo parcialmente verificado por incidencia JSpreexistente, persistenciaCLP1 y prueba integral autenticada pendientes. Heurística no garantiza óptimo global; rendimiento/banco amplio yvalidación física taller pendientes. No se inició otro slice.
+--- a/docs/RIJAYA_HISTORIAL_MAESTRO.md
++++ b/docs/RIJAYA_HISTORIAL_MAESTRO.md
+@@ -157,3 +157,7 @@
+ 
+ ### 2026-11-20 09:58 — Inicio local verificado
+ Decisión confirmada por usuario: cada inicio de Checador exige conexión real Laravel/PDO a127.0.0.1:3307/checador_final, más HTTP200 y segunda consulta tras5s. tools/iniciar-checador.ps1 usa tools/verificar-mysql-local.php, con guardas de destino y sin secretos. No declarar disponible por puerto/login únicamente. Recuperación actual exitosa, APPCRASH20nov causa raíz pendiente; no autoriza reparaciones de datos ni servicios/tareasWindows. Detalle en bitácora y evidencia MYSQL-ARRANQUE-20261120.
++
++
++### 2026-11-20 10:14 — CL-C1: criterios de cálculo CutList
++Decisión autorizada: prioridades efectivas (colocar piezas primero; después tableros/desperdicio/retales), área consumida evita premiar hoja grande; retal útil comparte umbrales con estadísticas. Desperdicio porcentual es área irrecuperable, separado de retales. Secuencia completa exige explicar todas las piezas y cortes. Implementado localmente54PHP/426 y88JS, visual sintético real. Sin óptimo global ni despliegue; incidencia JSproyectos ypersistencia CLP1 pendientes. Ver evidencias/CL-C1/README.md.
+--- a/docs/especialidades/BACKEND.md
++++ b/docs/especialidades/BACKEND.md
+@@ -94,3 +94,7 @@
+ 
+ ### 2026-11-20 09:58 — Verificación de arranque local
+ MySQLrecuperado con únicoarranque normal. Script tools/iniciar-checador.ps1 ahora exige configuraciónlocal validada y conexiónreal Laravel/PDO SELECT1/DATABASE/@@port antes y despuésHTTP200+5s; helper tools/verificar-mysql-local.php sin bootstrapproveedoresaplicación. QAguardas/lint aprobadas. APPCRASH0x80000003 confirmado Windows20nov09:52:08; causa interna pendiente, sinreparaciones. Detalle bitácora y docs/evidencias/MYSQL-ARRANQUE-20261120/verificacion.txt. NoSQLmodificación ni producción, no serviciosWindows. Configproductiva intacta.
++
++
++### 2026-11-20 10:14 — CL-C1
++Motor reconstruye partición física sin descartar piezas y clasifica completitud; score tres modalidades/umbrales comunes y métricas coherentes. Servicio valida enum prioridad ydefault compatible conJSONprevio.54PHP/426PASS; archivos/diff en ../evidencias/CL-C1/README.md. SinSQL, sin ampliarbúsqueda; óptimo global no acreditado.
+--- a/docs/especialidades/FRONTEND.md
++++ b/docs/especialidades/FRONTEND.md
+@@ -115,3 +115,7 @@
+ ### 2026-11-19 09:40 — CL-P1 guardar/cargar proyectos
+ 
+ Guardar/Cargar/Copia/Nuevo, proyecto activo/propietario, cambios sin guardar ydiálogo Guardar/Descartar/Cancelar; peso/config por proyecto sin localStorageglobal. Adapter de borrador local conserva editores, paneles yplanos. Copia de legado explícita Admin.78aserciones nuevas yregresión36/32; visual sintético escritorio/móvil verificado por Coordinación. SQL aún no aplicado. Inventario, contratos, responsables ylímites: docs/evidencias/CL-P1/README.md. Sin publicación ni producción.
++
++
++### 2026-11-20 10:14 — CL-C1
++Selectorprioridad integrado en config/load/dirty; desperdicioirrecuperable yretales separados, warning secuencia incompleta.20JSnuevas+36carrusel+32panelesPASS; Edgeheadless sintético escritorio/móvil con captura real, sin layoutautenticado. JSproyectos preexistente falla71sinmutación; original intacto, importlegacydirty pendiente. Ver ../evidencias/CL-C1/README.md.
+--- a/docs/especialidades/DATABASE.md
++++ b/docs/especialidades/DATABASE.md
+@@ -175,3 +175,7 @@
+ 
+ ### 2026-11-20 09:58 — Verificación de arranque local
+ MySQLrecuperado con únicoarranque normal. Script tools/iniciar-checador.ps1 ahora exige configuraciónlocal validada y conexiónreal Laravel/PDO SELECT1/DATABASE/@@port antes y despuésHTTP200+5s; helper tools/verificar-mysql-local.php sin bootstrapproveedoresaplicación. QAguardas/lint aprobadas. APPCRASH0x80000003 confirmado Windows20nov09:52:08; causa interna pendiente, sinreparaciones. Detalle bitácora y docs/evidencias/MYSQL-ARRANQUE-20261120/verificacion.txt. NoSQLmodificación ni producción, no serviciosWindows. Configproductiva intacta.
++
++
++### 2026-11-20 10:14 — CL-C1
++Revisión /root/cl_c1_database: prioridad nueva cabe en configuracionJSON versionado; castsarray, create/update/DTO conservan campo, defaultcompatible. No requiere SQL ni esquema nuevo. No conexiones reales. SQLCLP1 previo no aplicado/persistenciaMySQL siguen pendientes. Ver ../evidencias/CL-C1/README.md.
+--- a/docs/agent-context/estado.md
++++ b/docs/agent-context/estado.md
+@@ -63,3 +63,7 @@
+ ## CL-P1 — Proyectos CutList · 2026-11-19 09:40
+ 
+ Código local implementado, parcialmente verificado. Propietario/Administradorweb; tablas independientes, snapshot/config/peso por proyecto yguardado versionado. Nuevas rutasweb/auth/CSRF sustituyen APIglobal de piezas/hojas; legadointacto, copia explícita soloAdmin. SQL manual preparado NO aplicado; Guardar/Cargar reales requieren esquema ypruebas MySQLaislado.42tests287assertions y146JS; visual conJSONsintético, noMySQL. Informes reales Backend/Frontend/Database/QA recibidos; Coordinación integra. Detalles/evidencias yarchivos en ../evidencias/CL-P1/README.md. SinGitpublicación niInfinityFree.
++
++
++## CL-C1 — 2026-11-20 10:14
++Correcciones locales de motor/prioridades/métricas implementadas;54PHP426aserciones y88JS aprobadas, navegador sintético real escritorio/móvil. Backend/Frontend/QA/Database internos entregaron informes. SinSQL/Gitpublicación/producción. Módulo parcialmente verificado: JSproyectos preexistente ypersistenciaCLP1 pendientes. Inventario/diff/evidencias en ../evidencias/CL-C1/README.md.

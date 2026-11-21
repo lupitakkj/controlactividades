@@ -1,0 +1,16 @@
+{
+  "archivos_preexistentes_comparados": 213,
+  "cambiados_autorizados": [
+    "app/Http/Controllers/CutListController.php",
+    "resources/views/cutlist/index.blade.php",
+    "docs/RIJAYA_BITACORA_CAMBIOS.md",
+    "docs/RIJAYA_HISTORIAL_MAESTRO.md",
+    "docs/especialidades/BACKEND.md",
+    "docs/especialidades/DATABASE.md",
+    "docs/especialidades/FRONTEND.md"
+  ],
+  "documentos_solo_append": true,
+  "indice_intacto": true,
+  "copias_temporales": "C:\\Users\\Ventas1\\AppData\\Local\\Temp\\rijaya-cl-s3-7gqhqwf9",
+  "copia_vista": "C:\\Users\\Ventas1\\AppData\\Local\\Temp\\rijaya-cl-s3-frontend-c60feca4-3611-4f7a-bab1-93261caeb4a2.blade.php"
+}

@@ -157,7 +157,7 @@
 
 
                             <p class="text-sm text-gray-500 mt-2">
-                                Puedes seleccionar uno o varios archivos Excel.
+                                Puedes seleccionar uno o varios archivos Excel de hasta 20 MB cada uno, sujetos a los límites de carga del servidor.
                             </p>
 
                         </div>

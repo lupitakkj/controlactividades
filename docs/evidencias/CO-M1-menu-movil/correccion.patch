@@ -1,0 +1,50 @@
+--- a/resources/views/layouts/app.blade.php
++++ b/resources/views/layouts/app.blade.php
+@@ -17,6 +17,12 @@
+     @vite(['resources/css/app.css', 'resources/js/app.js'])
+ 
+     <style>
++        /* Las capas de cada página permanecen debajo de la navegación global. */
++        .app-content {
++            position: relative;
++            z-index: 0;
++        }
++
+         /* =========================================================
+            LAYOUT MÓVIL
+            En celular el contenido aprovecha todo el ancho.
+@@ -70,7 +76,7 @@
+              CONTENIDO PRINCIPAL
+         ========================================================== --}}
+             <div
+-                class="min-h-screen min-w-0 transition-[margin] duration-300 ease-in-out"
++                class="app-content min-h-screen min-w-0 transition-[margin] duration-300 ease-in-out"
+                 :class="{
+                     'ml-64': sidebarOpen && !viewportMovil,
+                     'ml-16': !sidebarOpen && !viewportMovil,
+--- a/resources/views/layouts/navigation.blade.php
++++ b/resources/views/layouts/navigation.blade.php
+@@ -122,23 +122,6 @@
+ 
+ 
+ 
+-    @media (max-width: 768px) {
+-
+-        #sidebarMobileOverlay {
+-
+-            display: none;
+-
+-        }
+-
+-
+-
+-        #sidebarMobileOverlay.visible {
+-
+-            display: block;
+-
+-        }
+-
+-    }
+ </style>
+ 
+ 

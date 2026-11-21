@@ -1,0 +1,137 @@
+{
+  "entorno": "Edge headless, fixture sintético sin MySQL",
+  "red": "Solo127.0.0.1:18767; solicitudes externas bloqueadas",
+  "hoja_elegida": 1,
+  "estadisticas": {
+    "hojas_utilizadas": 1,
+    "area_hojas": 10000,
+    "area_piezas": 2000,
+    "area_retales": 7955,
+    "cantidad_retales_recuperables": 2,
+    "area_retales_recuperables": 7955,
+    "dimension_minima_retal_cm": 10,
+    "area_minima_retal_cm2": 100,
+    "area_sobrantes_no_recuperables": 0,
+    "cantidad_retales": 2,
+    "area_desperdicio": 45,
+    "porcentaje_aprovechamiento": 20,
+    "porcentaje_desperdicio": 0.45,
+    "porcentaje_retales_recuperables": 79.55,
+    "area_no_convertida": 8000,
+    "porcentaje_no_convertido": 80,
+    "detalle_hojas": [
+      {
+        "hoja_id": 1,
+        "hoja_numero": 1,
+        "etiqueta": "Prueba CL-C1",
+        "material_id": 1,
+        "material": "MDF SINTÉTICO",
+        "largo": 100,
+        "ancho": 100,
+        "area_hoja": 10000,
+        "area_piezas": 2000,
+        "area_retales": 7955,
+        "cantidad_retales": 2,
+        "cantidad_retales_recuperables": 2,
+        "area_retales_recuperables": 7955,
+        "dimension_minima_retal_cm": 10,
+        "area_minima_retal_cm2": 100,
+        "area_sobrantes_no_recuperables": 0,
+        "retales": [
+          {
+            "x": 50.3,
+            "y": 0,
+            "largo": 49.7,
+            "ancho": 100,
+            "area": 4970,
+            "recuperable": true,
+            "motivo_no_recuperable": null
+          },
+          {
+            "x": 0,
+            "y": 40.3,
+            "largo": 50,
+            "ancho": 59.7,
+            "area": 2985,
+            "recuperable": true,
+            "motivo_no_recuperable": null
+          }
+        ],
+        "area_desperdicio": 45,
+        "porcentaje_aprovechamiento": 20,
+        "porcentaje_desperdicio": 0.45,
+        "porcentaje_retales_recuperables": 79.55,
+        "area_no_convertida": 8000,
+        "porcentaje_no_convertido": 80,
+        "cantidad_piezas": 1,
+        "piezas": [
+          {
+            "pieza_id": 1,
+            "numero": 1,
+            "etiqueta": "Prueba CL-C1",
+            "largo": 50,
+            "ancho": 40,
+            "x": 0,
+            "y": 0,
+            "rotada": false,
+            "area": 2000
+          }
+        ]
+      }
+    ]
+  },
+  "lista_cortes": [
+    {
+      "hoja_id": 1,
+      "hoja_numero": 1,
+      "cantidad_cortes": 2,
+      "retales_protegidos": 2,
+      "retales_preservados": 2,
+      "cortes": [
+        {
+          "orden": 1,
+          "ruta": "Tablero",
+          "tipo": "vertical",
+          "descripcion": "Corte vertical (a lo ancho del tablero)",
+          "posicion": 50,
+          "distancia_borde_bloque": 50,
+          "desde_x": 50,
+          "desde_y": 0,
+          "hasta_x": 50,
+          "hasta_y": 100,
+          "longitud": 100,
+          "kerf": 0.3,
+          "bloque": {
+            "x": 0,
+            "y": 0,
+            "largo": 100,
+            "ancho": 100
+          }
+        },
+        {
+          "orden": 2,
+          "ruta": "Tablero &gt; lado izquierdo",
+          "tipo": "horizontal",
+          "descripcion": "Corte horizontal (a lo largo del tablero)",
+          "posicion": 40,
+          "distancia_borde_bloque": 40,
+          "desde_x": 0,
+          "desde_y": 40,
+          "hasta_x": 50,
+          "hasta_y": 40,
+          "longitud": 50,
+          "kerf": 0.3,
+          "bloque": {
+            "x": 0,
+            "y": 0,
+            "largo": 50,
+            "ancho": 100
+          }
+        }
+      ],
+      "lista_completa": true,
+      "bloques_pendientes_revision": []
+    }
+  ],
+  "errores": []
+}

@@ -1,0 +1,6 @@
+puerto	precarga_buffer
+3307	0
+usuarios
+12
+pedidos
+252

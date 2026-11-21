@@ -1,0 +1,3 @@
+CDP conectado; preparando navegación sintética
+Documento solicitado; esperando adaptador
+CL-SEQ1 Detalles OK: dos pasos visibles solo en Detalles; escritorio/móvil, sin MySQL.

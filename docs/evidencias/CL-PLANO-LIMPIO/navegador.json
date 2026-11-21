@@ -1,0 +1,536 @@
+{
+  "entorno": "Edge headless, fixture sintético sin MySQL",
+  "red": "Solo127.0.0.1:46447; solicitudes externas bloqueadas",
+  "hoja_elegida": 1,
+  "estadisticas": {
+    "hojas_utilizadas": 1,
+    "area_hojas": 37210,
+    "area_piezas": 33771,
+    "area_retales": 3424.21,
+    "cantidad_retales_recuperables": 2,
+    "area_retales_recuperables": 1595.78,
+    "dimension_minima_retal_cm": 10,
+    "area_minima_retal_cm2": 100,
+    "area_sobrantes_no_recuperables": 1828.43,
+    "cantidad_retales": 4,
+    "area_desperdicio": 1843.22,
+    "porcentaje_aprovechamiento": 90.76,
+    "porcentaje_desperdicio": 4.95,
+    "porcentaje_retales_recuperables": 4.29,
+    "area_no_convertida": 3439,
+    "porcentaje_no_convertido": 9.24,
+    "detalle_hojas": [
+      {
+        "hoja_id": 1,
+        "hoja_numero": 1,
+        "etiqueta": "Prueba CL-C1",
+        "material_id": 1,
+        "material": "MDF SINTÉTICO",
+        "largo": 305,
+        "ancho": 122,
+        "area_hoja": 37210,
+        "area_piezas": 33771,
+        "area_retales": 3424.21,
+        "cantidad_retales": 4,
+        "cantidad_retales_recuperables": 2,
+        "area_retales_recuperables": 1595.78,
+        "dimension_minima_retal_cm": 10,
+        "area_minima_retal_cm2": 100,
+        "area_sobrantes_no_recuperables": 1828.43,
+        "retales": [
+          {
+            "x": 0,
+            "y": 115.53,
+            "largo": 246.02,
+            "ancho": 6.47,
+            "area": 1591.75,
+            "recuperable": false,
+            "motivo_no_recuperable": "No cumple el lado mínimo de 10 cm o el área mínima de 100 cm²."
+          },
+          {
+            "x": 274.53,
+            "y": 82.01,
+            "largo": 28.52,
+            "ancho": 39.99,
+            "area": 1140.51,
+            "recuperable": true,
+            "motivo_no_recuperable": null
+          },
+          {
+            "x": 246.03,
+            "y": 106.02,
+            "largo": 28.49,
+            "ancho": 15.98,
+            "area": 455.27,
+            "recuperable": true,
+            "motivo_no_recuperable": null
+          },
+          {
+            "x": 303.06,
+            "y": 0,
+            "largo": 1.94,
+            "ancho": 122,
+            "area": 236.68,
+            "recuperable": false,
+            "motivo_no_recuperable": "No cumple el lado mínimo de 10 cm o el área mínima de 100 cm²."
+          }
+        ],
+        "area_desperdicio": 1843.22,
+        "porcentaje_aprovechamiento": 90.76,
+        "porcentaje_desperdicio": 4.95,
+        "porcentaje_retales_recuperables": 4.29,
+        "area_no_convertida": 3439,
+        "porcentaje_no_convertido": 9.24,
+        "cantidad_piezas": 12,
+        "piezas": [
+          {
+            "pieza_id": 1,
+            "numero": 1,
+            "etiqueta": "Pieza A",
+            "largo": 91.5,
+            "ancho": 53,
+            "x": 0,
+            "y": 0,
+            "rotada": false,
+            "area": 4849.5
+          },
+          {
+            "pieza_id": 1,
+            "numero": 2,
+            "etiqueta": "Pieza A",
+            "largo": 91.5,
+            "ancho": 53,
+            "x": 91.51,
+            "y": 0,
+            "rotada": false,
+            "area": 4849.5
+          },
+          {
+            "pieza_id": 1,
+            "numero": 3,
+            "etiqueta": "Pieza A",
+            "largo": 91.5,
+            "ancho": 53,
+            "x": 183.02,
+            "y": 0,
+            "rotada": false,
+            "area": 4849.5
+          },
+          {
+            "pieza_id": 1,
+            "numero": 4,
+            "etiqueta": "Pieza A",
+            "largo": 91.5,
+            "ancho": 53,
+            "x": 0,
+            "y": 53.01,
+            "rotada": false,
+            "area": 4849.5
+          },
+          {
+            "pieza_id": 1,
+            "numero": 5,
+            "etiqueta": "Pieza A",
+            "largo": 91.5,
+            "ancho": 53,
+            "x": 91.51,
+            "y": 53.01,
+            "rotada": false,
+            "area": 4849.5
+          },
+          {
+            "pieza_id": 1,
+            "numero": 6,
+            "etiqueta": "Pieza A",
+            "largo": 91.5,
+            "ancho": 53,
+            "x": 183.02,
+            "y": 53.01,
+            "rotada": false,
+            "area": 4849.5
+          },
+          {
+            "pieza_id": 2,
+            "numero": 1,
+            "etiqueta": "Pieza B",
+            "largo": 9.5,
+            "ancho": 82,
+            "x": 274.53,
+            "y": 0,
+            "rotada": true,
+            "area": 779
+          },
+          {
+            "pieza_id": 2,
+            "numero": 2,
+            "etiqueta": "Pieza B",
+            "largo": 9.5,
+            "ancho": 82,
+            "x": 284.04,
+            "y": 0,
+            "rotada": true,
+            "area": 779
+          },
+          {
+            "pieza_id": 2,
+            "numero": 3,
+            "etiqueta": "Pieza B",
+            "largo": 9.5,
+            "ancho": 82,
+            "x": 293.55,
+            "y": 0,
+            "rotada": true,
+            "area": 779
+          },
+          {
+            "pieza_id": 2,
+            "numero": 4,
+            "etiqueta": "Pieza B",
+            "largo": 82,
+            "ancho": 9.5,
+            "x": 0,
+            "y": 106.02,
+            "rotada": false,
+            "area": 779
+          },
+          {
+            "pieza_id": 2,
+            "numero": 5,
+            "etiqueta": "Pieza B",
+            "largo": 82,
+            "ancho": 9.5,
+            "x": 82.01,
+            "y": 106.02,
+            "rotada": false,
+            "area": 779
+          },
+          {
+            "pieza_id": 2,
+            "numero": 6,
+            "etiqueta": "Pieza B",
+            "largo": 82,
+            "ancho": 9.5,
+            "x": 164.02,
+            "y": 106.02,
+            "rotada": false,
+            "area": 779
+          }
+        ]
+      }
+    ]
+  },
+  "lista_cortes": [
+    {
+      "hoja_id": 1,
+      "hoja_numero": 1,
+      "cantidad_cortes": 15,
+      "retales_protegidos": 2,
+      "retales_preservados": 2,
+      "cortes": [
+        {
+          "orden": 1,
+          "ruta": "Tablero",
+          "tipo": "vertical",
+          "descripcion": "Corte vertical (a lo ancho del tablero)",
+          "posicion": 303.05,
+          "distancia_borde_bloque": 303.05,
+          "desde_x": 303.05,
+          "desde_y": 0,
+          "hasta_x": 303.05,
+          "hasta_y": 122,
+          "longitud": 122,
+          "kerf": 0.01,
+          "bloque": {
+            "x": 0,
+            "y": 0,
+            "largo": 305,
+            "ancho": 122
+          }
+        },
+        {
+          "orden": 2,
+          "ruta": "Tablero &gt; lado izquierdo",
+          "tipo": "vertical",
+          "descripcion": "Corte vertical (a lo ancho del tablero)",
+          "posicion": 274.52,
+          "distancia_borde_bloque": 274.52,
+          "desde_x": 274.52,
+          "desde_y": 0,
+          "hasta_x": 274.52,
+          "hasta_y": 122,
+          "longitud": 122,
+          "kerf": 0.01,
+          "bloque": {
+            "x": 0,
+            "y": 0,
+            "largo": 303.05,
+            "ancho": 122
+          }
+        },
+        {
+          "orden": 3,
+          "ruta": "Tablero &gt; lado izquierdo &gt; lado izquierdo",
+          "tipo": "horizontal",
+          "descripcion": "Corte horizontal (a lo largo del tablero)",
+          "posicion": 106.01,
+          "distancia_borde_bloque": 106.01,
+          "desde_x": 0,
+          "desde_y": 106.01,
+          "hasta_x": 274.52,
+          "hasta_y": 106.01,
+          "longitud": 274.52,
+          "kerf": 0.01,
+          "bloque": {
+            "x": 0,
+            "y": 0,
+            "largo": 274.52,
+            "ancho": 122
+          }
+        },
+        {
+          "orden": 4,
+          "ruta": "Tablero &gt; lado izquierdo &gt; lado izquierdo &gt; parte superior",
+          "tipo": "horizontal",
+          "descripcion": "Corte horizontal (a lo largo del tablero)",
+          "posicion": 53,
+          "distancia_borde_bloque": 53,
+          "desde_x": 0,
+          "desde_y": 53,
+          "hasta_x": 274.52,
+          "hasta_y": 53,
+          "longitud": 274.52,
+          "kerf": 0.01,
+          "bloque": {
+            "x": 0,
+            "y": 0,
+            "largo": 274.52,
+            "ancho": 106.01
+          }
+        },
+        {
+          "orden": 5,
+          "ruta": "Tablero &gt; lado izquierdo &gt; lado izquierdo &gt; parte superior &gt; parte superior",
+          "tipo": "vertical",
+          "descripcion": "Corte vertical (a lo ancho del tablero)",
+          "posicion": 183.01,
+          "distancia_borde_bloque": 183.01,
+          "desde_x": 183.01,
+          "desde_y": 0,
+          "hasta_x": 183.01,
+          "hasta_y": 53,
+          "longitud": 53,
+          "kerf": 0.01,
+          "bloque": {
+            "x": 0,
+            "y": 0,
+            "largo": 274.52,
+            "ancho": 53
+          }
+        },
+        {
+          "orden": 6,
+          "ruta": "Tablero &gt; lado izquierdo &gt; lado izquierdo &gt; parte superior &gt; parte superior &gt; lado izquierdo",
+          "tipo": "vertical",
+          "descripcion": "Corte vertical (a lo ancho del tablero)",
+          "posicion": 91.5,
+          "distancia_borde_bloque": 91.5,
+          "desde_x": 91.5,
+          "desde_y": 0,
+          "hasta_x": 91.5,
+          "hasta_y": 53,
+          "longitud": 53,
+          "kerf": 0.01,
+          "bloque": {
+            "x": 0,
+            "y": 0,
+            "largo": 183.01,
+            "ancho": 53
+          }
+        },
+        {
+          "orden": 7,
+          "ruta": "Tablero &gt; lado izquierdo &gt; lado izquierdo &gt; parte superior &gt; parte inferior",
+          "tipo": "vertical",
+          "descripcion": "Corte vertical (a lo ancho del tablero)",
+          "posicion": 183.01,
+          "distancia_borde_bloque": 183.01,
+          "desde_x": 183.01,
+          "desde_y": 53.01,
+          "hasta_x": 183.01,
+          "hasta_y": 106.01,
+          "longitud": 53,
+          "kerf": 0.01,
+          "bloque": {
+            "x": 0,
+            "y": 53.01,
+            "largo": 274.52,
+            "ancho": 53
+          }
+        },
+        {
+          "orden": 8,
+          "ruta": "Tablero &gt; lado izquierdo &gt; lado izquierdo &gt; parte superior &gt; parte inferior &gt; lado izquierdo",
+          "tipo": "vertical",
+          "descripcion": "Corte vertical (a lo ancho del tablero)",
+          "posicion": 91.5,
+          "distancia_borde_bloque": 91.5,
+          "desde_x": 91.5,
+          "desde_y": 53.01,
+          "hasta_x": 91.5,
+          "hasta_y": 106.01,
+          "longitud": 53,
+          "kerf": 0.01,
+          "bloque": {
+            "x": 0,
+            "y": 53.01,
+            "largo": 183.01,
+            "ancho": 53
+          }
+        },
+        {
+          "orden": 9,
+          "ruta": "Tablero &gt; lado izquierdo &gt; lado izquierdo &gt; parte inferior",
+          "tipo": "vertical",
+          "descripcion": "Corte vertical (a lo ancho del tablero)",
+          "posicion": 246.02,
+          "distancia_borde_bloque": 246.02,
+          "desde_x": 246.02,
+          "desde_y": 106.02,
+          "hasta_x": 246.02,
+          "hasta_y": 122,
+          "longitud": 15.98,
+          "kerf": 0.01,
+          "bloque": {
+            "x": 0,
+            "y": 106.02,
+            "largo": 274.52,
+            "ancho": 15.98
+          }
+        },
+        {
+          "orden": 10,
+          "ruta": "Tablero &gt; lado izquierdo &gt; lado izquierdo &gt; parte inferior &gt; lado izquierdo",
+          "tipo": "horizontal",
+          "descripcion": "Corte horizontal (a lo largo del tablero)",
+          "posicion": 115.52,
+          "distancia_borde_bloque": 9.5,
+          "desde_x": 0,
+          "desde_y": 115.52,
+          "hasta_x": 246.02,
+          "hasta_y": 115.52,
+          "longitud": 246.02,
+          "kerf": 0.01,
+          "bloque": {
+            "x": 0,
+            "y": 106.02,
+            "largo": 246.02,
+            "ancho": 15.98
+          }
+        },
+        {
+          "orden": 11,
+          "ruta": "Tablero &gt; lado izquierdo &gt; lado izquierdo &gt; parte inferior &gt; lado izquierdo &gt; parte superior",
+          "tipo": "vertical",
+          "descripcion": "Corte vertical (a lo ancho del tablero)",
+          "posicion": 164.01,
+          "distancia_borde_bloque": 164.01,
+          "desde_x": 164.01,
+          "desde_y": 106.02,
+          "hasta_x": 164.01,
+          "hasta_y": 115.52,
+          "longitud": 9.5,
+          "kerf": 0.01,
+          "bloque": {
+            "x": 0,
+            "y": 106.02,
+            "largo": 246.02,
+            "ancho": 9.5
+          }
+        },
+        {
+          "orden": 12,
+          "ruta": "Tablero &gt; lado izquierdo &gt; lado izquierdo &gt; parte inferior &gt; lado izquierdo &gt; parte superior &gt; lado izquierdo",
+          "tipo": "vertical",
+          "descripcion": "Corte vertical (a lo ancho del tablero)",
+          "posicion": 82,
+          "distancia_borde_bloque": 82,
+          "desde_x": 82,
+          "desde_y": 106.02,
+          "hasta_x": 82,
+          "hasta_y": 115.52,
+          "longitud": 9.5,
+          "kerf": 0.01,
+          "bloque": {
+            "x": 0,
+            "y": 106.02,
+            "largo": 164.01,
+            "ancho": 9.5
+          }
+        },
+        {
+          "orden": 13,
+          "ruta": "Tablero &gt; lado izquierdo &gt; lado derecho",
+          "tipo": "horizontal",
+          "descripcion": "Corte horizontal (a lo largo del tablero)",
+          "posicion": 82,
+          "distancia_borde_bloque": 82,
+          "desde_x": 274.53,
+          "desde_y": 82,
+          "hasta_x": 303.05,
+          "hasta_y": 82,
+          "longitud": 28.52,
+          "kerf": 0.01,
+          "bloque": {
+            "x": 274.53,
+            "y": 0,
+            "largo": 28.52,
+            "ancho": 122
+          }
+        },
+        {
+          "orden": 14,
+          "ruta": "Tablero &gt; lado izquierdo &gt; lado derecho &gt; parte superior",
+          "tipo": "vertical",
+          "descripcion": "Corte vertical (a lo ancho del tablero)",
+          "posicion": 293.54,
+          "distancia_borde_bloque": 19.01,
+          "desde_x": 293.54,
+          "desde_y": 0,
+          "hasta_x": 293.54,
+          "hasta_y": 82,
+          "longitud": 82,
+          "kerf": 0.01,
+          "bloque": {
+            "x": 274.53,
+            "y": 0,
+            "largo": 28.52,
+            "ancho": 82
+          }
+        },
+        {
+          "orden": 15,
+          "ruta": "Tablero &gt; lado izquierdo &gt; lado derecho &gt; parte superior &gt; lado izquierdo",
+          "tipo": "vertical",
+          "descripcion": "Corte vertical (a lo ancho del tablero)",
+          "posicion": 284.03,
+          "distancia_borde_bloque": 9.5,
+          "desde_x": 284.03,
+          "desde_y": 0,
+          "hasta_x": 284.03,
+          "hasta_y": 82,
+          "longitud": 82,
+          "kerf": 0.01,
+          "bloque": {
+            "x": 274.53,
+            "y": 0,
+            "largo": 19.01,
+            "ancho": 82
+          }
+        }
+      ],
+      "lista_completa": true,
+      "bloques_pendientes_revision": []
+    }
+  ],
+  "errores": []
+}

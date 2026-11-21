@@ -1,0 +1,1920 @@
+--- /dev/null
++++ b/app/Models/CutListProyecto.php
+@@ -0,0 +1,31 @@
++<?php
++
++namespace App\Models;
++
++use Illuminate\Database\Eloquent\Model;
++use Illuminate\Database\Eloquent\Relations\BelongsTo;
++use Illuminate\Database\Eloquent\Relations\HasMany;
++
++class CutListProyecto extends Model
++{
++    protected $table = 'cutlist_proyectos';
++
++    protected $fillable = ['usuario_id', 'nombre', 'descripcion', 'configuracion', 'version'];
++
++    protected $casts = ['usuario_id' => 'integer', 'configuracion' => 'array', 'version' => 'integer'];
++
++    public function propietario(): BelongsTo
++    {
++        return $this->belongsTo(User::class, 'usuario_id');
++    }
++
++    public function piezas(): HasMany
++    {
++        return $this->hasMany(CutListProyectoPieza::class, 'proyecto_id');
++    }
++
++    public function hojas(): HasMany
++    {
++        return $this->hasMany(CutListProyectoHoja::class, 'proyecto_id');
++    }
++}
+--- /dev/null
++++ b/app/Models/CutListProyectoPieza.php
+@@ -0,0 +1,20 @@
++<?php
++
++namespace App\Models;
++
++use Illuminate\Database\Eloquent\Model;
++use Illuminate\Database\Eloquent\Relations\BelongsTo;
++
++class CutListProyectoPieza extends Model
++{
++    protected $table = 'cutlist_proyecto_piezas';
++
++    protected $fillable = ['clave_local', 'largo', 'ancho', 'cantidad', 'material_id', 'material_nombre', 'material_espesor', 'etiqueta', 'direccion_grano', 'permitir_rotacion'];
++
++    protected $casts = ['clave_local' => 'integer', 'largo' => 'float', 'ancho' => 'float', 'cantidad' => 'integer', 'material_id' => 'integer', 'material_espesor' => 'float', 'permitir_rotacion' => 'boolean'];
++
++    public function proyecto(): BelongsTo
++    {
++        return $this->belongsTo(CutListProyecto::class, 'proyecto_id');
++    }
++}
+--- /dev/null
++++ b/app/Models/CutListProyectoHoja.php
+@@ -0,0 +1,20 @@
++<?php
++
++namespace App\Models;
++
++use Illuminate\Database\Eloquent\Model;
++use Illuminate\Database\Eloquent\Relations\BelongsTo;
++
++class CutListProyectoHoja extends Model
++{
++    protected $table = 'cutlist_proyecto_hojas';
++
++    protected $fillable = ['clave_local', 'largo', 'ancho', 'cantidad', 'material_id', 'material_nombre', 'material_espesor', 'etiqueta', 'peso_valor', 'peso_unidad'];
++
++    protected $casts = ['clave_local' => 'integer', 'largo' => 'float', 'ancho' => 'float', 'cantidad' => 'integer', 'material_id' => 'integer', 'material_espesor' => 'float', 'peso_valor' => 'float'];
++
++    public function proyecto(): BelongsTo
++    {
++        return $this->belongsTo(CutListProyecto::class, 'proyecto_id');
++    }
++}
+--- /dev/null
++++ b/app/Policies/CutListProyectoPolicy.php
+@@ -0,0 +1,25 @@
++<?php
++
++namespace App\Policies;
++
++use App\Models\CutListProyecto;
++use App\Models\User;
++
++class CutListProyectoPolicy
++{
++    public function isAdministrator(User $user): bool
++    {
++        return $user->hasRole('Administrador', 'web');
++    }
++
++    public function view(User $user, CutListProyecto $proyecto): bool
++    {
++        return (int) $user->getKey() > 0
++            && ((int) $user->getKey() === (int) $proyecto->usuario_id || $this->isAdministrator($user));
++    }
++
++    public function update(User $user, CutListProyecto $proyecto): bool
++    {
++        return $this->view($user, $proyecto);
++    }
++}
+--- /dev/null
++++ b/app/Services/CutListProjectService.php
+@@ -0,0 +1,267 @@
++<?php
++
++namespace App\Services;
++
++use App\Models\CutListProyecto;
++use App\Models\Hoja;
++use App\Models\Pieza;
++use App\Models\User;
++use App\Policies\CutListProyectoPolicy;
++use Illuminate\Contracts\Validation\Factory;
++use Illuminate\Support\Facades\DB;
++use Illuminate\Support\Facades\Validator;
++use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
++use Symfony\Component\HttpKernel\Exception\HttpException;
++
++class CutListProjectService
++{
++    public function validate(array $payload, bool $requireVersion = false, bool $draft = false, ?Factory $factory = null): array
++    {
++        if ($draft && (!isset($payload['nombre']) || (is_string($payload['nombre']) && trim($payload['nombre']) === ''))) {
++            $payload['nombre'] = 'Borrador';
++        }
++        $rules = [
++            'nombre' => ($draft ? 'sometimes' : 'required').'|string|max:150',
++            'descripcion' => 'nullable|string|max:3000',
++            'version' => ($requireVersion ? 'required' : 'sometimes').'|integer|min:1|max:4294967294',
++            'configuracion' => 'required|array:kerf,separar_materiales,considerar_grano,permitir_rotacion',
++            'configuracion.kerf' => 'required|numeric|min:0|max:5',
++            'configuracion.separar_materiales' => 'required|boolean',
++            'configuracion.considerar_grano' => 'required|boolean',
++            'configuracion.permitir_rotacion' => 'required|boolean',
++            'piezas' => 'present|array|max:200',
++            'hojas' => 'present|array|max:200',
++        ];
++        foreach (['piezas', 'hojas'] as $type) {
++            $extra = $type === 'piezas' ? 'direccion_grano,permitir_rotacion' : 'peso_valor,peso_unidad';
++            $rules[$type.'.*'] = 'array:id,largo,ancho,cantidad,material_id,material_nombre,material_espesor,etiqueta,'.$extra;
++            $rules[$type.'.*.id'] = 'required|integer|min:1|max:1000000|distinct';
++            $rules[$type.'.*.largo'] = 'required|numeric|min:0.01|max:100000|decimal:0,2';
++            $rules[$type.'.*.ancho'] = 'required|numeric|min:0.01|max:100000|decimal:0,2';
++            $rules[$type.'.*.cantidad'] = 'required|integer|min:1|max:'.($type === 'piezas' ? '2000' : '200');
++            $rules[$type.'.*.material_id'] = 'nullable|integer|min:1|max:9223372036854775807';
++            $rules[$type.'.*.material_nombre'] = 'required|string|max:150';
++            $rules[$type.'.*.material_espesor'] = 'nullable|numeric|min:0.0001|max:100000|decimal:0,4';
++            $rules[$type.'.*.etiqueta'] = 'nullable|string|max:150';
++        }
++        $rules['piezas.*.direccion_grano'] = 'required|in:horizontal,vertical,indiferente';
++        $rules['piezas.*.permitir_rotacion'] = 'required|boolean';
++        $rules['hojas.*.peso_valor'] = 'nullable|numeric|min:0.000001|max:1000000|decimal:0,6';
++        $rules['hojas.*.peso_unidad'] = 'nullable|in:kg_hoja,kg_m2';
++        $validator = $factory ? $factory->make($payload, $rules) : Validator::make($payload, $rules);
++        $validator->after(function ($validator) use ($payload) {
++            foreach (array_diff(array_keys($payload), ['nombre', 'descripcion', 'version', 'configuracion', 'piezas', 'hojas', '_token']) as $field) {
++                $validator->errors()->add((string) $field, 'Campo no permitido. El propietario lo determina la sesión.');
++            }
++            foreach (['piezas' => 2000, 'hojas' => 200] as $type => $limit) {
++                $total = 0;
++                foreach (is_array($payload[$type] ?? null) ? $payload[$type] : [] as $index => $row) {
++                    if (!is_array($row)) {
++                        continue;
++                    }
++                    $total += is_numeric($row['cantidad'] ?? null) ? (float) $row['cantidad'] : 0;
++                    foreach (['largo', 'ancho', 'material_espesor', 'peso_valor'] as $field) {
++                        if (isset($row[$field]) && is_numeric($row[$field]) && !is_finite((float) $row[$field])) {
++                            $validator->errors()->add("$type.$index.$field", 'El valor debe ser finito.');
++                        }
++                    }
++                    if ($type === 'hojas' && (($row['peso_valor'] ?? null) === null) !== (($row['peso_unidad'] ?? null) === null)) {
++                        $validator->errors()->add("hojas.$index.peso_valor", 'Indica valor y unidad de peso juntos, o deja ambos vacíos.');
++                    }
++                }
++                if ($total > $limit) {
++                    $validator->errors()->add($type, "Se permiten como máximo $limit unidades en total.");
++                }
++            }
++        });
++        $data = $validator->validate();
++        $data['nombre'] = trim($data['nombre'] ?? 'Borrador');
++        if ($data['nombre'] === '') {
++            // No permite nombres que solo contienen espacios tras normalizar.
++            $validator->errors()->add('nombre', 'Escribe un nombre de proyecto.');
++            throw new \Illuminate\Validation\ValidationException($validator);
++        }
++        $data['descripcion'] = $data['descripcion'] ?? null;
++        $data['configuracion'] = [
++            'kerf' => (float) $data['configuracion']['kerf'],
++            'separar_materiales' => (bool) $data['configuracion']['separar_materiales'],
++            'considerar_grano' => (bool) $data['configuracion']['considerar_grano'],
++            'permitir_rotacion' => (bool) $data['configuracion']['permitir_rotacion'],
++        ];
++        foreach (['piezas', 'hojas'] as $type) {
++            $data[$type] = array_values(array_map(function ($row) use ($type) {
++                $normalized = [
++                    'id' => (int) $row['id'], 'largo' => (float) $row['largo'], 'ancho' => (float) $row['ancho'],
++                    'cantidad' => (int) $row['cantidad'], 'material_id' => isset($row['material_id']) ? (int) $row['material_id'] : null,
++                    'material_nombre' => $row['material_nombre'], 'material_espesor' => isset($row['material_espesor']) ? (float) $row['material_espesor'] : null,
++                    'etiqueta' => $row['etiqueta'] ?? null,
++                ];
++                return $type === 'piezas'
++                    ? $normalized + ['direccion_grano' => $row['direccion_grano'], 'permitir_rotacion' => (bool) $row['permitir_rotacion']]
++                    : $normalized + ['peso_valor' => isset($row['peso_valor']) ? (float) $row['peso_valor'] : null, 'peso_unidad' => $row['peso_unidad'] ?? null];
++            }, $data[$type]));
++        }
++        return $data;
++    }
++
++    public function list(User $user, string $search = ''): array
++    {
++        $query = $this->accessible($user)->with('propietario:id,name');
++        if ($search !== '') {
++            $query->where('nombre', 'like', '%'.addcslashes($search, '%_\\').'%');
++        }
++        return $query->orderByDesc('updated_at')->orderByDesc('id')->limit(200)->get()->map(fn ($project) => $this->header($project))->all();
++    }
++
++    public function load(User $user, int $id): array
++    {
++        // Mantener cabecera, versión e hijos en la misma lectura coherente.
++        // El guardado toma lockForUpdate sobre esa misma cabecera.
++        return DB::transaction(fn () => $this->dto(
++            $this->accessible($user)->sharedLock()->with(['propietario:id,name', 'piezas', 'hojas'])->findOrFail($id)
++        ));
++    }
++
++    public function create(User $user, array $data): array
++    {
++        return DB::transaction(function () use ($user, $data) {
++            $project = CutListProyecto::create([
++                'usuario_id' => $user->getKey(), 'nombre' => $data['nombre'], 'descripcion' => $data['descripcion'],
++                'configuracion' => $data['configuracion'], 'version' => 1,
++            ]);
++            $this->replaceRows($project, $data);
++            return $this->dto($project->load(['propietario:id,name', 'piezas', 'hojas']));
++        });
++    }
++
++    public function update(User $user, int $id, array $data): array
++    {
++        return DB::transaction(function () use ($user, $id, $data) {
++            $project = $this->accessible($user)->lockForUpdate()->findOrFail($id);
++            if ((int) $project->version !== (int) $data['version']) {
++                throw new ConflictHttpException('El proyecto cambió en otra sesión. Recarga o guarda una copia.');
++            }
++            $project->fill(['nombre' => $data['nombre'], 'descripcion' => $data['descripcion'], 'configuracion' => $data['configuracion'], 'version' => $project->version + 1]);
++            $project->save();
++            $this->replaceRows($project, $data);
++            return $this->dto($project->load(['propietario:id,name', 'piezas', 'hojas']));
++        });
++    }
++
++    private function accessible(User $user)
++    {
++        $query = CutListProyecto::query();
++        if (!(new CutListProyectoPolicy)->isAdministrator($user)) {
++            $query->where('usuario_id', $user->getKey());
++        }
++        return $query;
++    }
++
++    private function replaceRows(CutListProyecto $project, array $data): void
++    {
++        foreach (['piezas', 'hojas'] as $type) {
++            // La relación impone proyecto_id; nunca se localizan hijos por ID global.
++            $project->{$type}()->delete();
++            foreach ($data[$type] as $row) {
++                $row['clave_local'] = $row['id'];
++                unset($row['id']);
++                $project->{$type}()->create($row);
++            }
++        }
++    }
++
++    private function header(CutListProyecto $project): array
++    {
++        return [
++            'id' => (int) $project->getKey(), 'usuario_id' => (int) $project->usuario_id,
++            'propietario' => ['id' => (int) $project->usuario_id, 'nombre' => $project->propietario?->name],
++            'nombre' => $project->nombre, 'descripcion' => $project->descripcion, 'version' => (int) $project->version,
++            'updated_at' => $project->updated_at?->toIso8601String(),
++        ];
++    }
++
++    public function dto(CutListProyecto $project): array
++    {
++        $result = $this->header($project) + ['configuracion' => $project->configuracion];
++        foreach (['piezas', 'hojas'] as $type) {
++            $result[$type] = $project->{$type}->sortBy('clave_local')->values()->map(function ($row) use ($type) {
++                $fields = ['largo', 'ancho', 'cantidad', 'material_id', 'material_nombre', 'material_espesor', 'etiqueta'];
++                $fields = array_merge($fields, $type === 'piezas' ? ['direccion_grano', 'permitir_rotacion'] : ['peso_valor', 'peso_unidad']);
++                return ['id' => (int) $row->clave_local] + $row->only($fields);
++            })->all();
++        }
++        return $result;
++    }
++
++    public function optimizerInput(array $data): array
++    {
++        $identities = [];
++        $convert = function (array $row) use (&$identities) {
++            // La instantánea define la identidad; no mezcla materiales ausentes
++            // del catálogo ni espesores históricos distintos con ID coincidente.
++            $signature = json_encode([$row['material_id'], $row['material_nombre'], $row['material_espesor']], JSON_THROW_ON_ERROR);
++            $identities[$signature] ??= count($identities) + 1;
++            return (object) [
++                'id' => $row['id'], 'largo' => $row['largo'], 'ancho' => $row['ancho'], 'cantidad' => $row['cantidad'],
++                'material_id' => $identities[$signature],
++                'material' => (object) ['nombre' => $row['material_nombre'], 'espesor' => $row['material_espesor']],
++                'etiqueta' => $row['etiqueta'], 'direccion_grano' => $row['direccion_grano'] ?? 'indiferente',
++                'permitir_rotacion' => $row['permitir_rotacion'] ?? false,
++            ];
++        };
++        $pieces = array_map($convert, $data['piezas']);
++        $sheets = array_map($convert, $data['hojas']);
++        $weights = [];
++        foreach ($data['hojas'] as $row) {
++            if ($row['peso_valor'] !== null) {
++                $weights[$row['id']] = ['valor' => $row['peso_valor'], 'unidad' => $row['peso_unidad']];
++            }
++        }
++        return [$pieces, $sheets, $data['configuracion'], $weights];
++    }
++
++    /** Lectura explícita del legado: devuelve solo un borrador, nunca lo guarda. */
++    public function legacyDraft(User $user): array
++    {
++        if (!(new CutListProyectoPolicy)->isAdministrator($user)) {
++            throw new HttpException(403, 'Solo Administrador puede copiar los datos anteriores de CutList.');
++        }
++
++        $pieces = Pieza::with('material')->where('activo', 1)->orderBy('id')->limit(201)->get();
++        $sheets = Hoja::with('material')->where('cantidad', '>', 0)->orderBy('id')->limit(201)->get();
++        if ($pieces->count() > 200 || $sheets->count() > 200) {
++            throw new HttpException(422, 'Los datos anteriores superan 200 filas por tipo. No se copió una parte ni se guardó ningún proyecto.');
++        }
++
++        $convert = function ($row, int $index, bool $piece): array {
++            if (!$row->material) {
++                throw new HttpException(422, 'Hay datos anteriores sin material de referencia. Revisa el catálogo antes de copiar; no se guardó ningún proyecto.');
++            }
++            $snapshot = [
++                'id' => $index + 1,
++                'largo' => (float) $row->largo,
++                'ancho' => (float) $row->ancho,
++                'cantidad' => (int) $row->cantidad,
++                'material_id' => (int) $row->material_id,
++                'material_nombre' => $row->material->nombre,
++                'material_espesor' => $row->material->espesor === null ? null : (float) $row->material->espesor,
++                'etiqueta' => $row->etiqueta,
++            ];
++
++            return $piece
++                ? $snapshot + ['direccion_grano' => $row->direccion_grano, 'permitir_rotacion' => (bool) $row->permitir_rotacion]
++                : $snapshot + ['peso_valor' => null, 'peso_unidad' => null];
++        };
++        $draft = [
++            'nombre' => 'Datos anteriores de CutList',
++            'descripcion' => null,
++            'configuracion' => ['kerf' => 0.3, 'separar_materiales' => true, 'considerar_grano' => true, 'permitir_rotacion' => true],
++            'piezas' => $pieces->values()->map(fn ($row, $index) => $convert($row, $index, true))->all(),
++            'hojas' => $sheets->values()->map(fn ($row, $index) => $convert($row, $index, false))->all(),
++        ];
++
++        // Validación completa también rechaza totales excesivos y datos incompatibles,
++        // sin truncarlos ni modificar las tablas originales.
++        return $this->validate($draft) + ['id' => null, 'version' => null, 'usuario_id' => null, 'propietario' => null];
++    }
++}
+--- /dev/null
++++ b/app/Http/Controllers/CutListProyectoController.php
+@@ -0,0 +1,125 @@
++<?php
++
++namespace App\Http\Controllers;
++
++use App\Models\User;
++use App\Services\CutListMaterialSummary;
++use App\Services\CutListOptimizer;
++use App\Services\CutListProjectService;
++use Illuminate\Database\QueryException;
++use Illuminate\Http\JsonResponse;
++use Illuminate\Http\Request;
++use Symfony\Component\HttpKernel\Exception\HttpException;
++
++class CutListProyectoController extends Controller
++{
++    public function __construct(private CutListProjectService $projects)
++    {
++    }
++
++    public function index(Request $request): JsonResponse
++    {
++        $user = $this->user($request);
++        $search = $request->query('q', '');
++        if (!is_string($search) || mb_strlen($search) > 150) {
++            return $this->json(['success' => false, 'message' => 'La búsqueda debe tener como máximo 150 caracteres.'], 422);
++        }
++
++        return $this->storage(fn () => $this->json([
++            'success' => true,
++            'data' => $this->projects->list($user, trim($search)),
++            'meta' => ['limite' => 200, 'orden' => 'actualizados_recientes'],
++        ]));
++    }
++
++    public function store(Request $request): JsonResponse
++    {
++        $user = $this->user($request);
++        $data = $this->projects->validate($request->all());
++
++        return $this->storage(fn () => $this->json([
++            'success' => true,
++            'data' => $this->projects->create($user, $data),
++        ], 201));
++    }
++
++    public function show(Request $request, int $proyecto): JsonResponse
++    {
++        $user = $this->user($request);
++
++        return $this->storage(fn () => $this->json([
++            'success' => true,
++            'data' => $this->projects->load($user, $proyecto),
++        ]));
++    }
++
++    public function update(Request $request, int $proyecto): JsonResponse
++    {
++        $user = $this->user($request);
++        $data = $this->projects->validate($request->all(), requireVersion: true);
++
++        return $this->storage(fn () => $this->json([
++            'success' => true,
++            'data' => $this->projects->update($user, $proyecto, $data),
++        ]));
++    }
++
++    public function optimizar(Request $request, CutListOptimizer $optimizer): JsonResponse
++    {
++        $this->user($request);
++        $data = $this->projects->validate($request->all(), draft: true);
++        [$pieces, $sheets, $config, $weights] = $this->projects->optimizerInput($data);
++        $result = $optimizer->optimizar($pieces, $sheets, $config);
++        $result['resumen_materiales'] = (new CutListMaterialSummary)->summarize($result, $weights);
++
++        return $this->json(['success' => true, 'resultado' => $result]);
++    }
++
++    public function importarLegado(Request $request): JsonResponse
++    {
++        $user = $this->user($request);
++
++        return $this->storage(fn () => $this->json([
++            'success' => true,
++            'data' => $this->projects->legacyDraft($user),
++        ]));
++    }
++
++    private function user(Request $request): User
++    {
++        $user = $request->user();
++        if (!$user instanceof User || (int) $user->getKey() <= 0) {
++            throw new HttpException(401, 'Inicia sesión para usar proyectos de CutList.');
++        }
++
++        return $user;
++    }
++
++    private function storage(callable $action): JsonResponse
++    {
++        try {
++            return $action();
++        } catch (QueryException $error) {
++            if (($error->errorInfo[1] ?? null) === 1146 || (string) $error->getCode() === '42S02') {
++                return $this->json([
++                    'success' => false,
++                    'message' => 'La estructura de proyectos está pendiente de aplicar. Conserva el borrador y solicita la aplicación del SQL revisado.',
++                    'code' => 'cutlist_project_schema_pending',
++                ], 503);
++            }
++
++            // No devolver SQL, bindings o detalles del servidor aunque APP_DEBUG esté activo.
++            // El middleware de auditoría conserva el estado HTTP, sin añadir aquí el payload.
++            return $this->json([
++                'success' => false,
++                'message' => 'No se pudo completar la operación de almacenamiento. Conserva el borrador y solicita una revisión.',
++                'code' => 'cutlist_project_storage_error',
++            ], 500);
++        }
++    }
++
++    private function json(array $payload, int $status = 200): JsonResponse
++    {
++        return new JsonResponse($payload, $status, ['Cache-Control' => 'private, no-store']);
++    }
++}
+--- a/resources/views/cutlist/index.blade.php
++++ b/resources/views/cutlist/index.blade.php
+@@ -4,8 +4,264 @@
+ <head>
+     <meta charset="UTF-8">
+     <meta name="viewport" content="width=device-width, initial-scale=1.0">
++    <meta name="csrf-token" content="{{ csrf_token() }}">
+ 
+     <title>CutList Optimizer</title>
++
++
++    <script>
++    // CL-P1: borrador privado en memoria; nunca usa las tablas globales de piezas/hojas.
++    (() => {
++        const originalFetch = window.fetch.bind(window);
++        const defaults = { kerf: .3, separar_materiales: true, considerar_grano: true, permitir_rotacion: true };
++        const clone = value => JSON.parse(JSON.stringify(value));
++        const escapeText = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
++        let draft = { id: null, nombre: '', descripcion: '', version: null, configuracion: clone(defaults), piezas: [], hojas: [] };
++        let materials = [];
++        let nextLocal = { piezas: 1, hojas: 1 };
++        let dirty = false, busy = false, loading = false;
++        let mutationEpoch = 0;
++        const pending = new Set();
++        const csrf = () => document.querySelector('meta[name="csrf-token"]')?.content || '';
++        const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: {'Content-Type':'application/json'} });
++        const field = id => document.getElementById(id);
++        function message(text, conflict = false) {
++            const node = field('cutlist-project-message'); if (node) node.textContent = text;
++            const copy = field('cutlist-project-conflict-copy'); if (copy) copy.hidden = !conflict;
++        }
++        function render() {
++            if (!field('cutlist-project-state')) return;
++            for (const id of ['cutlist-project-name','cutlist-project-description']) field(id).disabled = busy;
++            const panel = field('cutlist-config-panel');
++            if (panel) { panel.inert = busy; panel.setAttribute('aria-busy',String(busy)); }
++            field('cutlist-project-state').textContent = busy ? 'Procesando…' : dirty ? 'Cambios sin guardar' : draft.id ? `Guardado · versión ${draft.version}` : 'Proyecto nuevo sin guardar';
++            field('cutlist-project-active').textContent = draft.id
++                ? `Proyecto ${draft.id}${draft.propietario?.nombre ? ` · Propietario: ${draft.propietario.nombre}` : ''}` : 'Proyecto nuevo';
++            for (const id of ['cutlist-project-save','cutlist-project-copy','cutlist-project-load','cutlist-project-new','cutlist-project-import-legacy','cutlist-project-conflict-copy']) {
++                if (field(id)) field(id).disabled = busy;
++            }
++        }
++        function changed() { if (!loading) { dirty = true; mutationEpoch++; render(); } }
++        function viewRow(row) {
++            const output = clone(row);
++            output.material = { id: row.material_id, nombre: row.material_nombre, espesor: row.material_espesor ?? null };
++            output.activo = true;
++            return output;
++        }
++        function payload() {
++            const result = clone(draft);
++            result.nombre = field('cutlist-project-name')?.value.trim() ?? result.nombre;
++            result.descripcion = field('cutlist-project-description')?.value.trim() ?? result.descripcion;
++            result.configuracion = window.obtenerConfiguracionCutList?.() || result.configuracion;
++            const weights = window.obtenerPesosHojasCutList?.() || {};
++            result.hojas.forEach(sheet => {
++                const value = weights[sheet.id];
++                sheet.peso_valor = value ? Number(value.valor) : null;
++                sheet.peso_unidad = value?.unidad ?? null;
++            });
++            return { nombre: result.nombre, descripcion: result.descripcion || null, configuracion: result.configuracion,
++                piezas: result.piezas, hojas: result.hojas, ...(result.version === null ? {} : {version: result.version}) };
++        }
++        async function request(url, options = {}) {
++            const headers = new Headers(options.headers || {});
++            headers.set('Accept','application/json');
++            if (options.body) headers.set('Content-Type','application/json');
++            if ((options.method || 'GET').toUpperCase() !== 'GET') headers.set('X-CSRF-TOKEN',csrf());
++            const response = await originalFetch(url,{...options,headers,credentials:'same-origin'});
++            let result;
++            try { result = await response.json(); } catch (_) { throw new Error('Respuesta no válida. Comprueba la sesión y vuelve a intentar; el borrador sigue abierto.'); }
++            if (!response.ok || result.success === false) {
++                const error = new Error(response.status === 401 || response.status === 419
++                    ? 'La sesión venció. Conserva el borrador y vuelve a iniciar sesión en otra pestaña.'
++                    : Object.values(result.errors || {}).flat().join(' ') || result.message || 'No se pudo completar la operación.');
++                error.status = response.status; throw error;
++            }
++            return result;
++        }
++        async function refreshRows() {
++            // Las dos funciones usan exclusivamente el adaptador local instalado abajo.
++            await window.cargarHojas?.();
++            await window.cargarPiezas?.();
++        }
++        async function adopt(project) {
++            loading = true;
++            try {
++                draft = clone(project);
++                draft.piezas ||= []; draft.hojas ||= [];
++                nextLocal = Object.fromEntries(['piezas','hojas'].map(type=>[type,Math.max(0,...draft[type].map(row=>Number(row.id)))+1]));
++                field('cutlist-project-name').value = draft.nombre || '';
++                field('cutlist-project-description').value = draft.descripcion || '';
++                window.aplicarConfiguracionProyectoCutList?.(draft.configuracion || defaults);
++                const weights = {};
++                draft.hojas.forEach(sheet => { if (sheet.peso_valor !== null && sheet.peso_valor !== undefined && sheet.peso_unidad) weights[sheet.id] = {valor:Number(sheet.peso_valor),unidad:sheet.peso_unidad}; });
++                window.setCutlistProjectWeights?.(weights);
++                const result = field('resultado-optimizacion');
++                if (result) {
++                    result.replaceChildren();
++                    const note = document.createElement('p'); note.className = 'empty-state'; note.textContent = 'Proyecto cargado. Optimiza para generar sus planos.'; result.append(note);
++                    delete result._cutlistCarousel;
++                }
++                document.body.classList.remove('cutlist-plan-open');
++                await refreshRows();
++                dirty = false; mutationEpoch++; message(''); render();
++            } finally { loading = false; }
++        }
++        async function save(asCopy = false) {
++            if (busy) return false;
++            busy = true; message(''); render();
++            try {
++                await Promise.all([...pending]);
++                const data = payload();
++                if (!data.nombre) { message('Escribe un nombre para guardar el proyecto.'); field('cutlist-project-name').focus(); return false; }
++                if (asCopy) { data.nombre = `${data.nombre.slice(0,141)} (copia)`; delete data.version; }
++                const epoch = mutationEpoch;
++                const endpoint = draft.id && !asCopy ? `/cutlist/proyectos/${draft.id}` : '/cutlist/proyectos';
++                const result = await request(endpoint,{method:draft.id && !asCopy ? 'PUT' : 'POST',body:JSON.stringify(data)});
++                // No reemplazar cambios hechos mientras la red estaba guardando.
++                const unchanged = mutationEpoch === epoch;
++                if (unchanged) await adopt(result.data);
++                else { draft.id=result.data.id; draft.version=result.data.version; draft.propietario=result.data.propietario; dirty=true; }
++                message(unchanged ? 'Proyecto guardado.' : 'Se guardó la versión enviada; hay cambios posteriores pendientes.');
++                return true;
++            } catch (error) {
++                message(error.status === 409 ? 'Otra pestaña guardó una versión más reciente. Puedes cancelar, cargar la versión actual o guardar tus cambios como copia.' : error.message,error.status === 409);
++                return false;
++            } finally { busy = false; render(); }
++        }
++        async function allowLeave() {
++            if (busy) return false;
++            try { await Promise.all([...pending]); }
++            catch (error) { message(error.message || 'Termina la edición pendiente antes de cambiar proyecto.'); return false; }
++            if (!dirty) return true;
++            const dialog = field('cutlist-project-unsaved');
++            const choice = await new Promise(resolve => {
++                const close = value => { dialog.close(); dialog.removeEventListener('click',click); dialog.removeEventListener('cancel',cancel); resolve(value); };
++                const click = event => { const button=event.target.closest('[data-project-choice]'); if(button) close(button.dataset.projectChoice); };
++                const cancel = event => {event.preventDefault(); close('cancel');};
++                dialog.addEventListener('click',click); dialog.addEventListener('cancel',cancel); dialog.showModal();
++            });
++            return choice === 'discard' || (choice === 'save' && await save() && !dirty);
++        }
++        async function loadSelected() {
++            if (busy) return;
++            const picker = field('cutlist-project-picker');
++            const id = field('cutlist-project-list').value;
++            if (!id) return;
++            picker.close();
++            if (!await allowLeave()) return;
++            busy=true; render();
++            try { const result=await request(`/cutlist/proyectos/${encodeURIComponent(id)}`); await adopt(result.data); }
++            catch(error){message(error.message);}
++            finally{busy=false;render();}
++        }
++        let listEpoch = 0;
++        async function refreshPicker() {
++            const epoch = ++listEpoch;
++            const list=field('cutlist-project-list');
++            list.replaceChildren(); field('cutlist-project-picker-message').textContent='Cargando…';
++            field('cutlist-project-picker-open').disabled=true;
++            try {
++                const search = field('cutlist-project-search').value.trim();
++                const result=await request('/cutlist/proyectos'+(search ? '?q='+encodeURIComponent(search) : ''));
++                if (epoch !== listEpoch) return;
++                for(const project of result.data || []) {
++                    const option=document.createElement('option');option.value=String(project.id);
++                    option.textContent=`${project.nombre} · ${project.propietario?.nombre || 'Propietario'} · v${project.version}`;list.append(option);
++                }
++                const limit=Number(result.meta?.limite || 200);
++                field('cutlist-project-picker-message').textContent=list.options.length ? `Selecciona un proyecto. Se muestran hasta ${limit} recientes; usa la búsqueda para localizar otros.` : 'No hay proyectos disponibles para esta búsqueda.';
++                field('cutlist-project-picker-open').disabled=!list.options.length;
++            } catch(error){if(epoch === listEpoch){field('cutlist-project-picker-message').textContent=error.message;field('cutlist-project-picker-open').disabled=true;}}
++        }
++        async function showPicker() {
++            if (busy || field('cutlist-project-picker').open) return;
++            field('cutlist-project-search').value='';
++            field('cutlist-project-picker').showModal();
++            await refreshPicker();
++        }
++        async function importLegacy() {
++            if (busy || !await allowLeave()) return;
++            busy=true; message(''); render();
++            try {
++                const result=await request('/cutlist/proyectos/importar-legado',{method:'POST'});
++                await adopt(result.data);
++                changed();
++                message('Datos anteriores copiados al borrador. Revisa y pulsa Guardar proyecto para conservar esta copia; los originales no se modificaron.');
++            } catch(error) { message(error.status === 403 ? 'Esta acción está disponible únicamente para Administrador. El borrador se conserva.' : error.message); }
++            finally { busy=false; render(); }
++        }
++        async function catalog() {
++            if (!materials.length) { const response=await originalFetch('/api/materiales',{headers:{Accept:'application/json'},credentials:'same-origin'}); const result=await response.json(); if(!response.ok)throw Error('No se pudo consultar el catálogo de materiales.');materials=result.data||[]; }
++            return materials;
++        }
++        async function editLocal(type,id,method,input) {
++            if (busy && method !== 'GET') return json({success:false,message:'Espera a que termine el guardado o la carga del proyecto.'},423);
++            const list=draft[type]; const existing=list.find(row=>Number(row.id)===id);
++            if(method==='GET')return json({success:true,data:id===null?list.map(viewRow):existing?viewRow(existing):null},id!==null&&!existing?404:200);
++            if(method==='DELETE') {if(!existing)return json({success:false,message:'Fila no encontrada.'},404);draft[type]=list.filter(row=>row!==existing);changed();return json({success:true});}
++            if(!['POST','PUT'].includes(method))return json({success:false},405);
++            if(method==='PUT'&&!existing)return json({success:false,message:'Fila no encontrada.'},404);
++            const row={...(existing||{}),...input};
++            const materialId=Number(row.material_id);
++            if(!existing || Number(existing.material_id)!==materialId) {
++                const material=(await catalog()).find(item=>Number(item.id)===materialId);
++                if(!material)return json({success:false,message:'Selecciona un material válido.'},422);
++                row.material_id=materialId;row.material_nombre=material.nombre;row.material_espesor=material.espesor??null;
++            }
++            for(const name of ['largo','ancho','cantidad']) {
++                row[name]=Number(row[name]);
++                if(!Number.isFinite(row[name])||row[name]<=0||(name==='cantidad'&&!Number.isInteger(row[name])))return json({success:false,message:'Dimensiones y cantidad deben ser positivas.'},422);
++            }
++            row.etiqueta=String(row.etiqueta??'');
++            row.id=existing?.id ?? nextLocal[type]++;
++            if(type==='piezas'){row.permitir_rotacion=Boolean(row.permitir_rotacion);row.direccion_grano ||= 'indiferente';}
++            delete row.material; delete row.activo;
++            if(existing)list[list.indexOf(existing)]=row;else list.push(row);
++            changed();return json({success:true,data:viewRow(row)},method==='POST'?201:200);
++        }
++        window.fetch = async (resource,options={}) => {
++            const url=new URL(typeof resource==='string'?resource:resource.url,window.location.href);
++            if(url.origin!==window.location.origin)return originalFetch(resource,options);
++            const method=(options.method||resource?.method||'GET').toUpperCase();
++            const match=url.pathname.match(/^\/api\/(piezas|hojas)(?:\/(\d+))?\/?$/);
++            if(match) {
++                let input={};try{input=options.body?JSON.parse(options.body):{};}catch(_){return json({success:false,message:'Datos inválidos.'},422);}
++                const work=editLocal(match[1],match[2]?Number(match[2]):null,method,input);
++                if(method!=='GET'){pending.add(work);work.then(()=>pending.delete(work),()=>pending.delete(work));}
++                return work;
++            }
++            if(url.pathname==='/api/cutlist/optimizar') {
++                await Promise.all([...pending]);
++                try { const result=await request('/cutlist/proyectos/optimizar',{method:'POST',body:JSON.stringify(payload())});
++                    // El renderer heredado usa innerHTML. Escapar solo su copia de presentación.
++                    const present = value => typeof value === 'string' ? escapeText(value) : Array.isArray(value) ? value.map(present) : value && typeof value === 'object' ? Object.fromEntries(Object.entries(value).map(([key,item])=>[key,present(item)])) : value;
++                    return json({...result,resultado:{...present(result.resultado),resumen_materiales:result.resultado?.resumen_materiales}}); }
++                catch(error){return json({success:false,message:error.message},error.status||500);}
++            }
++            const headers=new Headers(options.headers||{});
++            if(!['GET','HEAD'].includes(method))headers.set('X-CSRF-TOKEN',csrf());
++            const response=await originalFetch(resource,{...options,headers,credentials:'same-origin'});
++            if(url.pathname==='/api/materiales' && method==='GET' && response.ok){try{const result=await response.clone().json();materials=result.data||[];}catch(_){}}
++            return response;
++        };
++        window.cutlistProjects = {changed, payload, save, adopt, state:()=>clone(draft), isDirty:()=>dirty, escapeText};
++        window.addEventListener('beforeunload',event=>{if(dirty){event.preventDefault();event.returnValue='';}});
++        document.addEventListener('DOMContentLoaded',()=>{
++            field('cutlist-project-save').addEventListener('click',()=>save());
++            field('cutlist-project-copy').addEventListener('click',()=>save(true));
++            field('cutlist-project-conflict-copy').addEventListener('click',()=>save(true));
++            field('cutlist-project-load').addEventListener('click',showPicker);
++            field('cutlist-project-import-legacy').addEventListener('click',importLegacy);
++            field('cutlist-project-new').addEventListener('click',async()=>{if(await allowLeave())await adopt({id:null,nombre:'',descripcion:'',version:null,configuracion:clone(defaults),piezas:[],hojas:[]});});
++            field('cutlist-project-name').addEventListener('input',changed);field('cutlist-project-description').addEventListener('input',changed);
++            field('cutlist-project-picker-cancel').addEventListener('click',()=>field('cutlist-project-picker').close());
++            field('cutlist-project-picker-open').addEventListener('click',loadSelected);
++            field('cutlist-project-search-button').addEventListener('click',refreshPicker);
++            field('cutlist-project-search').addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();refreshPicker();}});
++            render();
++        });
++    })();
++    </script>
+ 
+     <style>
+         * {
+@@ -1227,6 +1483,21 @@
+         }
+         #cutlist-config-panel .cutlist-compact-enabled .cutlist-weight-fields input,
+         #cutlist-config-panel .cutlist-compact-enabled .cutlist-weight-fields select { min-width: 0; }
++
++        /* CL-P1: estado privado del proyecto y diálogos accesibles. */
++        .cutlist-project-bar { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: end; margin-bottom: 10px; flex-shrink: 0; font-size: 12px; }
++        .cutlist-project-bar label { display: grid; gap: 3px; flex: 1 1 180px; }
++        .cutlist-project-bar input { min-height: 34px; border: 1px solid #cbd5e1; border-radius: 6px; padding: 6px 8px; width: 100%; }
++        #cutlist-project-state { display: block; color: #475569; margin-top: 4px; }
++        #cutlist-project-message { flex-basis: 100%; color: #b91c1c; margin: 0; }
++        #cutlist-project-message:empty { display: none; }
++        .cutlist-project-dialog { margin: auto; padding: 20px; border: 1px solid #cbd5e1; border-radius: 10px; max-width: min(550px,95vw); width: 100%; }
++        .cutlist-project-dialog::backdrop { background: #0f172a99; }
++        .cutlist-project-dialog select { display: block; width: 100%; margin: 12px 0; min-height: 44px; }
++        .cutlist-project-dialog-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: end; margin-top: 14px; }
++        .cutlist-project-dialog button { min-height: 40px; padding: 8px 12px; border: 1px solid #94a3b8; border-radius: 6px; background: #fff; color: #1e293b; }
++        #cutlist-project-conflict-copy { padding: 8px; border: 1px solid #f59e0b; border-radius: 5px; background: #fffbeb; }
++        @media print { .cutlist-project-bar, .cutlist-project-dialog { display: none !important; } }
+     </style>
+ </head>
+ 
+@@ -1251,17 +1522,30 @@
+             </div>
+ 
+             <div class="options">
+-                <button class="btn-secondary">
++                <button class="btn-secondary" id="cutlist-project-save" type="button">
+                     Guardar proyecto
+                 </button>
+ 
+-                <button class="btn-secondary">
++                <button class="btn-secondary" id="cutlist-project-load" type="button">
+                     Cargar proyecto
+                 </button>
++                <button class="btn-secondary" id="cutlist-project-copy" type="button">Guardar copia</button>
++                <button class="btn-secondary" id="cutlist-project-new" type="button">Nuevo</button>
+             </div>
+         </div>
+ 
+ 
++        <section class="cutlist-project-bar" aria-label="Proyecto activo">
++            <label>Nombre del proyecto <input id="cutlist-project-name" maxlength="150" placeholder="Proyecto sin guardar"></label>
++            <label>Descripción opcional <input id="cutlist-project-description" maxlength="2000"></label>
++            <div><strong id="cutlist-project-active">Proyecto nuevo</strong><span id="cutlist-project-state" role="status">Sin guardar</span></div>
++            <div>
++                <button id="cutlist-project-import-legacy" class="btn-secondary" type="button" aria-describedby="cutlist-project-import-note">Copiar datos anteriores (Administrador)</button>
++                <small id="cutlist-project-import-note" style="display:block;margin-top:4px;color:#64748b">Solo Administrador: copia las piezas y hojas anteriores a un borrador privado sin modificar los originales. Después debes guardarlo.</small>
++            </div>
++            <p id="cutlist-project-message" role="alert"></p>
++            <button id="cutlist-project-conflict-copy" type="button" hidden>Guardar mis cambios como copia</button>
++        </section>
+         <div class="cutlist-mobile-tabs" role="tablist" aria-label="Panel de optimización">
+             <button id="cutlist-tab-configuration" type="button" role="tab" aria-selected="true" aria-controls="cutlist-config-panel">Configuración</button>
+             <button id="cutlist-tab-results" type="button" role="tab" aria-selected="false" aria-controls="cutlist-results-panel" tabindex="-1">Resultados</button>
+@@ -1644,6 +1928,22 @@
+ 
+         </div><!-- espacio de trabajo -->
+     </main>
++
++    <dialog id="cutlist-project-picker" class="cutlist-project-dialog" aria-labelledby="cutlist-project-picker-title">
++        <h2 id="cutlist-project-picker-title">Cargar proyecto</h2>
++        <p>Solo se muestran tus proyectos. Administrador puede gestionar los de otros usuarios.</p>
++        <label for="cutlist-project-search">Buscar proyecto por nombre</label>
++        <div class="cutlist-project-dialog-actions"><input id="cutlist-project-search" type="search" maxlength="150" placeholder="Nombre del proyecto"><button id="cutlist-project-search-button" type="button">Buscar</button></div>
++        <label for="cutlist-project-list">Proyecto y propietario</label>
++        <select id="cutlist-project-list"></select>
++        <p id="cutlist-project-picker-message" role="status"></p>
++        <div class="cutlist-project-dialog-actions"><button id="cutlist-project-picker-cancel" type="button">Cancelar</button><button id="cutlist-project-picker-open" type="button">Cargar seleccionado</button></div>
++    </dialog>
++    <dialog id="cutlist-project-unsaved" class="cutlist-project-dialog" aria-labelledby="cutlist-project-unsaved-title">
++        <h2 id="cutlist-project-unsaved-title">Cambios sin guardar</h2>
++        <p>Guarda el proyecto antes de cambiar o descarta los cambios del borrador.</p>
++        <div class="cutlist-project-dialog-actions"><button data-project-choice="cancel" type="button">Cancelar</button><button data-project-choice="discard" type="button">Descartar</button><button data-project-choice="save" type="button">Guardar</button></div>
++    </dialog>
+     <script>
+         document.addEventListener('DOMContentLoaded', async function() {
+ 
+@@ -1691,12 +1991,12 @@
+ 
+                 <td>
+                     <span class="material">
+-                        ${pieza.material ? pieza.material.nombre : 'Sin material'}
++                        ${window.cutlistProjects.escapeText(pieza.material ? pieza.material.nombre : 'Sin material')}
+                     </span>
+                 </td>
+ 
+                 <td>
+-                    ${pieza.etiqueta ?? ''}
++                    ${window.cutlistProjects.escapeText(pieza.etiqueta ?? '')}
+                 </td>
+ 
+                 <td class="grain">
+@@ -1805,20 +2105,16 @@
+                         data-valor="${hoja.material_id}"
+                     >
+                         <span class="material">
+-                            ${
+-                                hoja.material
+-                                    ? hoja.material.nombre
+-                                    : 'Sin material'
+-                            }
++                            ${window.cutlistProjects.escapeText(hoja.material ? hoja.material.nombre : 'Sin material')}
+                         </span>
+                     </td>
+ 
+                     <td
+                         class="hoja-editable"
+                         data-campo="etiqueta"
+-                        data-valor="${hoja.etiqueta ?? ''}"
++                        data-valor="${window.cutlistProjects.escapeText(hoja.etiqueta ?? '')}"
+                     >
+-                        ${hoja.etiqueta ?? ''}
++                        ${window.cutlistProjects.escapeText(hoja.etiqueta ?? '')}
+                     </td>
+ 
+                     <td class="actions">
+@@ -3157,20 +3453,16 @@
+                     data-valor="${pieza.material_id}"
+                 >
+                     <span class="material">
+-                        ${
+-                            pieza.material
+-                                ? pieza.material.nombre
+-                                : 'Sin material'
+-                        }
++                        ${window.cutlistProjects.escapeText(pieza.material ? pieza.material.nombre : 'Sin material')}
+                     </span>
+                 </td>
+ 
+                 <td
+                     class="pieza-editable"
+                     data-campo="etiqueta"
+-                    data-valor="${pieza.etiqueta ?? ''}"
++                    data-valor="${window.cutlistProjects.escapeText(pieza.etiqueta ?? '')}"
+                 >
+-                    ${pieza.etiqueta ?? ''}
++                    ${window.cutlistProjects.escapeText(pieza.etiqueta ?? '')}
+                 </td>
+ 
+                 <td
+@@ -3753,6 +4045,7 @@
+ 
+             }
+ 
++            window.cargarPiezas = cargarPiezas;
+             cargarPiezas();
+ 
+ 
+@@ -4386,51 +4679,8 @@
+             // ==========================================
+ 
+             function cargarConfiguracion() {
+-
+-                const guardada =
+-                    localStorage.getItem(
+-                        'cutlist_configuracion_cm_v1'
+-                    );
+-
+-
+-                if (!guardada) {
+-
+-                    aplicarConfiguracion(
+-                        configuracionPredeterminada
+-                    );
+-
+-                    return;
+-
+-                }
+-
+-
+-                try {
+-
+-                    const configuracion =
+-                        JSON.parse(guardada);
+-
+-
+-                    aplicarConfiguracion(
+-                        configuracion
+-                    );
+-
+-
+-                } catch (error) {
+-
+-                    console.error(
+-                        'Error al leer configuración:',
+-                        error
+-                    );
+-
+-
+-                    aplicarConfiguracion(
+-                        configuracionPredeterminada
+-                    );
+-
+-                }
+-
++                aplicarConfiguracion(configuracionPredeterminada);
+             }
+-
+ 
+             // ==========================================
+             // APLICAR CONFIGURACIÓN A LA PANTALLA
+@@ -4487,24 +4737,8 @@
+             // ==========================================
+ 
+             function guardarConfiguracion() {
+-
+-                const configuracion =
+-                    obtenerConfiguracion();
+-
+-
+-                localStorage.setItem(
+-                    'cutlist_configuracion_cm_v1',
+-                    JSON.stringify(configuracion)
+-                );
+-
+-
+-                console.log(
+-                    'Configuración guardada:',
+-                    configuracion
+-                );
+-
++                window.cutlistProjects?.changed();
+             }
+-
+ 
+             // ==========================================
+             // CAMBIOS
+@@ -4555,8 +4789,8 @@
+             // HACER DISPONIBLE PARA EL OPTIMIZADOR
+             // ==========================================
+ 
+-            window.obtenerConfiguracionCutList =
+-                obtenerConfiguracion;
++            window.obtenerConfiguracionCutList = obtenerConfiguracion;
++            window.aplicarConfiguracionProyectoCutList = aplicarConfiguracion;
+ 
+         });
+     </script>
+@@ -5520,17 +5754,13 @@
+             const format = (number, unit) => number === null || !Number.isFinite(number)
+                 ? '—' : `${number.toLocaleString('es-MX', { maximumFractionDigits: 5 })} ${unit}`;
+             let weights = {};
+-            let storageAvailable = true;
+-            try {
+-                const saved = JSON.parse(localStorage.getItem(storageKey) || '{}');
+-                if (saved && typeof saved === 'object' && !Array.isArray(saved)) {
+-                    Object.entries(saved).forEach(([id, value]) => {
+-                        if (/^[1-9]\d*$/.test(id) && validWeight(value)) {
+-                            weights[id] = { unidad: value.unidad, valor: Number(value.valor) };
+-                        }
+-                    });
+-                }
+-            } catch (_) { storageAvailable = false; }
++            // Pesos del borrador actual; se guardan exclusivamente con el proyecto.
++            window.setCutlistProjectWeights = value => {
++                weights = {};
++                Object.entries(value || {}).forEach(([id, weight]) => {
++                    if (/^[1-9]\d*$/.test(id) && validWeight(weight)) weights[id] = { unidad: weight.unidad, valor: Number(weight.valor) };
++                });
++            };
+ 
+             function materialDensity(sheets, materialId) {
+                 const references = sheets.filter(sheet => String(sheet.material_id) === String(materialId));
+@@ -5558,12 +5788,7 @@
+                 const sheetTable = cards[1]?.querySelector('table');
+                 if (!pieceTable || !sheetTable) return;
+                 const subtitle = cards[1].querySelector('.card-subtitle');
+-                const updateStorageNotice = () => {
+-                    subtitle.textContent = storageAvailable
+-                        ? 'Peso opcional: kg por hoja o kg/m². Se conserva solo en este navegador; no se guarda en la base de datos.'
+-                        : 'Peso opcional: disponible durante esta sesión. El navegador no permite conservarlo al cerrar.';
+-                };
+-                updateStorageNotice();
++                subtitle.textContent = 'Peso opcional: kg por hoja o kg/m². Se incluye al guardar este proyecto; los cambios del borrador aún no guardados no se conservan al cerrar.';
+                 [pieceTable, sheetTable].forEach(table => {
+                     const header = table.querySelector('thead tr');
+                     for (const title of ['Área', 'Peso (opcional)']) {
+@@ -5623,8 +5848,7 @@
+                             }
+                             const density = weightDensity(weights[sheet.id], area);
+                             help.textContent = density === null ? 'Sin peso informado' : `${format(density * area, 'kg')} / hoja · ${format(density * area * Number(sheet.cantidad), 'kg')} total`;
+-                            try { localStorage.setItem(storageKey, JSON.stringify(weights)); }
+-                            catch (_) { storageAvailable = false; updateStorageNotice(); }
++                            window.cutlistProjects?.changed();
+                             refreshPieces([...sheetTable.querySelectorAll('[data-cutlist-hoja]')]
+                                 .map(currentRow => JSON.parse(currentRow.dataset.cutlistHoja)));
+                         };
+--- a/routes/web.php
++++ b/routes/web.php
+@@ -461,12 +461,24 @@
+     ->name('existencias.estado');
+ 
+ // ==========================================
+-// CUTLIST - SIN AUTENTICACIÓN
++// CUTLIST - PROYECTOS PRIVADOS (sesión web + autenticación + CSRF)
+ // ==========================================
+ 
+-Route::get('/cutlist', function () {
+-    return view('cutlist.index');
+-})->name('cutlist.index');
++Route::middleware('auth')->group(function () {
++    Route::view('/cutlist', 'cutlist.index')->name('cutlist.index');
++    Route::get('/cutlist/proyectos', [\App\Http\Controllers\CutListProyectoController::class, 'index'])->name('cutlist.proyectos.index');
++    Route::post('/cutlist/proyectos', [\App\Http\Controllers\CutListProyectoController::class, 'store'])->middleware('throttle:20,1')->name('cutlist.proyectos.store');
++    Route::post('/cutlist/proyectos/optimizar', [\App\Http\Controllers\CutListProyectoController::class, 'optimizar'])->middleware('throttle:10,1')->name('cutlist.proyectos.optimizar');
++    Route::post('/cutlist/proyectos/importar-legado', [\App\Http\Controllers\CutListProyectoController::class, 'importarLegado'])->middleware('throttle:5,1')->name('cutlist.proyectos.importar-legado');
++    Route::get('/cutlist/proyectos/{proyecto}', [\App\Http\Controllers\CutListProyectoController::class, 'show'])->whereNumber('proyecto')->name('cutlist.proyectos.show');
++    Route::put('/cutlist/proyectos/{proyecto}', [\App\Http\Controllers\CutListProyectoController::class, 'update'])->whereNumber('proyecto')->middleware('throttle:20,1')->name('cutlist.proyectos.update');
++
++    // Catálogo compartido: los proyectos conservan su propia instantánea del material.
++    Route::get('/api/materiales', [\App\Http\Controllers\MaterialController::class, 'index']);
++    Route::get('/api/materiales/{id}', [\App\Http\Controllers\MaterialController::class, 'show'])->whereNumber('id');
++    Route::post('/api/materiales', [\App\Http\Controllers\MaterialController::class, 'store'])->middleware('throttle:10,1');
++    Route::put('/api/materiales/{id}', [\App\Http\Controllers\MaterialController::class, 'update'])->whereNumber('id')->middleware('throttle:10,1');
++});
+ 
+ Route::get('/prueba-tablas-ticketsapp', function () {
+ 
+--- a/routes/api.php
++++ b/routes/api.php
+@@ -13,21 +13,5 @@
+ Route::post('/bridge/resultado', [BridgeController::class, 'resultado'])
+     ->name('bridge.resultado');
+ 
+-Route::get('/materiales', [MaterialController::class, 'index']);
+-Route::get('/materiales/{id}', [MaterialController::class, 'show']);
+-Route::post('/materiales', [MaterialController::class, 'store'])->middleware('throttle:10,1');
+-Route::put('/materiales/{id}', [MaterialController::class, 'update'])->whereNumber('id')->middleware('throttle:10,1');
+-
+-Route::get('/hojas', [HojaController::class, 'index']);
+-Route::get('/hojas/{id}', [HojaController::class, 'show']);
+-Route::post('/hojas', [HojaController::class, 'store']);
+-Route::put('/hojas/{id}', [HojaController::class, 'update']);
+-Route::delete('/hojas/{id}', [HojaController::class, 'destroy']);
+-
+-Route::get('/piezas', [PiezaController::class, 'index']);
+-Route::get('/piezas/{id}', [PiezaController::class, 'show']);
+-Route::post('/piezas', [PiezaController::class, 'store']);
+-Route::put('/piezas/{id}', [PiezaController::class, 'update']);
+-Route::delete('/piezas/{id}', [PiezaController::class, 'destroy']);
+-
+-Route::post('/cutlist/optimizar', [CutListController::class, 'optimizar']);+// CL-P1: recursos privados de CutList usan sesión web/CSRF en routes/web.php.
++// Los CRUD globales antiguos de piezas/hojas y optimizar ya no se exponen.
+--- /dev/null
++++ b/database/sql/2026-11-18_cl_p1_proyectos_aplicacion.sql
+@@ -0,0 +1,115 @@
++-- RIJAYA / CL-P1 — Proyectos privados de CutList
++-- ESTADO: PREPARADO Y REVISADO ESTATICAMENTE; NO EJECUTADO.
++-- No declarar listo para produccion sin comprobar version, esquema y permisos.
++-- Destino: base seleccionada MANUALMENTE en phpMyAdmin. No incluye USE.
++-- No ejecutar sobre checador_final ni produccion desde Codex.
++--
++-- ORDEN MANUAL:
++-- 1. Respaldar la base y verificar que el respaldo es recuperable.
++-- 2. Ejecutar SOLO la seccion A del archivo *_verificacion.sql.
++--    Confirmar base/version, InnoDB y ausencia de LAS TRES tablas destino.
++--    Comparar tipos efectivos de users.id y materiales.id con el contrato.
++-- 3. Solo tras revision/autorizacion, ejecutar este archivo en phpMyAdmin.
++-- 4. Ejecutar la seccion B del archivo *_verificacion.sql.
++-- 5. Publicar la integracion de proyectos solo despues de verificar el esquema.
++--
++-- PRECAUCIONES:
++-- CREATE TABLE produce commits implicitos: NO hay rollback atomico del DDL.
++-- No se usa IF NOT EXISTS para no ocultar colisiones de tablas/esquemas.
++-- Si alguna sentencia falla, detenerse y revisar lo creado; no borrar tablas
++-- ni repetir el archivo completo sin comprobar el estado parcial.
++-- No altera ni copia piezas, hojas, materiales o usuarios existentes.
++-- No hay FK a users: su tipo efectivo no ha sido inspeccionado en destino.
++-- Laravel debe obtener usuario_id de la sesion y controlar su existencia.
++-- Evaluar FK a users solo despues de confirmar estructura y politica de baja.
++-- material_id es referencia opcional SIN FK; nombre/espesor se conservan como
++-- instantanea para que renombrar/eliminar catalogo no cambie lo guardado.
++-- Las FK internas nuevas usan RESTRICT, nunca borrado en cascada.
++-- CHECK es defensa adicional: MySQL anterior a 8.0.16 puede ignorarlo.
++-- Validacion Laravel obligatoria siempre. DDL propuesto para MariaDB10.4 /
++-- MySQL5.7+ con InnoDB y utf8mb4_unicode_ci, por comprobar en destino.
++--
++-- REVERSION: no se proporciona DROP TABLE automatico. Antes de retirar una
++-- integracion, respaldar proyectos y revisar dependencias. Eliminar tablas
++-- con proyectos guardados causaria perdida de datos y exige autorizacion.
++
++CREATE TABLE `cutlist_proyectos` (
++    `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
++    `usuario_id` BIGINT UNSIGNED NOT NULL,
++    `nombre` VARCHAR(150) NOT NULL,
++    `descripcion` TEXT NULL,
++    `configuracion` LONGTEXT COLLATE utf8mb4_bin NOT NULL,
++    `version` INT UNSIGNED NOT NULL DEFAULT 1,
++    `created_at` TIMESTAMP NULL DEFAULT NULL,
++    `updated_at` TIMESTAMP NULL DEFAULT NULL,
++    PRIMARY KEY (`id`),
++    KEY `idx_cutlist_proyectos_usuario_actualizado` (`usuario_id`, `updated_at`, `id`),
++    KEY `idx_cutlist_proyectos_actualizado` (`updated_at`, `id`),
++    CONSTRAINT `chk_cutlist_proyectos_usuario` CHECK (`usuario_id` > 0),
++    CONSTRAINT `chk_cutlist_proyectos_version` CHECK (`version` > 0),
++    CONSTRAINT `chk_cutlist_proyectos_nombre` CHECK (CHAR_LENGTH(TRIM(`nombre`)) > 0),
++    CONSTRAINT `chk_cutlist_proyectos_config_json` CHECK (JSON_VALID(`configuracion`))
++) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
++
++CREATE TABLE `cutlist_proyecto_piezas` (
++    `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
++    `proyecto_id` BIGINT UNSIGNED NOT NULL,
++    `clave_local` INT UNSIGNED NOT NULL,
++    `largo` DECIMAL(12,2) NOT NULL,
++    `ancho` DECIMAL(12,2) NOT NULL,
++    `cantidad` INT UNSIGNED NOT NULL,
++    `material_id` BIGINT UNSIGNED NULL,
++    `material_nombre` VARCHAR(150) NOT NULL,
++    `material_espesor` DECIMAL(12,4) NULL,
++    `etiqueta` VARCHAR(150) NULL,
++    `direccion_grano` VARCHAR(20) NOT NULL,
++    `permitir_rotacion` TINYINT UNSIGNED NOT NULL,
++    `created_at` TIMESTAMP NULL DEFAULT NULL,
++    `updated_at` TIMESTAMP NULL DEFAULT NULL,
++    PRIMARY KEY (`id`),
++    UNIQUE KEY `uq_cutlist_proyecto_piezas_clave` (`proyecto_id`, `clave_local`),
++    CONSTRAINT `fk_cutlist_proyecto_piezas_proyecto`
++        FOREIGN KEY (`proyecto_id`) REFERENCES `cutlist_proyectos` (`id`)
++        ON UPDATE RESTRICT ON DELETE RESTRICT,
++    CONSTRAINT `chk_cutlist_proyecto_piezas_clave` CHECK (`clave_local` > 0),
++    CONSTRAINT `chk_cutlist_proyecto_piezas_dimensiones` CHECK (`largo` > 0 AND `ancho` > 0),
++    CONSTRAINT `chk_cutlist_proyecto_piezas_cantidad` CHECK (`cantidad` > 0),
++    CONSTRAINT `chk_cutlist_proyecto_piezas_grano`
++        CHECK (`direccion_grano` IN ('horizontal', 'vertical', 'indiferente')),
++    CONSTRAINT `chk_cutlist_proyecto_piezas_rotacion` CHECK (`permitir_rotacion` IN (0, 1)),
++    CONSTRAINT `chk_cutlist_proyecto_piezas_material` CHECK (CHAR_LENGTH(TRIM(`material_nombre`)) > 0),
++    CONSTRAINT `chk_cutlist_proyecto_piezas_espesor`
++        CHECK (`material_espesor` IS NULL OR `material_espesor` > 0)
++) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
++
++CREATE TABLE `cutlist_proyecto_hojas` (
++    `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
++    `proyecto_id` BIGINT UNSIGNED NOT NULL,
++    `clave_local` INT UNSIGNED NOT NULL,
++    `largo` DECIMAL(12,2) NOT NULL,
++    `ancho` DECIMAL(12,2) NOT NULL,
++    `cantidad` INT UNSIGNED NOT NULL,
++    `material_id` BIGINT UNSIGNED NULL,
++    `material_nombre` VARCHAR(150) NOT NULL,
++    `material_espesor` DECIMAL(12,4) NULL,
++    `etiqueta` VARCHAR(150) NULL,
++    `peso_valor` DECIMAL(16,6) NULL,
++    `peso_unidad` VARCHAR(10) NULL,
++    `created_at` TIMESTAMP NULL DEFAULT NULL,
++    `updated_at` TIMESTAMP NULL DEFAULT NULL,
++    PRIMARY KEY (`id`),
++    UNIQUE KEY `uq_cutlist_proyecto_hojas_clave` (`proyecto_id`, `clave_local`),
++    CONSTRAINT `fk_cutlist_proyecto_hojas_proyecto`
++        FOREIGN KEY (`proyecto_id`) REFERENCES `cutlist_proyectos` (`id`)
++        ON UPDATE RESTRICT ON DELETE RESTRICT,
++    CONSTRAINT `chk_cutlist_proyecto_hojas_clave` CHECK (`clave_local` > 0),
++    CONSTRAINT `chk_cutlist_proyecto_hojas_dimensiones` CHECK (`largo` > 0 AND `ancho` > 0),
++    CONSTRAINT `chk_cutlist_proyecto_hojas_cantidad` CHECK (`cantidad` > 0),
++    CONSTRAINT `chk_cutlist_proyecto_hojas_material` CHECK (CHAR_LENGTH(TRIM(`material_nombre`)) > 0),
++    CONSTRAINT `chk_cutlist_proyecto_hojas_espesor`
++        CHECK (`material_espesor` IS NULL OR `material_espesor` > 0),
++    CONSTRAINT `chk_cutlist_proyecto_hojas_peso`
++        CHECK ((`peso_valor` IS NULL AND `peso_unidad` IS NULL)
++            OR (`peso_valor` IS NOT NULL AND `peso_unidad` IS NOT NULL
++                AND `peso_valor` > 0 AND `peso_unidad` IN ('kg_hoja', 'kg_m2')))
++) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+--- /dev/null
++++ b/database/sql/2026-11-18_cl_p1_proyectos_verificacion.sql
+@@ -0,0 +1,88 @@
++-- RIJAYA / CL-P1 — Comprobaciones de SOLO LECTURA para phpMyAdmin.
++-- ESTADO: PREPARADO, NO EJECUTADO. No cambia ningun dato ni esquema.
++-- No contiene credenciales ni selecciona una base automaticamente.
++-- Ejecutar A antes de aplicar. Ejecutar B SOLO despues de crear las tablas.
++-- Si no se conoce el destino/estructura, no considerar SQL listo para aplicar.
++
++-- ======================================================================
++-- A. ANTES DE APLICAR: seleccionar manualmente la base correcta.
++-- ======================================================================
++SELECT DATABASE() AS base_seleccionada, VERSION() AS version_servidor;
++SHOW ENGINES;
++
++-- Antes de aplicar deben existir CERO tablas con estos nombres.
++SELECT TABLE_NAME, ENGINE, TABLE_COLLATION
++FROM INFORMATION_SCHEMA.TABLES
++WHERE TABLE_SCHEMA = DATABASE()
++  AND TABLE_NAME IN ('cutlist_proyectos', 'cutlist_proyecto_piezas', 'cutlist_proyecto_hojas')
++ORDER BY TABLE_NAME;
++
++-- Comparar con esquema propuesto: no se ha supuesto FK hacia estas tablas.
++SELECT TABLE_NAME, COLUMN_NAME, COLUMN_TYPE, IS_NULLABLE, COLUMN_KEY, COLLATION_NAME
++FROM INFORMATION_SCHEMA.COLUMNS
++WHERE TABLE_SCHEMA = DATABASE()
++  AND TABLE_NAME IN ('users', 'materiales') AND COLUMN_NAME = 'id'
++ORDER BY TABLE_NAME;
++
++-- Las filas heredadas no se copian, asignan ni actualizan por este slice.
++-- Registrar los totales para comparar despues, en ventana sin otras escrituras.
++SELECT 'piezas' AS tabla_heredada, COUNT(*) AS filas FROM `piezas`
++UNION ALL SELECT 'hojas', COUNT(*) FROM `hojas`;
++
++-- ======================================================================
++-- B. DESPUES DE APLICAR: no ejecutar antes de que existan LAS TRES tablas.
++-- ======================================================================
++SELECT TABLE_NAME, ENGINE, TABLE_COLLATION
++FROM INFORMATION_SCHEMA.TABLES
++WHERE TABLE_SCHEMA = DATABASE()
++  AND TABLE_NAME IN ('cutlist_proyectos', 'cutlist_proyecto_piezas', 'cutlist_proyecto_hojas')
++ORDER BY TABLE_NAME;
++
++SELECT TABLE_NAME, COLUMN_NAME, COLUMN_TYPE, IS_NULLABLE, COLUMN_DEFAULT
++FROM INFORMATION_SCHEMA.COLUMNS
++WHERE TABLE_SCHEMA = DATABASE()
++  AND TABLE_NAME IN ('cutlist_proyectos', 'cutlist_proyecto_piezas', 'cutlist_proyecto_hojas')
++ORDER BY TABLE_NAME, ORDINAL_POSITION;
++
++SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, SEQ_IN_INDEX, COLUMN_NAME
++FROM INFORMATION_SCHEMA.STATISTICS
++WHERE TABLE_SCHEMA = DATABASE()
++  AND TABLE_NAME IN ('cutlist_proyectos', 'cutlist_proyecto_piezas', 'cutlist_proyecto_hojas')
++ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX;
++
++SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME, UPDATE_RULE, DELETE_RULE
++FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS
++WHERE CONSTRAINT_SCHEMA = DATABASE()
++  AND TABLE_NAME IN ('cutlist_proyecto_piezas', 'cutlist_proyecto_hojas')
++ORDER BY TABLE_NAME;
++
++SHOW CREATE TABLE `cutlist_proyectos`;
++SHOW CREATE TABLE `cutlist_proyecto_piezas`;
++SHOW CREATE TABLE `cutlist_proyecto_hojas`;
++
++-- Tras crear y antes de utilizar la aplicacion: las tres cuentas deben ser 0.
++SELECT 'cutlist_proyectos' AS tabla, COUNT(*) AS filas FROM `cutlist_proyectos`
++UNION ALL SELECT 'cutlist_proyecto_piezas', COUNT(*) FROM `cutlist_proyecto_piezas`
++UNION ALL SELECT 'cutlist_proyecto_hojas', COUNT(*) FROM `cutlist_proyecto_hojas`;
++
++-- Diagnostico de invariantes tras pruebas autorizadas: todas deben ser 0.
++SELECT COUNT(*) AS proyectos_sin_usuario
++FROM `cutlist_proyectos` AS p LEFT JOIN `users` AS u ON u.id = p.usuario_id
++WHERE u.id IS NULL;
++SELECT COUNT(*) AS piezas_sin_proyecto
++FROM `cutlist_proyecto_piezas` AS p LEFT JOIN `cutlist_proyectos` AS c ON c.id = p.proyecto_id
++WHERE c.id IS NULL;
++SELECT COUNT(*) AS hojas_sin_proyecto
++FROM `cutlist_proyecto_hojas` AS h LEFT JOIN `cutlist_proyectos` AS c ON c.id = h.proyecto_id
++WHERE c.id IS NULL;
++SELECT COUNT(*) AS configuraciones_invalidas
++FROM `cutlist_proyectos` WHERE JSON_VALID(configuracion) = 0 OR version < 1;
++SELECT COUNT(*) AS pesos_invalidos
++FROM `cutlist_proyecto_hojas`
++WHERE (`peso_valor` IS NULL AND `peso_unidad` IS NOT NULL)
++   OR (`peso_valor` IS NOT NULL AND (`peso_unidad` IS NULL OR `peso_valor` <= 0
++       OR `peso_unidad` NOT IN ('kg_hoja', 'kg_m2')));
++
++-- Comparar contra A; cualquier diferencia requiere explicar escrituras concurrentes.
++SELECT 'piezas' AS tabla_heredada, COUNT(*) AS filas FROM `piezas`
++UNION ALL SELECT 'hojas', COUNT(*) FROM `hojas`;
+--- /dev/null
++++ b/tests/Unit/CutListProjectTest.php
+@@ -0,0 +1,222 @@
++<?php
++
++use App\Http\Controllers\CutListProyectoController;
++use App\Models\CutListProyecto;
++use App\Models\CutListProyectoHoja;
++use App\Models\CutListProyectoPieza;
++use App\Models\User;
++use App\Policies\CutListProyectoPolicy;
++use App\Services\CutListOptimizer;
++use App\Services\CutListProjectService;
++use Illuminate\Container\Container;
++use Illuminate\Database\Eloquent\Collection;
++use Illuminate\Database\QueryException;
++use Illuminate\Http\Request;
++use Illuminate\Support\Facades\Facade;
++use Illuminate\Support\Facades\Log;
++use Illuminate\Translation\ArrayLoader;
++use Illuminate\Translation\Translator;
++use Illuminate\Validation\Factory;
++use Illuminate\Validation\ValidationException;
++use PHPUnit\Framework\TestCase;
++use Psr\Log\NullLogger;
++use Symfony\Component\HttpKernel\Exception\HttpException;
++
++final class CutListProjectTest extends TestCase
++{
++    private CutListProjectService $service;
++    private Factory $validator;
++
++    protected function setUp(): void
++    {
++        $this->service = new CutListProjectService;
++        $this->validator = new Factory(new Translator(new ArrayLoader, 'es'));
++    }
++
++    private function payload(): array
++    {
++        return [
++            'nombre'=>'Proyecto sintético', 'descripcion'=>null,
++            'configuracion'=>['kerf'=>.3,'separar_materiales'=>true,'considerar_grano'=>true,'permitir_rotacion'=>true],
++            'piezas'=>[['id'=>1,'largo'=>108,'ancho'=>87.2,'cantidad'=>7,'material_id'=>10,'material_nombre'=>'MDF15','material_espesor'=>15,'etiqueta'=>'Pie','direccion_grano'=>'indiferente','permitir_rotacion'=>true]],
++            'hojas'=>[['id'=>1,'largo'=>305,'ancho'=>122,'cantidad'=>1,'material_id'=>10,'material_nombre'=>'MDF15','material_espesor'=>15,'etiqueta'=>'Hoja','peso_valor'=>null,'peso_unidad'=>null]],
++        ];
++    }
++
++    private function user(int $id = 7, bool $admin = false, string $guard = 'web'): User
++    {
++        $user = new class($admin, $guard) extends User {
++            public function __construct(private bool $testAdmin = false, private string $testGuard = 'web') { parent::__construct(); }
++            public function hasRole($roles, ?string $guard = null): bool { return $this->testAdmin && $roles === 'Administrador' && $guard === $this->testGuard; }
++        };
++        $user->forceFill(['id'=>$id,'name'=>'Usuario sintético']);
++        return $user;
++    }
++
++    public function testNormalizesCompleteSnapshotWithoutDatabase(): void
++    {
++        $data=$this->service->validate($this->payload(),factory:$this->validator);
++        self::assertSame(7,$data['piezas'][0]['cantidad']);
++        self::assertSame(87.2,$data['piezas'][0]['ancho']);
++        self::assertNull($data['hojas'][0]['peso_valor']);
++        self::assertTrue($data['configuracion']['considerar_grano']);
++        self::assertSame('MDF15',$data['piezas'][0]['material_nombre']);
++    }
++
++    public function testRejectsInjectedOwnershipAndUnknownFields(): void
++    {
++        foreach (['usuario_id','user_id','owner_id','id','proyecto_id'] as $field) {
++            $data=$this->payload();$data[$field]=999;
++            try {$this->service->validate($data,factory:$this->validator);self::fail('Unexpected field accepted');}
++            catch(ValidationException $e){self::assertArrayHasKey($field,$e->errors());}
++        }
++    }
++
++    public function testRequiresVersionForUpdateAndAllowsBlankNameOnlyForDraft(): void
++    {
++        $data=$this->payload();$data['nombre']=' ';
++        self::assertSame('Borrador',$this->service->validate($data,draft:true,factory:$this->validator)['nombre']);
++        foreach ([$data,$this->payload()] as $invalid) {
++            try {$this->service->validate($invalid,requireVersion:true,factory:$this->validator);self::fail('Invalid update accepted');}
++            catch(ValidationException $e){self::assertNotEmpty($e->errors());}
++        }
++        $data=$this->payload();$data['version']=3;
++        self::assertSame(3,$this->service->validate($data,requireVersion:true,factory:$this->validator)['version']);
++    }
++
++    public function testRejectsInvalidRowsCountsDimensionsAndDuplicateLocalKeys(): void
++    {
++        $mutators=[
++            fn($p)=>array_replace_recursive($p,['piezas'=>[['cantidad'=>2001]]]),
++            fn($p)=>array_replace_recursive($p,['hojas'=>[['cantidad'=>201]]]),
++            fn($p)=>array_replace_recursive($p,['piezas'=>[['largo'=>0]]]),
++            fn($p)=>array_replace_recursive($p,['piezas'=>[['largo'=>1.123]]]),
++            fn($p)=>array_replace_recursive($p,['piezas'=>[['direccion_grano'=>'diagonal']]]),
++            fn($p)=>array_replace_recursive($p,['hojas'=>[['peso_valor'=>0,'peso_unidad'=>'kg_hoja']]]),
++            fn($p)=>array_replace_recursive($p,['hojas'=>[['peso_valor'=>10,'peso_unidad'=>null]]]),
++            function($p){$p['piezas'][]=$p['piezas'][0];return $p;},
++            function($p){$p['hojas'][0]['otro']='invalido';return $p;},
++        ];
++        foreach ($mutators as $mutate) {
++            try {$this->service->validate($mutate($this->payload()),factory:$this->validator);self::fail('Invalid rows accepted');}
++            catch(ValidationException $e){self::assertNotEmpty($e->errors());}
++        }
++    }
++
++    public function testPolicyOwnerOtherAdministratorAndWrongGuard(): void
++    {
++        $policy=new CutListProyectoPolicy;$project=new CutListProyecto(['usuario_id'=>7]);
++        self::assertTrue($policy->view($this->user(),$project));
++        self::assertTrue($policy->update($this->user(),$project));
++        self::assertFalse($policy->view($this->user(8),$project));
++        self::assertTrue($policy->view($this->user(8,true),$project));
++        self::assertFalse($policy->view($this->user(8,true,'api'),$project));
++        self::assertFalse($policy->view($this->user(0,true),$project));
++    }
++
++    public function testSnapshotDtoDoesNotExposeInternalChildIds(): void
++    {
++        $data=$this->service->validate($this->payload(),factory:$this->validator);
++        $project=new CutListProyecto(['usuario_id'=>7,'nombre'=>$data['nombre'],'descripcion'=>null,'configuracion'=>$data['configuracion'],'version'=>4]);$project->id=25;
++        $project->setRelation('propietario',$this->user());
++        $piece=new CutListProyectoPieza(array_replace($data['piezas'][0],['clave_local'=>3]));$piece->id=999;
++        $sheet=new CutListProyectoHoja(array_replace($data['hojas'][0],['clave_local'=>5]));$sheet->id=998;
++        $project->setRelation('piezas',new Collection([$piece]));$project->setRelation('hojas',new Collection([$sheet]));
++        $dto=$this->service->dto($project);
++        self::assertSame(25,$dto['id']);self::assertSame(7,$dto['usuario_id']);self::assertSame(4,$dto['version']);
++        self::assertSame(3,$dto['piezas'][0]['id']);self::assertSame(5,$dto['hojas'][0]['id']);
++        self::assertSame('MDF15',$dto['piezas'][0]['material_nombre']);self::assertNull($dto['hojas'][0]['peso_valor']);
++    }
++
++    public function testMaterialSnapshotsDefineIdentityAndWeightReferences(): void
++    {
++        $data=$this->payload();$data['hojas'][0]['peso_valor']=10;$data['hojas'][0]['peso_unidad']='kg_m2';
++        $normalized=$this->service->validate($data,factory:$this->validator);
++        [$pieces,$sheets,$config,$weights]=$this->service->optimizerInput($normalized);
++        self::assertSame($pieces[0]->material_id,$sheets[0]->material_id);
++        self::assertSame(10.0,$weights[1]['valor']);self::assertSame('kg_m2',$weights[1]['unidad']);
++        $normalized['hojas'][0]['material_nombre']='Otro nombre histórico';
++        [$pieces,$sheets]=$this->service->optimizerInput($normalized);
++        self::assertNotSame($pieces[0]->material_id,$sheets[0]->material_id);
++    }
++
++    public function testDraftOptimizesRealMotorWithoutLaravelOrDatabase(): void
++    {
++        $oldApp=Facade::getFacadeApplication();Facade::clearResolvedInstances();Facade::setFacadeApplication(new Container);Log::swap(new Illuminate\Log\Logger(new NullLogger));
++        try {
++            $data=$this->service->validate($this->payload(),factory:$this->validator);
++            [$pieces,$sheets,$config]=$this->service->optimizerInput($data);
++            $result=(new CutListOptimizer)->optimizar($pieces,$sheets,$config);
++            self::assertCount(3,$result['colocacion']['colocadas']);self::assertCount(4,$result['colocacion']['no_colocadas']);self::assertTrue($result['validacion']['correcta']);
++        } finally {Facade::clearResolvedInstances();Facade::setFacadeApplication($oldApp);}
++    }
++
++    public function testControllerRejectsGuestsBeforeStorage(): void
++    {
++        $controller=new CutListProyectoController($this->service);$request=Request::create('/cutlist/proyectos');
++        $request->setUserResolver(fn()=>null);
++        foreach (['index','store','show','update','optimizar','importarLegado'] as $action) {
++            try {
++                if (in_array($action,['show','update'],true))$controller->$action($request,1);
++                elseif($action==='optimizar')$controller->$action($request,new CutListOptimizer);
++                else $controller->$action($request);
++                self::fail('Guest accepted');
++            } catch(HttpException $e){self::assertSame(401,$e->getStatusCode());}
++        }
++    }
++
++    public function testMissingSchemaIs503WithoutSqlDisclosure(): void
++    {
++        $service=new class extends CutListProjectService {
++            public function list(User $user,string $search=''):array {
++                $previous=new PDOException('sensitive server detail',0);$previous->errorInfo=['42S02',1146,'missing'];
++                throw new QueryException('local','SELECT secret FROM hidden',[],$previous);
++            }
++        };
++        $request=Request::create('/cutlist/proyectos');$request->setUserResolver(fn()=>$this->user());
++        $response=(new CutListProyectoController($service))->index($request);
++        self::assertSame(503,$response->getStatusCode());self::assertStringNotContainsString('SELECT',$response->getContent());
++        self::assertSame('cutlist_project_schema_pending',$response->getData(true)['code']);self::assertStringContainsString('no-store',$response->headers->get('Cache-Control'));
++    }
++
++    public function testControllerPassesOnlySessionUserAndBoundsSearch(): void
++    {
++        $service=new class extends CutListProjectService {
++            public array $observed=[];
++            public function list(User $user,string $search=''):array {$this->observed=[$user->id,$search];return [];}
++        };
++        $request=Request::create('/cutlist/proyectos','GET',['q'=>'  ejemplo  ','usuario_id'=>999]);$request->setUserResolver(fn()=>$this->user());
++        $controller=new CutListProyectoController($service);$response=$controller->index($request);
++        self::assertSame([7,'ejemplo'],$service->observed);self::assertSame(200,$response->getData(true)['meta']['limite']);
++        $request=Request::create('/cutlist/proyectos','GET',['q'=>['bad']]);$request->setUserResolver(fn()=>$this->user());
++        self::assertSame(422,$controller->index($request)->getStatusCode());
++    }
++
++    public function testUnexpectedStorageErrorDoesNotExposeSqlOrBindings(): void
++    {
++        $service=new class extends CutListProjectService {
++            public function list(User $user,string $search=''):array {
++                $previous=new PDOException('private server detail',0);$previous->errorInfo=['HY000',2006,'gone'];
++                throw new QueryException('local','SELECT private_column FROM private_table',['private_binding'],$previous);
++            }
++        };
++        $request=Request::create('/cutlist/proyectos');$request->setUserResolver(fn()=>$this->user());
++        $response=(new CutListProyectoController($service))->index($request);
++        self::assertSame(500,$response->getStatusCode());
++        self::assertSame('cutlist_project_storage_error',$response->getData(true)['code']);
++        self::assertStringNotContainsString('private',$response->getContent());
++        self::assertStringNotContainsString('SELECT',$response->getContent());
++    }
++
++    public function testLegacyCopyRejectsNonAdministratorsBeforeAnyQuery(): void
++    {
++        foreach ([$this->user(), $this->user(8, true, 'api')] as $user) {
++            try {
++                $this->service->legacyDraft($user);
++                self::fail('Legacy copy accepted a non-administrator');
++            } catch (HttpException $error) {
++                self::assertSame(403, $error->getStatusCode());
++            }
++        }
++    }
++}
+--- /dev/null
++++ b/tests/Feature/CutListProjectsHttpTest.php
+@@ -0,0 +1,127 @@
++<?php
++namespace Tests\Feature;
++
++use App\Http\Middleware\RegistrarAuditoria;
++use App\Models\User;
++use App\Services\CutListProjectService;
++use Illuminate\Database\QueryException;
++use Illuminate\Support\Facades\DB;
++use Mockery;
++use Tests\TestCase;
++
++final class CutListProjectsHttpTest extends TestCase
++{
++    protected function setUp(): void
++    {
++        // Incluso antes de bootstrap, cualquier conexión accidental tiene driver inexistente.
++        putenv('APP_ENV=testing'); $_ENV['APP_ENV']='testing'; $_SERVER['APP_ENV']='testing';
++        putenv('DB_CONNECTION=clp1_blocked'); $_ENV['DB_CONNECTION']='clp1_blocked'; $_SERVER['DB_CONNECTION']='clp1_blocked';
++        parent::setUp();
++        config(['database.default'=>'clp1_blocked','database.connections'=>['clp1_blocked'=>['driver'=>'sqlite','database'=>':memory:','prefix'=>'']], 'session.driver'=>'array','cache.default'=>'array']);
++        DB::connection()->beforeExecuting(static function (): never { throw new \LogicException('CL-P1 HTTP: SQL prohibido en estas pruebas.'); });
++        $this->withoutMiddleware(RegistrarAuditoria::class);
++    }
++
++    private function actor(): User
++    {
++        $user=new User; $user->forceFill(['id'=>101,'name'=>'Usuario sintético']); return $user;
++    }
++
++    private function payload(): array
++    {
++        return ['nombre'=>'Proyecto sintético','configuracion'=>['kerf'=>.3,'separar_materiales'=>true,'considerar_grano'=>true,'permitir_rotacion'=>true],'piezas'=>[],'hojas'=>[]];
++    }
++
++    public function test_guest_cannot_access_any_project_action(): void
++    {
++        $this->getJson('/cutlist')->assertUnauthorized();
++        $this->getJson('/cutlist/proyectos')->assertUnauthorized();
++        $this->getJson('/cutlist/proyectos/1')->assertUnauthorized();
++        $this->postJson('/cutlist/proyectos',$this->payload())->assertUnauthorized();
++        $this->putJson('/cutlist/proyectos/1',$this->payload()+['version'=>1])->assertUnauthorized();
++        $this->postJson('/cutlist/proyectos/optimizar',$this->payload())->assertUnauthorized();
++        $this->postJson('/cutlist/proyectos/importar-legado',[])->assertUnauthorized();
++    }
++
++    public function test_old_global_endpoints_are_not_exposed(): void
++    {
++        foreach (['/api/piezas','/api/piezas/1','/api/hojas','/api/hojas/1'] as $path) {
++            $this->getJson($path)->assertNotFound();
++            $this->postJson($path,[])->assertNotFound();
++            $this->putJson($path,[])->assertNotFound();
++            $this->deleteJson($path)->assertNotFound();
++        }
++        $this->postJson('/api/cutlist/optimizar',[])->assertNotFound();
++        $this->getJson('/api/materiales')->assertUnauthorized();
++    }
++
++    public function test_authenticated_list_passes_session_user_to_service_and_is_not_cached(): void
++    {
++        $service=Mockery::mock(CutListProjectService::class);
++        $service->shouldReceive('list')->once()->with(Mockery::on(fn($user)=>$user->id===101),'')->andReturn([]);
++        $this->app->instance(CutListProjectService::class,$service);
++        $this->actingAs($this->actor())->getJson('/cutlist/proyectos')->assertOk()->assertJsonPath('data',[])->assertHeader('Cache-Control','no-store, private');
++    }
++
++    public function test_missing_schema_is_explicit_503_without_sql_details(): void
++    {
++        $error=new \PDOException('Sensitive connection details must not leak'); $error->errorInfo=['42S02',1146,'missing'];
++        $service=Mockery::mock(CutListProjectService::class);
++        $service->shouldReceive('list')->andThrow(new QueryException('clp1_blocked','select sensitive',[],$error));
++        $this->app->instance(CutListProjectService::class,$service);
++        $response=$this->actingAs($this->actor())->getJson('/cutlist/proyectos')->assertStatus(503)->assertJsonPath('code','cutlist_project_schema_pending');
++        self::assertStringNotContainsString('sensitive',strtolower($response->getContent()));
++    }
++
++    public function test_owner_from_client_is_rejected_before_storage(): void
++    {
++        $service=Mockery::mock(CutListProjectService::class)->makePartial();
++        $service->shouldNotReceive('create');
++        $this->app->instance(CutListProjectService::class,$service);
++        $this->actingAs($this->actor())->postJson('/cutlist/proyectos',$this->payload()+['usuario_id'=>202])->assertUnprocessable()->assertJsonValidationErrors('usuario_id');
++    }
++
++    public function test_draft_optimization_runs_without_database_or_project_tables(): void
++    {
++        $this->actingAs($this->actor())->postJson('/cutlist/proyectos/optimizar',$this->payload())->assertOk()->assertJsonPath('success',true)->assertJsonPath('resultado.colocacion.colocadas',[]);
++    }
++
++    public function test_authenticated_view_compiles_without_accessing_real_database(): void
++    {
++        $this->actingAs($this->actor())->get('/cutlist')->assertOk()
++            ->assertSee('cutlist-project-save',false)->assertSee('csrf-token',false);
++    }
++
++    public function test_legacy_copy_is_denied_to_non_admin_before_any_query(): void
++    {
++        $user=$this->actor();
++        $user->setRelation('roles',new \Illuminate\Database\Eloquent\Collection);
++        $this->actingAs($user)->postJson('/cutlist/proyectos/importar-legado',[])->assertForbidden();
++    }
++
++    public function test_project_routes_have_auth_and_web_csrf_stack(): void
++    {
++        foreach ($this->app['router']->getRoutes() as $route) {
++            if ($route->getName() && str_starts_with($route->getName(),'cutlist.')) {
++                self::assertContains('auth',$route->gatherMiddleware());
++                self::assertContains('web',$route->gatherMiddleware());
++            }
++        }
++    }
++
++    public function test_real_csrf_check_rejects_missing_token_and_accepts_session_token(): void
++    {
++        $this->app->bind(\Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class, function ($app) {
++            return new class($app, $app['encrypter']) extends \Illuminate\Foundation\Http\Middleware\ValidateCsrfToken {
++                protected function runningUnitTests(): bool { return false; }
++            };
++        });
++        $service=Mockery::mock(CutListProjectService::class)->makePartial();
++        $service->shouldReceive('create')->once()->andReturn(['id'=>1,'version'=>1,'usuario_id'=>101]);
++        $this->app->instance(CutListProjectService::class,$service);
++        $this->actingAs($this->actor())->withSession(['_token'=>'synthetic-clp1-token'])
++            ->postJson('/cutlist/proyectos',$this->payload())->assertStatus(419);
++        $this->withHeader('X-CSRF-TOKEN','synthetic-clp1-token')
++            ->postJson('/cutlist/proyectos',$this->payload())->assertCreated()->assertJsonPath('data.usuario_id',101);
++    }
++}
+--- /dev/null
++++ b/tests/cutlist-projects.test.cjs
+@@ -0,0 +1,92 @@
++const fs=require('node:fs');
++const vm=require('node:vm');
++const assert=require('node:assert/strict');
++const html=fs.readFileSync('resources/views/cutlist/index.blade.php','utf8');
++const scripts=[...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].map(m=>m[1]);
++for(const code of scripts)new vm.Script(code);
++const adapter=scripts.find(code=>code.includes('// CL-P1: borrador privado'));
++assert.ok(adapter);
++let assertions=0;const check=(a,b)=>{assert.deepEqual(a,b);assertions++;};
++const deep=v=>JSON.parse(JSON.stringify(v));
++class Element{
++ constructor(){this.value='';this.textContent='';this.hidden=false;this.disabled=false;this.open=false;this.dataset={};this.listeners={};this.children=[];this.attrs={};}
++ setAttribute(k,v){this.attrs[k]=v;}
++ append(...children){this.children.push(...children);}
++ replaceChildren(...children){this.children=[...children];}
++ get options(){return this.children;}
++ focus(){document.activeElement=this;}
++ showModal(){this.open=true;}
++ close(){this.open=false;}
++ addEventListener(type,fn){(this.listeners[type]??=[]).push(fn);}
++ removeEventListener(type,fn){this.listeners[type]=(this.listeners[type]||[]).filter(v=>v!==fn);}
++ emit(type,event={}){return Promise.all((this.listeners[type]||[]).map(fn=>fn(event)));}
++}
++const fields=new Map;const field=id=>{if(!fields.has(id))fields.set(id,new Element);return fields.get(id);};
++let boot;const document={getElementById:field,querySelector:()=>({content:'synthetic-csrf'}),createElement:()=>new Element,addEventListener:(type,fn)=>{if(type==='DOMContentLoaded')boot=fn;},body:{classList:{remove(){}}}};
++const calls=[],projects=new Map;let sequence=20,failSave=0,holdSave=false,releaseSave,importDenied=false;
++const originalFetch=async(resource,options={})=>{
++ const url=new URL(typeof resource==='string'?resource:resource.url,'http://fixture.test');const method=options.method||'GET';const data=options.body?JSON.parse(options.body):null;
++ calls.push({path:url.pathname,search:url.search,method,headers:new Headers(options.headers||{}),data:deep(data)});
++ const json=(body,status=200)=>new Response(JSON.stringify(body),{status,headers:{'Content-Type':'application/json'}});
++ if(url.pathname==='/api/materiales')return json({success:true,data:[{id:1,nombre:'MDF <seguro>',espesor:15}]});
++ if(url.pathname==='/cutlist/proyectos/importar-legado')return importDenied ? json({success:false,message:'No autorizado'},403) : json({success:true,data:{id:null,version:null,nombre:'Datos anteriores de CutList',descripcion:null,configuracion:{kerf:.3,separar_materiales:true,considerar_grano:true,permitir_rotacion:true},piezas:[{...deep(row),id:1,material_nombre:'MDF heredado',material_espesor:15}],hojas:[]}});
++ if(url.pathname==='/cutlist/proyectos/optimizar')return json({success:true,resultado:{etiqueta:data.piezas[0]?.etiqueta||'',material:'<img src=x>',resumen_materiales:{materiales:[{material:'<texto seguro>'}]}}});
++ if(method==='GET'&&url.pathname==='/cutlist/proyectos')return json({success:true,data:[...projects.values()].filter(p=>!url.searchParams.get('q')||p.nombre.includes(url.searchParams.get('q'))),meta:{limite:200}});
++ if(method==='POST'||method==='PUT'){
++  if(holdSave){holdSave=false;await new Promise(resolve=>{releaseSave=resolve;});}
++  if(failSave){const status=failSave;failSave=0;return json({success:false,message:status===503?'Estructura pendiente':'Conflicto'},status);}
++  const id=method==='POST'?++sequence:Number(url.pathname.split('/').at(-1));const previous=projects.get(id);
++  if(previous&&data.version!==previous.version)return json({success:false,message:'Conflicto'},409);
++  const dto={...deep(data),id,usuario_id:41,propietario:{id:41,nombre:'Propietario sintético'},version:(previous?.version||0)+1};projects.set(id,deep(dto));return json({success:true,data:dto},method==='POST'?201:200);
++ }
++ const id=Number(url.pathname.split('/').at(-1));return projects.has(id)?json({success:true,data:projects.get(id)}):json({success:false,message:'No encontrado'},404);
++};
++let config={kerf:.3,separar_materiales:true,considerar_grano:true,permitir_rotacion:true},weights={},rowRefresh=0;
++const window={fetch:originalFetch,location:{href:'http://fixture.test/cutlist',origin:'http://fixture.test'},addEventListener(){},obtenerConfiguracionCutList:()=>deep(config),aplicarConfiguracionProyectoCutList:v=>{config=deep(v);},obtenerPesosHojasCutList:()=>deep(weights),setCutlistProjectWeights:v=>{weights=deep(v);},cargarHojas:async()=>{rowRefresh++;},cargarPiezas:async()=>{rowRefresh++;}};
++const context={window,document,Response,Headers,URL,console};vm.createContext(context);vm.runInContext(adapter,context);boot();
++const api=window.cutlistProjects;
++const fetchJson=async(url,method='GET',body)=>{const r=await window.fetch(url,{method,...(body?{body:JSON.stringify(body)}:{})});return {status:r.status,body:await r.json()};};
++const row={largo:108,ancho:87.2,cantidad:2,material_id:1,etiqueta:'<img src=x onerror=alert(1)>',direccion_grano:'indiferente',permitir_rotacion:true};
++async function tick(){await new Promise(resolve=>setImmediate(resolve));}
++(async()=>{
++ check((await fetchJson('/api/piezas')).body.data.length,0);check(calls.length,0);check(api.isDirty(),false);
++ await fetchJson('/api/piezas','POST',row);await fetchJson('/api/hojas','POST',{largo:305,ancho:122,cantidad:1,material_id:1,etiqueta:'Hoja'});
++ check(api.state().piezas[0].etiqueta,row.etiqueta);check(api.isDirty(),true);
++ const list=(await fetchJson('/api/piezas')).body.data;check(list[0].etiqueta,row.etiqueta);check(list[0].material.nombre,'MDF <seguro>');check(html.includes('window.cutlistProjects.escapeText(pieza.etiqueta'),true);check(html.includes('window.cutlistProjects.escapeText(hoja.etiqueta'),true);
++ check(calls.some(call=>/^\/api\/(piezas|hojas)/.test(call.path)),false);
++ await fetchJson('/api/piezas/1','PUT',{...api.state().piezas[0],etiqueta:'&lt;literal&gt;'});check(api.state().piezas[0].etiqueta,'&lt;literal&gt;');await fetchJson('/api/piezas/1','PUT',{...api.state().piezas[0],etiqueta:row.etiqueta});
++ const added=(await fetchJson('/api/hojas','POST',{largo:100,ancho:100,cantidad:1,material_id:1})).body.data;
++ await fetchJson('/api/hojas/'+added.id,'DELETE');
++ const replacement=(await fetchJson('/api/hojas','POST',{largo:100,ancho:100,cantidad:1,material_id:1})).body.data;check(replacement.id>added.id,true);await fetchJson('/api/hojas/'+replacement.id,'DELETE');
++ field('cutlist-project-name').value='Proyecto A';weights={1:{unidad:'kg_m2',valor:10}};
++ const saved=await api.save();check(saved,true);check(api.isDirty(),false);check(field('cutlist-project-message').textContent,'Proyecto guardado.');check(api.state().version,1);check(rowRefresh,2);check(field('cutlist-config-panel').inert,false);
++ const idA=api.state().id;check(projects.get(idA).hojas[0].peso_valor,10);check(projects.get(idA).piezas[0].material_nombre,'MDF <seguro>');
++ check(calls.find(call=>call.path==='/cutlist/proyectos'&&call.method==='POST').headers.get('X-CSRF-TOKEN'),'synthetic-csrf');
++ config.kerf=.5;api.changed();await api.save();check(api.state().version,2);check(projects.get(idA).configuracion.kerf,.5);
++ await api.save(true);const idCopy=api.state().id;check(idCopy!==idA,true);check(projects.get(idCopy).nombre,'Proyecto A (copia)');check(projects.get(idA).version,2);
++ const newProject={id:null,nombre:'',descripcion:'',version:null,configuracion:{kerf:0,separar_materiales:false,considerar_grano:false,permitir_rotacion:false},piezas:[],hojas:[]};
++ await api.adopt(newProject);check(api.state().piezas.length,0);check(Object.keys(weights).length,0);check(config.kerf,0);check(api.isDirty(),false);
++ await api.adopt(projects.get(idA));check(api.state().piezas.length,1);check(weights[1].valor,10);check(config.kerf,.5);
++ const opt=await fetchJson('/api/cutlist/optimizar','POST',{});check(opt.body.resultado.etiqueta.includes('&lt;img'),true);check(opt.body.resultado.resumen_materiales.materiales[0].material,'<texto seguro>');check(api.state().piezas[0].etiqueta,row.etiqueta);
++ api.changed();failSave=503;check(await api.save(),false);check(api.isDirty(),true);check(api.state().piezas.length,1);check(field('cutlist-project-message').textContent,'Estructura pendiente');
++ failSave=409;check(await api.save(),false);check(field('cutlist-project-conflict-copy').hidden,false);check(api.state().id,idA);
++ holdSave=true;const saving=api.save();await tick();check(field('cutlist-config-panel').inert,true);check(field('cutlist-project-name').disabled,true);check((await fetchJson('/api/piezas','PUT',{...api.state().piezas[0],cantidad:4})).status,423);api.changed();releaseSave();await saving;check(api.isDirty(),true);check(field('cutlist-project-message').textContent.includes('cambios posteriores'),true);check(field('cutlist-config-panel').inert,false);
++ // Intentar cargar y elegir Guardar no debe abandonar cambios hechos durante esa petición.
++ field('cutlist-project-list').value=String(idCopy);holdSave=true;
++ const leaving=field('cutlist-project-picker-open').emit('click');await tick();check(field('cutlist-project-unsaved').open,true);
++ field('cutlist-project-unsaved').emit('click',{target:{closest:()=>({dataset:{projectChoice:'save'}})}});await tick();api.changed();releaseSave();await leaving;check(api.state().id,idA);check(api.isDirty(),true);
++ const beforeLeave=api.state().id;const cancelled=field('cutlist-project-new').emit('click');await tick();field('cutlist-project-unsaved').emit('cancel',{preventDefault(){}});await cancelled;check(api.state().id,beforeLeave);
++ const discarding=field('cutlist-project-new').emit('click');await tick();field('cutlist-project-unsaved').emit('click',{target:{closest:()=>({dataset:{projectChoice:'discard'}})}});await discarding;check(api.state().id,null);check(api.state().piezas.length,0);check(Object.keys(weights).length,0);
++ await field('cutlist-project-load').emit('click');check(field('cutlist-project-picker').open,true);check(field('cutlist-project-picker-message').textContent.includes('200'),true);
++ field('cutlist-project-search').value='copia';await field('cutlist-project-search-button').emit('click');check(calls.at(-1).search,'?q=copia');check(field('cutlist-project-list').options.length,1);
++ await api.adopt(newProject);
++ const pendingRow=window.fetch('/api/piezas',{method:'POST',body:JSON.stringify(row)});
++ const attemptingNew=field('cutlist-project-new').emit('click');await tick();await pendingRow;
++ check(field('cutlist-project-unsaved').open,true);field('cutlist-project-unsaved').emit('cancel',{preventDefault(){}});await attemptingNew;check(api.state().piezas.length,1);
++ check(calls.some(call=>call.path==='/cutlist/proyectos/importar-legado'),false);
++ const importCancelled=field('cutlist-project-import-legacy').emit('click');await tick();check(field('cutlist-project-unsaved').open,true);field('cutlist-project-unsaved').emit('cancel',{preventDefault(){}});await importCancelled;check(calls.some(call=>call.path==='/cutlist/proyectos/importar-legado'),false);
++ importDenied=true;const deniedImport=field('cutlist-project-import-legacy').emit('click');await tick();field('cutlist-project-unsaved').emit('click',{target:{closest:()=>({dataset:{projectChoice:'discard'}})}});await deniedImport;check(api.state().piezas.length,1);check(api.isDirty(),true);check(field('cutlist-project-message').textContent.includes('únicamente para Administrador'),true);
++ importDenied=false;const savedCount=projects.size;const allowedImport=field('cutlist-project-import-legacy').emit('click');await tick();field('cutlist-project-unsaved').emit('click',{target:{closest:()=>({dataset:{projectChoice:'discard'}})}});await allowedImport;check(api.state().nombre,'Datos anteriores de CutList');check(api.state().id,null);check(api.state().version,null);check(api.state().piezas[0].etiqueta,row.etiqueta);check(api.isDirty(),true);check(projects.size,savedCount);check(field('cutlist-project-message').textContent.includes('Guardar proyecto'),true);check(calls.filter(call=>call.path==='/cutlist/proyectos/importar-legado').at(-1).headers.get('X-CSRF-TOKEN'),'synthetic-csrf');
++ check(/window\.cargarPiezas = cargarPiezas/.test(html),true);check(/localStorage/.test(adapter),false);
++ console.log(`${scripts.length} scripts sintaxis OK; ${assertions} aserciones proyectos OK: borrador aislado, guardado/copia/carga, pesos/config, CSRF, errores503/409, concurrenciaUI, dirtycancel/descartar, búsqueda y escape. Sin red, Laravel ni DB.`);
++})().catch(error=>{console.error(error);process.exitCode=1;});
+--- /dev/null
++++ b/tests/fixtures/cutlist-project-router.php
+@@ -0,0 +1,55 @@
++<?php
++// Fixture UI CL-P1: vista y servicios puros reales; proyectos SOLO en JSON sintético temporal.
++if (PHP_SAPI!=='cli-server'||($_SERVER['SERVER_NAME']??'')!=='127.0.0.1'){http_response_code(403);exit;}
++require dirname(__DIR__,2).'/vendor/autoload.php';
++use App\Services\CutListProjectService;
++use App\Services\CutListOptimizer;
++use App\Services\CutListMaterialSummary;
++use Illuminate\Container\Container;
++use Illuminate\Support\Facades\Facade;
++use Illuminate\Support\Facades\Log;
++use Illuminate\Translation\ArrayLoader;
++use Illuminate\Translation\Translator;
++use Illuminate\Validation\Factory;
++Facade::setFacadeApplication(new Container);Log::swap(new Illuminate\Log\Logger(new Psr\Log\NullLogger));
++$dir=realpath(trim(getenv('RIJAYA_CLP1_FIXTURE_DIR')?:''));$temp=rtrim(str_replace('/',DIRECTORY_SEPARATOR,sys_get_temp_dir()),DIRECTORY_SEPARATOR);
++if(!$dir||strtolower(dirname($dir))!==strtolower($temp)||!str_starts_with(basename($dir),'rijaya-cl-p1-')){http_response_code(503);exit('Isolated fixture directory required');}
++$path=parse_url($_SERVER['REQUEST_URI'],PHP_URL_PATH);$method=$_SERVER['REQUEST_METHOD'];$refer=[];parse_str(parse_url($_SERVER['HTTP_REFERER']??'',PHP_URL_QUERY)??'',$refer);
++$actorName=$_GET['actor']??$refer['actor']??'alpha';$actors=['alpha'=>['id'=>101,'nombre'=>'Usuario Alfa'],'beta'=>['id'=>202,'nombre'=>'Usuario Beta'],'admin'=>['id'=>999,'nombre'=>'Administrador sintético']];$actor=$actors[$actorName]??null;
++if(!$actor){http_response_code(401);exit;}
++$stateFile=$dir.'/projects-synthetic.json';$state=is_file($stateFile)?json_decode(file_get_contents($stateFile),true):['marker'=>'clp1-synthetic-only','next'=>1,'projects'=>[]];
++if(($state['marker']??'')!=='clp1-synthetic-only'){http_response_code(503);exit;}
++$catalog=[['id'=>1,'nombre'=>'MDF SINTETICO 15 mm','espesor'=>15],['id'=>2,'nombre'=>'LAMINA SINTETICA','espesor'=>1.5]];
++if($path==='/cutlist'&&$method==='GET'){
++ header('Content-Type:text/html;charset=utf-8');$html=file_get_contents(dirname(__DIR__,2).'/resources/views/cutlist/index.blade.php');$html=str_replace('{{ csrf_token() }}','clp1-synthetic-csrf',$html);echo str_replace('<body>','<body><div style="background:#fef3c7;text-align:center;padding:4px">CL-P1 AISLADO — '.$actor['nombre'].' — JSON sintético, sin base de datos</div>',$html);exit;
++}
++header('Content-Type:application/json');header('Cache-Control:private, no-store');$input=json_decode(file_get_contents('php://input'),true)??[];$service=new CutListProjectService;$factory=new Factory(new Translator(new ArrayLoader,'es'));
++try{
++ if($path==='/api/materiales'&&$method==='GET'){echo json_encode(['success'=>true,'data'=>$catalog]);exit;}
++ if($path==='/cutlist/proyectos'&&$method==='GET'){
++  $data=array_values(array_filter($state['projects'],fn($p)=>$actorName==='admin'||$p['usuario_id']===$actor['id']));$q=$_GET['q']??'';
++  if($q!=='')$data=array_values(array_filter($data,fn($p)=>str_contains(mb_strtolower($p['nombre']),mb_strtolower($q))));
++  echo json_encode(['success'=>true,'data'=>$data,'meta'=>['limite'=>200]]);exit;
++ }
++ if($path==='/cutlist/proyectos/importar-legado'&&$method==='POST'){
++  if($actorName!=='admin'){http_response_code(403);echo json_encode(['success'=>false,'message'=>'Solo Administrador puede copiar datos anteriores']);exit;}
++  echo json_encode(['success'=>true,'data'=>['id'=>null,'version'=>null,'nombre'=>'Legado sintético','descripcion'=>null,'configuracion'=>['kerf'=>.3,'separar_materiales'=>true,'considerar_grano'=>true,'permitir_rotacion'=>true],'piezas'=>[],'hojas'=>[]]]);exit;
++ }
++ if($path==='/cutlist/proyectos/optimizar'&&$method==='POST'){
++  $data=$service->validate($input,draft:true,factory:$factory);[$pieces,$sheets,$config,$weights]=$service->optimizerInput($data);$r=(new CutListOptimizer)->optimizar($pieces,$sheets,$config);$r['resumen_materiales']=(new CutListMaterialSummary)->summarize($r,$weights);echo json_encode(['success'=>true,'resultado'=>$r]);exit;
++ }
++ if($path==='/cutlist/proyectos'&&$method==='POST'){
++  $data=$service->validate($input,factory:$factory);$id=$state['next']++;$data=array_merge($data,['id'=>$id,'usuario_id'=>$actor['id'],'propietario'=>$actor,'version'=>1,'updated_at'=>gmdate('c')]);$state['projects'][(string)$id]=$data;file_put_contents($stateFile,json_encode($state),LOCK_EX);http_response_code(201);echo json_encode(['success'=>true,'data'=>$data]);exit;
++ }
++ if(preg_match('#^/cutlist/proyectos/(\d+)$#',$path,$m)){
++  $id=(int)$m[1];$project=$state['projects'][(string)$id]??null;
++  if(!$project||($actorName!=='admin'&&$project['usuario_id']!==$actor['id'])){http_response_code(404);echo json_encode(['success'=>false,'message'=>'Proyecto no encontrado']);exit;}
++  if($method==='GET'){echo json_encode(['success'=>true,'data'=>$project]);exit;}
++  if($method==='PUT'){
++   $data=$service->validate($input,true,factory:$factory);
++   if($data['version']!==$project['version']){http_response_code(409);echo json_encode(['success'=>false,'message'=>'Conflicto de versión']);exit;}
++   $data=array_merge($data,['id'=>$id,'usuario_id'=>$project['usuario_id'],'propietario'=>$project['propietario'],'version'=>$project['version']+1,'updated_at'=>gmdate('c')]);$state['projects'][(string)$id]=$data;file_put_contents($stateFile,json_encode($state),LOCK_EX);echo json_encode(['success'=>true,'data'=>$data]);exit;
++  }
++ }
++ http_response_code(404);echo json_encode(['success'=>false,'message'=>'Endpoint fuera del fixture']);
++}catch(\Illuminate\Validation\ValidationException $e){http_response_code(422);echo json_encode(['success'=>false,'message'=>'Validación','errors'=>$e->errors()]);}
+--- a/docs/RIJAYA_BITACORA_CAMBIOS.md
++++ b/docs/RIJAYA_BITACORA_CAMBIOS.md
+@@ -341,3 +341,28 @@
+ **SQL:** consultas de lectura SELECT1 ySELECT@@port únicamente; sin scriptsSQL, migraciones, modificaciones de registros ni reparaciones. MySQL escribe sus archivos internos normales al arrancar según autorización.
+ **Límites:** captura no disponible por desconexión del navegador integrado yactividadusuario en alternativa de escritorio; evidencia textual real conservada. No se apagó/reinició MySQL para probar desdecero otra vez; sí se verificó el arranque real yreutilización. No arranqueautomático deWindows configurado.
+ **Git/producción:** rama desarrollo, índice anterior preservado; cambios anteriores no restablecidos. Sin add,commit,push,merge,reset,stash ni despliegue. Archivos de arranque/documentación solo locales, no candidatosInfinityFree.
++
++
++### 2026-11-19 09:40 — CL-P1: guardar y cargar proyectos privados de CutList
++
++**Solicitud y autorización:** continuar implementación local del plan aprobado. Proyectos privados por usuario; Administrador del guard `web` puede gestionarlos. CL-S3 se conserva como área/peso/faltantes; esta funcionalidad se identifica como CL-P1.
++
++**Implementación:** tres modelos/tablas nuevas independientes, servicio y política de propietario/Administrador, controlador y rutas bajo sesión web/auth/CSRF. Borrador inicial vacío en memoria; editar no modifica tablas globales. Guardar y Guardar copia transmiten snapshot completo (piezas, hojas, materiales, pesos opcionales, configuración) y el servidor asigna propietario. Guardado con transacción/lockForUpdate/versión; conflicto409; carga con transacción/sharedLock. Nombre/espesor de material se conservan como referencia histórica. JSON private/no-store, esquema ausente503 claro, otros errores SQL genéricos sin detalles.
++
++**Compatibilidad y aislamiento:** API global antigua de piezas/hojas/optimización retirada. Catálogo compartido conserva sus rutas pero usa sesión/auth/CSRF; Bridge no se cambia. Admin puede solicitar explícitamente copiar datos anteriores a un borrador; no se ejecuta al abrir, no asigna ni modifica originales y exige guardar después. Importación normal/APIguardrechazada antes de consultas. Material inexistente o límites excedidos se rechazan sin truncar silenciosamente. Pesos/configuración ya no dependen del localStorage global. Datos actuales de checador_final permanecen sin reasignar.
++
++**Delegaciones reales:** /root/cl_p1_database completó dos SQL estáticos; /root/cl_p1_backend y /root/cl_p1_frontend dejaron trabajo parcial en ejecución interrumpida; /root/cl_p1_backend_finish y /root/cl_p1_frontend_finish completaron e informaron. /root/cl_p1_qa_finish entregó revisión estática final y hallazgos corregidos; no ejecutó aplicación. Coordinación editó exclusivamente rutas, prueba HTTP, fixture y documentación/evidencias, y consolidó pruebas. Un editor por archivo; sin mensajes a chats independientes.
++
++**Correcciones de revisión:** guardado/carga ya no descarta ediciones pendientes; contador de cambios y mensaje de guardado correctos; carga coherente de cabecera/hijos; escape HTML en renderizadores sin corromper datos originales; IDs locales no reutilizados para evitar heredar peso; export de cargarPiezas para refrescar proyecto. El reintento de una creación tras pérdida de respuesta no tiene idempotencia de servidor: posible duplicado, pendiente; busy evita doble clic, no garantiza exact-once.
++
++**Pruebas reales:** 42 pruebas PHP/287 aserciones aprobadas; incluyen 13 puras nuevas, regresión de cálculo y 10 HTTP con conexión sintética única que impide toda ejecución SQL. No Pest/RefreshDatabase. HTTP: invitado401, APIlegacy404, owner inyectado422, esquema ausente503 sin SQL expuesto, render Blade autenticado200, CSRFreal sin token419/con token201 y optimizar borrador sin tablas. JavaScript:13scripts válidos,78 aserciones proyectos,36 carrusel,32 paneles. Lint PHP/rutas/fixture ydiff--check OK.
++
++**Navegador aislado real:** servidor127.0.0.1:18766 con vista/servicios puros reales y JSON sintético fuera de DB. Guardó Alfa con dos piezas100x50, hoja244x122, peso10kg/m² ykerf0.4; recarga/Cargar recuperó valores; copia editada a tres piezas no cambió original. Cancelar conservó cambios yDescartar creó borrador vacío. Beta no vio proyectos Alfa; Admin vio propietarios. Dos pestañas produjeron409 yconservaron borrador. Móvil390x844 verificado, optimización del proyecto cargado:1m²/10kg/una hoja. Estos resultados no certifican persistencia ni concurrencia MySQL. Fixture detenido, viewport restaurado; sin cuentas reales ni datos sensibles en capturas.
++
++**SQL:** solo preparados/revisados estáticamente, NO ejecutados: database/sql/2026-11-18_cl_p1_proyectos_aplicacion.sql y _verificacion.sql. Inspección de metadatos local previa: MariaDB10.4.32, users.id ymateriales.id bigint unsigned; sin consultas de registros. No se modificó esquema/datos local ni productivo. SQL requiere revisión de destino y prueba MySQL aislada; aplicación manual usuario phpMyAdmin, sección A antes yB después. Sin DROP de reversión automático.
++
++**Archivos y evidencias:** inventario exhaustivo con rutas relativas/absolutas en docs/evidencias/CL-P1/README.md, raíz C:\Users\Ventas1\Documents\checador\checador. Logs PHP/JS, SQL estático, JSON sintético, snapshots/capturas escritorio/móvil ydiff propio en esa carpeta. Copia inicial en ruta indicada porbackup-location.txt. No incluir tests/fixture/docs en publicación de aplicación.
++
++**Estado:** implementación local de código completada, CL-P1 PARCIALMENTE VERIFICADO. Pendientes: aplicar esquema tras revisión; persistencia/rollback/concurrencia real en MySQL aislado, lectura Admin real del legado, límites/carga e idempotencia de creación tras respuesta perdida. Guardar/Cargar en Checador real muestra503 hasta aplicar SQL; no declarar funcionalidad productiva activa. Sin comenzar otro slice.
++
++**Git y producción:** desarrollo; índice previo intacto, cambios anteriores preservados por hashes. Sin add/commit/push/merge/reset/stash/despliegue. Referencia local origin/desarrollo...HEAD0/0 sin fetch nuevo. Destino InfinityFree por verificar; publicación requiere paquete completo ySQL verificado primero, luego modelos/policy/servicio/controlador, rutas yvista. Mantener respaldo; no revertir eliminando proyectos. No producción modificada.
+--- a/docs/RIJAYA_HISTORIAL_MAESTRO.md
++++ b/docs/RIJAYA_HISTORIAL_MAESTRO.md
+@@ -148,3 +148,8 @@
+ ### 2026-11-18 17:12 — Autorización permanente de arranque local
+ 
+ Usuario autorizó recuperar y mantener arranque directo MariaDB3307/Checador8001. Procedimiento en tools/iniciar-checador.ps1 y guía del Coordinador; no abrir XAMPP ni repetir confirmación para este alcance local. Sin autorización implícita de reparaciones, escrituras SQL, cambios de esquema, tareas/servicios Windows o producción. Recuperado yverificado localmente; detalle en docs/evidencias/MYSQL-ARRANQUE-20261118/README.md.
++
++
++### 2026-11-19 09:40 — CL-P1: proyectos privados CutList (código local)
++
++Decisión confirmada: propietario por sesión, Administrador guard web gestiona; tres tablas nuevas sin migrar legado automáticamente. Guardado manual atómico yversionado, carga coherente, configuración/peso/snapshotmaterial por proyecto. Borrador en memoria no usa CRUDglobal. Copia explícita de datos anteriores soloAdmin, sin modificar originales. SQL preparado, no aplicado; Guardar/Cargar reales pendientes de esquema ypruebas MySQL aislado.42pruebas287aserciones y146JS, visual sintético escritorio/móvil. Ver docs/evidencias/CL-P1/README.md. Sin despliegue.
+--- a/docs/especialidades/BACKEND.md
++++ b/docs/especialidades/BACKEND.md
+@@ -85,3 +85,8 @@
+ ### 2026-11-18 11:45 — CL-S3 CutList
+ 
+ CutListMaterialSummary calcula medidas/pesos opcionales y estima hojas adicionales geométricamente con límites. CutListController valida configuración y agrega resumen_materiales; no cambia motorCL-S2.19tests163assertions incluyendo validación antes de consultas y regresión. Integración HTTP real pendiente. Evidencias, responsables y límites en docs/evidencias/CL-S3/README.md. No producción ni publicación.
++
++
++### 2026-11-19 09:40 — CL-P1 guardar/cargar proyectos
++
++Servicio/controlador/política/modelos nuevos de proyectos privados; rutas web con sesión/auth/CSRF y DTO sin datos globales. Transacciones/versiones y errores seguros; optimización de borrador pura. Backend_finish13 pruebas62aserciones propias; Coordinación conjunto42/287 yHTTPreal sinSQL. Persistencia MySQL yrollback reales pendientes. Inventario, contratos, responsables ylímites: docs/evidencias/CL-P1/README.md. Sin publicación ni producción.
+--- a/docs/especialidades/FRONTEND.md
++++ b/docs/especialidades/FRONTEND.md
+@@ -110,3 +110,8 @@
+ ### 2026-11-18 16:37 — CL-S5 paneles CutList
+ 
+ Frontend /root/cl_s5_frontend aplicó paneles30/70, fichas yplegables, botónfijo ytabs<=900px; IDsestables para loaders. Agente yQA agotaronlímite antesinforme; Coordinaciónverificódesktop/edición/pesos/modalconfixtureJSONsintético y32asercionespestañas+36carrusel.19tests163assertionsregresiónOK. Cambiosconcurrentes materiales/CL-S6/CL-S7 conservados porconfirmaciónusuario. Móvilvisual/zoom/impresiónreal pendientesporcorteherramienta. Evidencias/parches/rutas en docs/evidencias/CL-S5/README.md. SinSQL/producción.
++
++
++### 2026-11-19 09:40 — CL-P1 guardar/cargar proyectos
++
++Guardar/Cargar/Copia/Nuevo, proyecto activo/propietario, cambios sin guardar ydiálogo Guardar/Descartar/Cancelar; peso/config por proyecto sin localStorageglobal. Adapter de borrador local conserva editores, paneles yplanos. Copia de legado explícita Admin.78aserciones nuevas yregresión36/32; visual sintético escritorio/móvil verificado por Coordinación. SQL aún no aplicado. Inventario, contratos, responsables ylímites: docs/evidencias/CL-P1/README.md. Sin publicación ni producción.
+--- a/docs/especialidades/DATABASE.md
++++ b/docs/especialidades/DATABASE.md
+@@ -166,3 +166,8 @@
+ ### 2026-11-18 17:12 — Arranque directo local autorizado permanentemente
+ 
+ MariaDB3307 recuperado con parámetros locales documentados sin modificar my.ini; PDOchecador_final/SELECT1/@@port correctos. Usuario autoriza futuros arranques de esta instancia local sin nueva confirmación; procedimiento tools/iniciar-checador.ps1 evita instancias duplicadas. No incluye reparaciones, cambios SQL oproducción. Detalles/evidencias en docs/evidencias/MYSQL-ARRANQUE-20261118/README.md.
++
++
++### 2026-11-19 09:40 — CL-P1 guardar/cargar proyectos
++
++Dos SQL manuales preparados por /root/cl_p1_database:3CREATEInnoDB nuevos,FKinternasRESTRICT,claves locales únicas ychecks. Sin FKexternas a users/materiales al no confirmar motor/esquema destino. Metadatos locales consultados por Coordinación; scripts NO ejecutados. Sin cambios heredados. Persistencia/concurrencia/rollback requieren MySQLaislado autorizado. No DROP de reversión automático. Inventario, contratos, responsables ylímites: docs/evidencias/CL-P1/README.md. Sin publicación ni producción.
+--- a/docs/agent-context/estado.md
++++ b/docs/agent-context/estado.md
+@@ -58,3 +58,8 @@
+ - **Auditoría de integración · NO-GO:** el binario instalado es `0.167.0-alpha.4.1`. Su esquema admite salida estructurada. Falta verificar el catálogo efectivo, el bloqueo de despacho de herramientas y su persistencia al reanudar. La auditoría no ejecutó inferencia. [Capacidades, diseño y canarios](auditoria-integracion-codex-coord-05.md)
+ - **Banco offline para alpha.4.1 implementado · NO-GO:** 36 pruebas automatizadas pasaron. El banco registró 32 escenarios conformes, un fallo de HTTP loopback en Node con permisos y 12 sin medir. La certificación del trabajador App Server y cualquier prueba con inferencia quedan pendientes. [Matriz y comandos de Windows](resultado-banco-canarios-coord-05.md)
+ - **Perímetro de red · diseño pendiente de aprobación:** el hijo Node 24.15.0 con `--permission` realizó un GET directo al canario loopback. Se propone VM offline sin NIC, bloqueo de sockets del ejecutor dentro del invitado y canal no IP autenticado. La futura inferencia exige una salida separada y acotada. **NO-GO** hasta verificar el perímetro. [Diagnóstico, matriz y pruebas](propuesta-perimetro-red-coord-05.md)
++
++
++## CL-P1 — Proyectos CutList · 2026-11-19 09:40
++
++Código local implementado, parcialmente verificado. Propietario/Administradorweb; tablas independientes, snapshot/config/peso por proyecto yguardado versionado. Nuevas rutasweb/auth/CSRF sustituyen APIglobal de piezas/hojas; legadointacto, copia explícita soloAdmin. SQL manual preparado NO aplicado; Guardar/Cargar reales requieren esquema ypruebas MySQLaislado.42tests287assertions y146JS; visual conJSONsintético, noMySQL. Informes reales Backend/Frontend/Database/QA recibidos; Coordinación integra. Detalles/evidencias yarchivos en ../evidencias/CL-P1/README.md. SinGitpublicación niInfinityFree.

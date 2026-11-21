@@ -58,3 +58,31 @@ Fecha: 2026-11-11. Revisión de la aplicación inspeccionada: `70a8889`. Alcance
 - **Auditoría de integración · NO-GO:** el binario instalado es `0.167.0-alpha.4.1`. Su esquema admite salida estructurada. Falta verificar el catálogo efectivo, el bloqueo de despacho de herramientas y su persistencia al reanudar. La auditoría no ejecutó inferencia. [Capacidades, diseño y canarios](auditoria-integracion-codex-coord-05.md)
 - **Banco offline para alpha.4.1 implementado · NO-GO:** 36 pruebas automatizadas pasaron. El banco registró 32 escenarios conformes, un fallo de HTTP loopback en Node con permisos y 12 sin medir. La certificación del trabajador App Server y cualquier prueba con inferencia quedan pendientes. [Matriz y comandos de Windows](resultado-banco-canarios-coord-05.md)
 - **Perímetro de red · diseño pendiente de aprobación:** el hijo Node 24.15.0 con `--permission` realizó un GET directo al canario loopback. Se propone VM offline sin NIC, bloqueo de sockets del ejecutor dentro del invitado y canal no IP autenticado. La futura inferencia exige una salida separada y acotada. **NO-GO** hasta verificar el perímetro. [Diagnóstico, matriz y pruebas](propuesta-perimetro-red-coord-05.md)
+
+
+## CL-P1 — Proyectos CutList · 2026-11-19 09:40
+
+Código local implementado, parcialmente verificado. Propietario/Administradorweb; tablas independientes, snapshot/config/peso por proyecto yguardado versionado. Nuevas rutasweb/auth/CSRF sustituyen APIglobal de piezas/hojas; legadointacto, copia explícita soloAdmin. SQL manual preparado NO aplicado; Guardar/Cargar reales requieren esquema ypruebas MySQLaislado.42tests287assertions y146JS; visual conJSONsintético, noMySQL. Informes reales Backend/Frontend/Database/QA recibidos; Coordinación integra. Detalles/evidencias yarchivos en ../evidencias/CL-P1/README.md. SinGitpublicación niInfinityFree.
+
+
+## CL-C1 — 2026-11-20 10:14
+Correcciones locales de motor/prioridades/métricas implementadas;54PHP426aserciones y88JS aprobadas, navegador sintético real escritorio/móvil. Backend/Frontend/QA/Database internos entregaron informes. SinSQL/Gitpublicación/producción. Módulo parcialmente verificado: JSproyectos preexistente ypersistenciaCLP1 pendientes. Inventario/diff/evidencias en ../evidencias/CL-C1/README.md.
+
+
+## CL-PACK — 2026-11-20 14:43
+Paquete local preparado21runtime/3SQL conmanifest/verificadorlocal/ZIP. Nuevavistaautorizadaincluida.55PHP415 y176JS+capturasaisladasPASS; QAinterno parcialporlímite yCoordinacióncerró validación. Destino/schema/MySQLpersistente pendientes, NO publicar aún. SinGitpublicación/SQLreal/producción. LEER_PRIMERO en../../releases/CutList-20261120-01/.
+
+
+## CL-SEQ1 — 2026-11-20 15:05
+Secuenciacortes local implementada,55PHP415/215JS/capturasaisladasPASS. BackendQA/Database informaroncontrato sinDB; Frontendimplementóvista ytest; Rootconsolidó. Se recalcula alOptimizar,noguardarespuesta. ZIP01anterior preservado/sinsecuciónnueva; publicaciónpendientedestino/MySQL. Ver ../evidencias/CL-SEQ1/README.md.
+
+
+## CL-CUT-ID — 2026-11-21 09:26
+Identificacióndecortes localfinalizada:265JS,55PHP415,browserrealaisladoPASS; Frontendimplementó yBackendQA/Database revisaron. Motorconcurrente deprotecciónretalespreservado; prueba acepta nuevotiponodo conservandoárea. SinSQL/publicación/ZIPnuevo. Pendientes generalesdestino/MySQL e interacciónproductiva fuera delencargo. Ver ../evidencias/CL-CUT-ID/README.md.
+
+
+## CL-CUT-EXPERIMENTO — 2026-11-21 (investigación local)
+
+Solicitud: buscar menos de 15 cortes sin mover 12 piezas ni dos retales de V2. Backend `/root/exp_cortes_backend`, búsqueda `/root/exp_cortes_busqueda` y QA `/root/exp_cortes_qa` entregaron sus informes. Variantes: 17/17/18/15; búsqueda memoizada no mejora 15. Validación independiente: diez árboles válidos, once mutaciones rechazadas; cota matemática 15 para este acomodo y modelo de guillotina sin apilamiento, no para otros acomodos o máquinas. Decisión: conservar V2 sin cambios. Kerf 0.01 cm y geometrías exactas preservados.
+
+Archivos: cinco herramientas `tests/experiments/cutlist_guillotine_*` y evidencias `docs/evidencias/CL-CUT-EXPERIMENTO/`; inventario completo con rutas relativas y absolutas en `archivos.csv`. Pruebas PHP/simulador/validador y capturas reales de Edge aislado satisfactorias; JSON, salidas, límites y demostración en README.md de esa carpeta. Sin SQL, migraciones, acceso a bases reales, cambios de aplicación ni producción. Git desarrollo: índice y cambios anteriores preservados, sin add/commit/push. Estado: investigación concluida; ninguna mejora implementada, sin siguiente slice. Pendiente: revisión del usuario; validación industrial fuera del alcance.

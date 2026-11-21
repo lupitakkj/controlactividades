@@ -1,0 +1,76 @@
+- generic: CL-P1 AISLADO — Administrador sintético — JSON sintético, sin base de datos
+- banner:
+  - generic: CutList
+  - generic: Optimizador de cortes
+- main:
+  - heading "Optimización de cortes" [level=1]
+  - paragraph: Configura tus piezas y hojas para generar el mejor aprovechamiento.
+  - button "Guardar proyecto"
+  - button "Cargar proyecto"
+  - button "Guardar copia"
+  - button "Nuevo"
+  - region "Proyecto activo":
+    - text: Nombre del proyecto
+    - textbox "Nombre del proyecto":
+      - /placeholder: Proyecto sin guardar
+      - text: Proyecto Alfa de prueba
+    - text: Descripción opcional
+    - textbox "Descripción opcional": Cambios conservados ante conflicto
+    - strong: "Proyecto 1 · Propietario: Usuario Alfa"
+    - status: Cambios sin guardar
+    - alert: Otra pestaña guardó una versión más reciente. Puedes cancelar, cargar la versión actual o guardar tus cambios como copia.
+    - button "Guardar mis cambios como copia"
+  - tabpanel "Configuración":
+    - generic: Piezas
+    - generic: Piezas que necesitas fabricar
+    - button "+ Agregar pieza"
+    - button "Plegar o desplegar Piezas" [expanded]: −
+    - table:
+      - rowgroup:
+        - row "Largo 100.00 cm Ancho 50.00 cm Cantidad 2 Material MDF SINTETICO 15 mm Mostrar detalles de la pieza Eliminar":
+          - cell "Largo 100.00 cm"
+          - cell "Ancho 50.00 cm"
+          - cell "Cantidad 2"
+          - cell "Material MDF SINTETICO 15 mm":
+            - text: Material
+            - generic: MDF SINTETICO 15 mm
+          - text: Etiqueta Grano Rotación Área Peso (opcional)
+          - cell "Mostrar detalles de la pieza Eliminar":
+            - button "Mostrar detalles de la pieza": Detalles
+            - button "Eliminar"
+    - generic: Hojas disponibles
+    - generic: "Peso opcional: kg por hoja o kg/m². Se incluye al guardar este proyecto; los cambios del borrador aún no guardados no se conservan al cerrar."
+    - button "+ Agregar hoja"
+    - button "Plegar o desplegar Hojas disponibles" [expanded]: −
+    - table:
+      - rowgroup:
+        - row "Largo 244.00 cm Ancho 122.00 cm Cantidad 1 Material MDF SINTETICO 15 mm Mostrar detalles de la hoja Eliminar":
+          - cell "Largo 244.00 cm"
+          - cell "Ancho 122.00 cm"
+          - cell "Cantidad 1"
+          - cell "Material MDF SINTETICO 15 mm":
+            - text: Material
+            - generic: MDF SINTETICO 15 mm
+          - text: Etiqueta Área Peso (opcional)
+          - cell "Mostrar detalles de la hoja Eliminar":
+            - button "Mostrar detalles de la hoja": Detalles
+            - button "Eliminar"
+    - generic: Opciones de optimización
+    - generic: Configura las condiciones que debe respetar el optimizador
+    - button "Plegar o desplegar Opciones de optimización" [expanded]: −
+    - generic: Espesor de corte / Kerf (cm)
+    - spinbutton: "0.4"
+    - generic: Considerar material
+    - checkbox "Separar materiales" [checked]
+    - text: Separar materiales
+    - generic: Dirección de grano
+    - checkbox "Considerar grano" [checked]
+    - text: Considerar grano
+    - generic: Rotación
+    - checkbox "Permitir rotación" [checked]
+    - text: Permitir rotación
+    - button "🔵 Optimizar cortes"
+  - tabpanel "Resultados":
+    - generic: Resultado
+    - generic: Aquí aparecerá el resultado de la optimización
+    - paragraph: Proyecto cargado. Optimiza para generar sus planos.

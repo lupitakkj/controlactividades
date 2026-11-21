@@ -7,6 +7,7 @@ use App\Models\Pedido;
 use App\Models\Proceso;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use PhpOffice\PhpSpreadsheet\Shared\Date as ExcelDate;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Style\Fill;
@@ -287,12 +288,16 @@ class ControlOperativoController extends Controller
             ],
         ]);
 
-        $actividad = $pedido->actividadesControlOperativo()->create([
-            'actividad' => $request->input('actividad'),
-            'responsable' => $request->input('responsable'),
-            'completada' => false,
-            'fecha_limite' => $request->input('fecha_limite'),
-        ]);
+        $actividad = DB::transaction(function () use ($pedido, $request) {
+            $pedidoBloqueado = $this->pedidoEditableParaActividades($pedido->getKey());
+
+            return $pedidoBloqueado->actividadesControlOperativo()->create([
+                'actividad' => $request->input('actividad'),
+                'responsable' => $request->input('responsable'),
+                'completada' => false,
+                'fecha_limite' => $request->input('fecha_limite'),
+            ]);
+        }, 3);
 
         return response()->json([
             'success' => true,
@@ -368,7 +373,15 @@ class ControlOperativoController extends Controller
                 $request->input('fecha_limite');
         }
 
-        $actividad->update($datos);
+        $actividad = DB::transaction(function () use ($actividad, $datos) {
+            $this->pedidoEditableParaActividades($actividad->pedido_id);
+            $actividadBloqueada = ActividadControlOperativo::query()
+                ->lockForUpdate()
+                ->findOrFail($actividad->getKey());
+            $actividadBloqueada->update($datos);
+
+            return $actividadBloqueada;
+        }, 3);
 
         return response()->json([
             'success' => true,
@@ -384,8 +397,14 @@ class ControlOperativoController extends Controller
     public function eliminarActividad(
         ActividadControlOperativo $actividad
     ) {
-        $actividad->activa = false;
-        $actividad->save();
+        DB::transaction(function () use ($actividad) {
+            $this->pedidoEditableParaActividades($actividad->pedido_id);
+            $actividadBloqueada = ActividadControlOperativo::query()
+                ->lockForUpdate()
+                ->findOrFail($actividad->getKey());
+            $actividadBloqueada->activa = false;
+            $actividadBloqueada->save();
+        }, 3);
 
         return response()->json([
             'success' => true,
@@ -436,6 +455,10 @@ class ControlOperativoController extends Controller
             'fecha_limite' => 'nullable|date',
         ]);
 
+        if (!empty($datos['motivo'])) {
+            Gate::authorize('control-operativo.actividades');
+        }
+
         if (($datos['motivo'] ?? null) === 'Otro' && empty($datos['comentario'])) {
             return response()->json([
                 'message' => 'Escribe un comentario para la opción Otro.',
@@ -444,16 +467,11 @@ class ControlOperativoController extends Controller
         }
 
         $resultado = DB::transaction(function () use ($pedido, $datos) {
-            $control = $pedido->controlOperativo;
-            if (!$control) {
-                $control = $pedido->controlOperativo()->create([
-                    'abastecimiento' => $datos['abastecimiento'] ?? null,
-                    'estado_operativo' => 'Por Iniciar',
-                ]);
-            } else {
-                $control->abastecimiento = $datos['abastecimiento'] ?? null;
-                $control->save();
-            }
+            $pedido = $this->pedidoEditableParaActividades($pedido->getKey());
+            $control = $pedido->controlOperativo
+                ?? $pedido->controlOperativo()->make(['estado_operativo' => 'Por Iniciar']);
+            $control->abastecimiento = $datos['abastecimiento'] ?? null;
+            $control->save();
 
             $actividad = null;
             if (!empty($datos['motivo'])) {
@@ -495,6 +513,25 @@ class ControlOperativoController extends Controller
                 ? route('control-operativo.actividad.eliminar', $actividad)
                 : null,
         ]);
+    }
+
+    /**
+     * Impide escrituras de actividades y surtido en pedidos cancelados.
+     * Se bloquea el pedido antes de consultar su estado para serializar
+     * estas operaciones con las transiciones de estado operativo.
+     */
+    private function pedidoEditableParaActividades(int $pedidoId): Pedido
+    {
+        $pedido = Pedido::query()->lockForUpdate()->findOrFail($pedidoId);
+        $control = $pedido->controlOperativo()->lockForUpdate()->first();
+
+        abort_if(
+            strcasecmp(trim((string) $control?->estado_operativo), 'Cancelado') === 0,
+            403,
+            'No se permiten actividades ni surtido en pedidos cancelados.'
+        );
+
+        return $pedido;
     }
 
     /**
@@ -568,8 +605,15 @@ class ControlOperativoController extends Controller
 
         $nuevoEstado = $request->input('estado_operativo');
 
+        if ($nuevoEstado === 'Cancelado') {
+            Gate::authorize('control-operativo.cancelar');
+        }
+        Gate::authorize('control-operativo.cambiar-estado');
+
         $control = DB::transaction(function () use ($pedido, $nuevoEstado) {
             $pedido = Pedido::query()->lockForUpdate()->findOrFail($pedido->id);
+            abort_if(strcasecmp(trim((string) $pedido->controlOperativo?->estado_operativo), 'Cancelado') === 0, 403);
+
             $control = $pedido->controlOperativo()->updateOrCreate([], [
                 'estado_operativo' => $nuevoEstado,
             ]);

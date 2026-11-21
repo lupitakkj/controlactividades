@@ -1,0 +1,268 @@
+--- a/resources/views/cutlist/index.blade.php
++++ b/resources/views/cutlist/index.blade.php
+@@ -1753,6 +1753,35 @@
+     flex-shrink: 0;
+     white-space: nowrap;
+ }
++/* Secuencia física por hoja: conserva la lectura de pasos en escritorio y móvil. */
++.cutlist-root .cutlist-cut-sequence { margin: 10px 12px; border: 1px solid #cbd5e1; border-radius: 9px; background: #fff; }
++.cutlist-root .cutlist-cut-sequence > summary { padding: 12px; cursor: pointer; font-size: 13px; font-weight: 700; color: #1e40af; }
++.cutlist-root .cutlist-cut-sequence > summary:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
++.cutlist-root .cutlist-cut-sequence-body { padding: 0 12px 12px; font-size: 12px; }
++.cutlist-root .cutlist-sequence-note { color: #475569; line-height: 1.5; margin: 0 0 10px; }
++.cutlist-root .cutlist-sequence-state { padding: 9px; margin-bottom: 10px; background: #ecfdf5; color: #065f46; border-radius: 6px; }
++.cutlist-root .cutlist-sequence-state.is-incomplete { background: #fffbeb; color: #92400e; border: 1px solid #f59e0b; }
++.cutlist-root .cutlist-sequence-table { width: 100%; border-collapse: collapse; font-size: 12px; }
++.cutlist-root .cutlist-sequence-table caption { text-align: left; padding-bottom: 8px; color: #475569; }
++.cutlist-root .cutlist-sequence-table th, .cutlist-root .cutlist-sequence-table td { padding: 9px; text-align: left; vertical-align: top; border: 1px solid #e2e8f0; white-space: normal; }
++.cutlist-root .cutlist-sequence-table th { background: #f1f5f9; color: #334155; }
++.cutlist-root .cutlist-sequence-table small { display: block; margin-top: 4px; color: #64748b; line-height: 1.4; overflow-wrap: anywhere; }
++.cutlist-root .cutlist-sequence-step { display: inline-flex; min-width: 25px; min-height: 25px; align-items: center; justify-content: center; border-radius: 50%; background: #dbeafe; color: #1e40af; font-weight: 700; }
++.cutlist-root .cutlist-sequence-empty { margin: 8px 0; line-height: 1.5; }
++@media (max-width: 700px) {
++  .cutlist-root .cutlist-cut-sequence { margin: 8px; }
++  .cutlist-root .cutlist-sequence-table, .cutlist-root .cutlist-sequence-table tbody, .cutlist-root .cutlist-sequence-table tr, .cutlist-root .cutlist-sequence-table td { display: block; width: 100%; }
++  .cutlist-root .cutlist-sequence-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
++  .cutlist-root .cutlist-sequence-table caption { display: block; width: 100%; }
++  .cutlist-root .cutlist-sequence-table tr { margin-bottom: 10px; border: 1px solid #cbd5e1; border-radius: 7px; overflow: hidden; }
++  .cutlist-root .cutlist-sequence-table td { border: 0; border-bottom: 1px solid #e2e8f0; }
++  .cutlist-root .cutlist-sequence-table td::before { content: attr(data-label); display: block; font-weight: 700; color: #64748b; font-size: 10px; margin-bottom: 5px; }
++}
++@media print {
++  .cutlist-root .cutlist-cut-sequence > summary { display: block; color: #000; }
++  .cutlist-root .cutlist-cut-sequence > .cutlist-cut-sequence-body { display: block !important; }
++  .cutlist-root .cutlist-sequence-table tr { break-inside: avoid; }
++}
+ </style>
+     <script>
+     // CL-P1: borrador privado en memoria; nunca usa las tablas globales de piezas/hojas.
+@@ -5729,6 +5758,49 @@
+                 const detalleHojas =
+                     estadisticas.detalle_hojas || [];
+                 const listasCortes = resultado.resultado.lista_cortes || [];
++                // Solo presenta el contrato del motor: no recalcula posiciones ni kerf.
++                const renderizarSecuenciaCortes = lista => {
++                    const escape = value => String(value ?? '').replace(/[&<>"']/g, character => ({
++                        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
++                    })[character]);
++                    const finite = value => value !== null && value !== '' && Number.isFinite(Number(value));
++                    const measure = value => finite(value)
++                        ? Number(value).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' cm'
++                        : '—';
++                    const cortes = Array.isArray(lista?.cortes) ? lista.cortes : [];
++                    const datosValidos = Array.isArray(lista?.cortes)
++                        && Number.isInteger(lista.cantidad_cortes) && lista.cantidad_cortes === cortes.length
++                        && cortes.every((corte, index) => corte && corte.orden === index + 1
++                            && ['vertical', 'horizontal'].includes(corte.tipo)
++                            && finite(corte.distancia_borde_bloque) && Number(corte.distancia_borde_bloque) >= 0
++                            && finite(corte.longitud) && Number(corte.longitud) > 0
++                            && finite(corte.kerf) && Number(corte.kerf) >= 0
++                            && ['x', 'y', 'largo', 'ancho'].every(key => finite(corte.bloque?.[key]))
++                            && Number(corte.bloque.largo) > 0 && Number(corte.bloque.ancho) > 0);
++                    const completa = lista?.lista_completa === true && datosValidos;
++                    const filas = cortes.map((corte, index) => {
++                        corte = corte && typeof corte === 'object' ? corte : {};
++                        const vertical = corte.tipo === 'vertical';
++                        const direccion = vertical ? 'Vertical' : corte.tipo === 'horizontal' ? 'Horizontal' : 'Por revisar';
++                        // El adaptador de resultados ya escapa rutas internas del árbol.
++                        const ruta = String(corte.ruta ?? 'Bloque sin referencia').replace(/&gt;/g, '>');
++                        return `<tr>
++                          <td data-label="Paso"><span class="cutlist-sequence-step">${index + 1}</span></td>
++                          <td data-label="Corte"><strong>${direccion}</strong><small>Longitud del corte: ${measure(corte.longitud)}</small></td>
++                          <td data-label="Medida desde el bloque"><strong>${measure(corte.distancia_borde_bloque)}</strong><small>${vertical ? 'Desde el borde izquierdo del bloque en el plano.' : corte.tipo === 'horizontal' ? 'Desde el borde superior del bloque en el plano.' : 'Referencia pendiente de revisión.'}</small></td>
++                          <td data-label="Bloque actual">${escape(ruta)}<small>${measure(corte.bloque?.largo)} × ${measure(corte.bloque?.ancho)}<br>Origen en el tablero: X ${measure(corte.bloque?.x)} · Y ${measure(corte.bloque?.y)}</small></td>
++                          <td data-label="Ancho de corte">${measure(corte.kerf)}</td>
++                        </tr>`;
++                    }).join('');
++                    return `<details class="cutlist-cut-sequence">
++                      <summary>Secuencia de cortes · ${cortes.length} ${cortes.length === 1 ? 'paso' : 'pasos'}${completa ? '' : ' · Pendiente de revisión'}</summary>
++                      <div class="cutlist-cut-sequence-body">
++                        <div class="cutlist-sequence-state${completa ? '' : ' is-incomplete'}"${completa ? '' : ' role="alert"'}>${completa ? 'Secuencia completa según la validación geométrica del motor.' : 'Secuencia incompleta o no disponible. No utilizar estos pasos como procedimiento completo de corte.'}</div>
++                        <p class="cutlist-sequence-note">Sigue el orden indicado: primero separa el bloque padre y después sus subbloques. Cada medida se toma desde el borde del <strong>bloque actual</strong>, no desde el tablero completo. El ancho de sierra (kerf) ya está contemplado: <strong>no lo sumes a la medida</strong>. Las referencias corresponden al plano mostrado.</p>
++                        ${cortes.length ? `<table class="cutlist-sequence-table"><caption>Pasos de corte de esta hoja, medidas en centímetros</caption><thead><tr><th scope="col">Paso</th><th scope="col">Corte</th><th scope="col">Medida desde el bloque</th><th scope="col">Bloque actual</th><th scope="col">Ancho de corte</th></tr></thead><tbody>${filas}</tbody></table>` : `<p class="cutlist-sequence-empty">${completa ? 'No se requieren cortes: la pieza coincide con las dimensiones de la hoja.' : 'No hay pasos de corte verificados para mostrar.'}</p>`}
++                      </div>
++                    </details>`;
++                };
+ 
+ 
+                 // ==========================================
+@@ -5883,6 +5955,7 @@
+                     </div>` : ''}
+ 
+                     <!-- La tarjeta de hoja continúa incluyendo plano y lista. -->
++                    ${renderizarSecuenciaCortes(listaCortes)}
+                     <!-- ==========================================
+                          PLANO DE CORTE
+                          ========================================== -->
+@@ -7196,9 +7269,10 @@
+       const materialNode = results.querySelector('.cutlist-material-details');
+       const technicalNode = sheet?.querySelector('.cutlist-sheet-technical');
+       const piecesNode = sheet?.querySelector('.cutlist-sheet-pieces');
++      const sequenceNode = sheet?.querySelector('.cutlist-cut-sequence');
+       const key = [results.querySelectorAll('.resultado-hoja').length,id,selection,
+         materialNode?.textContent?.length || 0,technicalNode?.textContent?.length || 0,
+-        piecesNode?.textContent?.length || 0,
++        piecesNode?.textContent?.length || 0, sequenceNode?.textContent?.length || 0,
+         results._cutlistCarousel?.index ?? '', results._cutlistCarousel?.showingAll ?? '',
+         results.querySelector('.resultado-resumen.cutlist-simple-summary')?.textContent || ''].join('|');
+       if (!force && signature === key) return;
+@@ -7281,6 +7355,7 @@
+       const breakdown=results.querySelector('.cutlist-overall-breakdown-grid');
+       section('Desperdicio y retales',breakdown);
+       section('Estadísticas de la hoja',technicalNode?.querySelector('.resultado-hoja-datos'));
++      section('Secuencia de cortes',sequenceNode?.querySelector('.cutlist-cut-sequence-body'));
+       section('Piezas colocadas',piecesNode?.querySelector('.resultado-piezas-lista'));
+       // Alertas de faltantes siempre se conservan visibles en Resultados.
+     }
+--- /dev/null
++++ b/tests/cutlist-sequence.test.cjs
+@@ -0,0 +1,84 @@
++// Tests the actual CutList renderer; no browser, network, Laravel or SQL.
++const fs=require('node:fs');
++const vm=require('node:vm');
++const assert=require('node:assert/strict');
++const html=fs.readFileSync('resources/views/cutlist/index.blade.php','utf8');
++const scripts=[...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].map(match=>match[1]);
++for(const script of scripts)new vm.Script(script);
++const nodes=new Map();
++const node=id=>{
++  if(!nodes.has(id))nodes.set(id,{value:'',checked:false,innerHTML:'',listeners:{},
++    addEventListener(type,callback){this.listeners[type]=callback;},querySelectorAll(){return[];}});
++  return nodes.get(id);
++};
++let initialize,assertions=0;
++const check=(actual,expected)=>{assert.deepEqual(actual,expected);assertions++;};
++const document={getElementById:node,addEventListener(type,callback){initialize=callback;}};
++const context={document,window:{cutlistProjects:{changed(){}}},console};
++vm.createContext(context);
++const script=scripts.find(source=>source.includes('function mostrarResultadoCutList(resultado)'))
++  .replace('function mostrarResultadoCutList(resultado) {','window.renderForTest=function(resultado) {');
++vm.runInContext(script,context);initialize();
++const stats={hojas_utilizadas:1,porcentaje_aprovechamiento:20,porcentaje_desperdicio:.45,
++  porcentaje_retales_recuperables:79.55,detalle_hojas:[{
++    hoja_id:1,hoja_numero:1,largo:100,ancho:100,porcentaje_aprovechamiento:20,
++    cantidad_piezas:1,area_piezas:2000,area_desperdicio:45,area_retales_recuperables:7955,
++    retales:[],piezas:[]} ]};
++const step=(extra={})=>({orden:1,tipo:'vertical',ruta:'Tablero',posicion:70,
++  distancia_borde_bloque:50,longitud:100,kerf:.3,bloque:{x:20,y:0,largo:80,ancho:100},...extra});
++const list=(extra={})=>({hoja_id:1,hoja_numero:1,lista_completa:true,cantidad_cortes:1,cortes:[step()],...extra});
++const render=lists=>{
++  context.window.renderForTest({resultado:{estadisticas:stats,lista_cortes:lists}});
++  const output=node('resultado-optimizacion').innerHTML;
++  const start=output.indexOf('<details class="cutlist-cut-sequence">');
++  return output.slice(start,output.indexOf('</details>',start)+10);
++};
++let output=render([list()]);
++check(output.includes('Secuencia de cortes · 1 paso'),true);
++check(output.includes('Secuencia completa según la validación geométrica del motor.'),true);
++check(output.includes('50.00 cm'),true);
++check(output.includes('70.00 cm'),false); // Absolute position must not masquerade as the marking distance.
++check(output.includes('Desde el borde izquierdo del bloque en el plano.'),true);
++check(output.includes('Longitud del corte: 100.00 cm'),true);
++check(output.includes('0.30 cm'),true);
++check(output.includes('no lo sumes a la medida'),true);
++check(output.includes('Origen en el tablero: X 20.00 cm'),true);
++check(output.includes('<th scope="col">Paso</th>'),true);
++check(output.includes('data-label="Medida desde el bloque"'),true);
++output=render([list({cantidad_cortes:2,cortes:[step(),step({orden:2,tipo:'horizontal',ruta:'Tablero &gt; lado izquierdo',posicion:65,distancia_borde_bloque:40,longitud:50,bloque:{x:20,y:25,largo:50,ancho:75}})]})]);
++check(output.includes('2 pasos'),true);
++check(output.includes('Desde el borde superior del bloque en el plano.'),true);
++check(output.includes('40.00 cm'),true);
++check(output.includes('65.00 cm'),false);
++check(output.includes('Tablero &gt; lado izquierdo'),true);
++check(output.includes('&amp;gt;'),false);
++check(output.indexOf('Vertical')<output.indexOf('Horizontal'),true);
++output=render([list({cortes:[step({ruta:'<img src=x onerror=alert(1)>'})]})]);
++check(output.includes('<img'),false);
++check(output.includes('&lt;img src=x onerror=alert(1)&gt;'),true);
++output=render([list({lista_completa:false})]);
++check(output.includes('role="alert"'),true);
++check(output.includes('No utilizar estos pasos como procedimiento completo'),true);
++check(output.includes('1 paso · Pendiente de revisión'),true);
++output=render([]);
++check(output.includes('No hay pasos de corte verificados para mostrar.'),true);
++check(output.includes('No se requieren cortes'),false);
++output=render([list({cantidad_cortes:0,cortes:[]})]);
++check(output.includes('No se requieren cortes: la pieza coincide con las dimensiones de la hoja.'),true);
++check(output.includes('is-incomplete'),false);
++output=render([list({cantidad_cortes:2,cortes:[step()]})]);
++check(output.includes('is-incomplete'),true);
++output=render([list({cortes:[step({distancia_borde_bloque:null,longitud:Infinity,kerf:undefined})]})]);
++check(output.includes('is-incomplete'),true);
++check(output.includes('NaN'),false);check(output.includes('Infinity'),false);
++check(output.includes('>—</strong>'),true);
++output=render([list({hoja_id:2})]);
++check(output.includes('No hay pasos de corte verificados para mostrar.'),true);
++output=render([list({hoja_numero:2})]);
++check(output.includes('No hay pasos de corte verificados para mostrar.'),true);
++check(html.includes("section('Secuencia de cortes',sequenceNode?.querySelector('.cutlist-cut-sequence-body'))"),true);
++check(html.includes('@media (max-width: 700px)'),true);
++check(html.includes('content: attr(data-label)'),true);
++check(html.includes('.cutlist-root .cutlist-sequence-table caption { display: block; width: 100%; }'),true);
++check(html.includes('.cutlist-root .cutlist-cut-sequence > .cutlist-cut-sequence-body { display: block !important; }'),true);
++console.log(`${scripts.length} scripts válidos; ${assertions} aserciones de secuencia por hoja, medidas relativas, estados, escape, móvil e impresión aprobadas. Sin red ni DB.`);
+--- /dev/null
++++ b/tests/cutlist-sequence-browser.cjs
+@@ -0,0 +1,19 @@
++// Reutiliza el navegador aislado de cálculo; no guarda proyectos ni usa MySQL.
++const fs=require('node:fs');
++const path=require('node:path');
++const Module=require('node:module');
++const base=path.resolve(__dirname,'cutlist-calculation-browser.cjs');
++let source=fs.readFileSync(base,'utf8');
++const desktop="  await capture('escritorio.png');";
++const mobile='  await evaluate("window.cutlistWorkspace?.show(\'results\')");';
++if(!source.includes(desktop)||!source.includes(mobile))throw Error('Cambió el contrato del navegador base; revisar la prueba.');
++source=source.replace("'docs/evidencias/CL-C1'","'docs/evidencias/CL-SEQ1'");
++const open=`await evaluate("(()=>{const section=document.querySelector('.cutlist-cut-sequence');if(!section)throw Error('No existe Secuencia de cortes');section.open=true;section.scrollIntoView({block:'start'});const panel=document.getElementById('cutlist-results-panel');panel.scrollTop=Math.max(0,panel.scrollTop-75);return section.innerText;})()");`;
++source=source.replace(desktop,`  const sequenceText=${open}
++  assert.ok(sequenceText.includes('Secuencia de cortes'));
++  assert.ok(sequenceText.includes('50')&&sequenceText.includes('40'));
++  await capture('escritorio.png');`);
++source=source.replace(mobile,mobile+'\n  '+open);
++source=source.replace("await evaluate(\"document.getElementById('cutlist-results-panel').scrollTop=330;document.getElementById('cutlist-results-panel').scrollIntoView({block:'start'})\");",open);
++source=source.replace('CL-C1 navegador real OK: formato pequeño, 20%, cortes completos, escritorio/móvil; sin MySQL.', 'CL-SEQ1 navegador real OK: dos pasos visibles, medidas50/40, escritorio/móvil; sin MySQL.');
++const runner=new Module(base,module);runner.filename=base;runner.paths=module.paths;runner._compile(source,base);
+--- a/docs/RIJAYA_BITACORA_CAMBIOS.md
++++ b/docs/RIJAYA_BITACORA_CAMBIOS.md
+@@ -389,3 +389,10 @@
+ Correcciones necesarias autorizadas dentropreparación: MaterialController nombre100/espesor999999.99 máximo y2decimales; prueba2/15 sinDB. VistaimportLegacy mantiene aviso hastaGuardar/cancelar; testdirty conmutaciónreal. Durantepausa aparecieron cambiosconcurrentes de diseño/diálogometadatos; usuario confirmó incluir versiónreciente ysepreservó/copió. TestJSadaptado a su diálogo real/listado ytimeoutdeinteracción; nofalsePASS por promesa pendiente.
+ Verificaciónfinal delcandidato exacto enTemp conbootstrap/autoload apuntando a susclases ysin.envreal:55PHP415asercionesPASS; excluye testdelcontroladorlegado nopublicado. JSactual16scripts/176asercionesPASS. Navegadorrealfixture sintético sinMySQL escritorio/móvil;fotografías reales en03_VERIFICACION. Casodecorte20%piezas/79.55%retales/0.45%pérdida;interfazreciente80%sobranteTOTAL. PHP-lint/secretpatterns/hashes/guardasdedestino aprobadas. Primerosensayosdecandidato fallaronporcargador/APP_KEYsintética delharness; corregidos solo enharness, diagnóstico conservado. gitdiff--check global detecta unespaciofinal1602 de vista concurrente, no loedité por preservar trabajoajeno; no fallo de sintaxis.
+ Delegacionesrealesrecibidas: /root/paquete_backend,/root/paquete_frontend,/root/paquete_database completados; /root/paquete_qa informó56PHP441/175JS antesdelúltimodiseño, luego límiteejecución yno revisiónZIP. Coordinación completó validaciónfinaldelpaquete. Archivos exactos/rutas en docs/evidencias/CL-PACK-20261120/ARCHIVOS.csv eINVENTARIO.csv delpaquete. SQL01preflight/02aplicación/03verificación preparadosrevisados sin ejecutar. No datos/Bases/InfinityFree modificados. Dependencias/schema/versiondestino yMySQLpersistencia/rollback/concurrencia pendientes. Estado PREPARADO, PUBLICACIÓNBLOQUEADA hasta comparación real ypruebasaisladas; no promesaceroerrores. Noadd/commit/push/merge/reset/stash/despliegue; ramadesarrollo yprevioíndice intacto. Próximo: revisar copia real delservidor ypreflight seguro antesdepublicar, sin comenzar otroslice.
++
++
++### 2026-11-20 15:05 — CL-SEQ1: Secuencia de cortes por hoja
++Usuario autoriza crear Secuencia de cortes. Se añadió details porhoja y sección enpanelDetalles usando lista_cortes delmotor existente: orden, tipo, medidaRELATIVA desdeborde delbloque, ruta/dimensiones/origen,longitud ykerf. Verticaldesdeizquierda, horizontaldesdesuperiorsegúnplano; kerfyaaplicado, no sumarlo. Datos incompletos/ausentes/malformados advierten pendiente; encajeexactocompleto0cortesválido. EscapeXSS yruta&gt; normalizada. Responsive móvil eimpresión, sin cambiar cálculo/avance/permisos/motor.
++Delegacionesreales /root/secuencia_frontend implementóvista ytest39aserciones; /root/secuencia_backend_qa confirmócontrato y12PHP139; /root/secuencia_datos confirmócálculo enmemoria sinSQL/esquema. Root añadiópruebabrowser aislada yconsolidó55PHP415/215JS/16scriptsválidosPASS. Edgeheadlessreal fixture sinMySQL: dospasos50cmvertical y40cmhorizontal, kerf0.3; capturas desktop1440x1000 ymobile390x844 en docs/evidencias/CL-SEQ1. Mobilecaption corregido yrecapturado. Capturasdelavista aislada, sin navegaciónproductiva ni datos reales.
++Archivos: resources/views/cutlist/index.blade.php, nuevos tests/cutlist-sequence.test.cjs ytests/cutlist-sequence-browser.cjs, documentacióncentral/frontend/estado yartefactos enumerados en docs/evidencias/CL-SEQ1/ARCHIVOS.csv. Diffexclusivo ypreservación en esa carpeta; copia inicial C:\Users\Ventas1\AppData\Local\Temp\rijaya-secuencia-5a317011b23a49079fb6bcf5ba22738e. Gitdesarrollo, índicereal intacto; noadd/commit/push/merge/reset/stash/despliegue. El único aviso diffcheckglobal esespaciofinal1602de vista preexistente, preservado.
++NoSQLscripts ni modificacionesDB. Secuencia secalcula alOptimizar; no sealmacena comoresultado delproyecto. Pendienteprueba enmáquinareal/navegaciónintegral; persistenciaCLP1 noprobada aquí. Estadoimplementadoyverificado enentornosseguros disponibles. ZIP releases/CutList-20261120-01.zip preservado yNOincluyeesta sección; requiere nueva preparaciónversión para publicarla, junto con losbloqueosprevios deldestino/MySQL. No modificarInfinityFree; esperarevisiónusuario.
+--- a/docs/RIJAYA_HISTORIAL_MAESTRO.md
++++ b/docs/RIJAYA_HISTORIAL_MAESTRO.md
+@@ -165,3 +165,7 @@
+ 
+ ### 2026-11-20 14:43 — Candidato modular CutList
+ Paquete local21archivos conrutas/menú exclusivosCutList derivadosdee242842; guardas porhash bloquean destinosdistintos. Usuario autorizó incluir yverificar vistareciente concurrente. Correcciones catálogo100/2decimales eimportdirty incluidas.55PHP415 y176JS; sinSQL/publicación. Es candidato, no versiónproductiva confirmada. Detalle releases/CutList-20261120-01/LEER_PRIMERO.md.
++
++
++### 2026-11-20 15:05 — CL-SEQ1
++Secuencia visible porhoja usa contratoexistente sinrecalcular: medida relativabloque, izquierda/arriba segúnplano, kerfnoadicional. Completa/pendiente/encajeexacto diferenciados. Desktop/móvil/Detalles eimpresión implementados;55PHP415 y215JS ycapturasrealesaisladasPASS. SinSQL/nuevapersistencia. ZIP20261120-01 permanece versiónanterior, noincluyeUI nueva. Ver evidencias/CL-SEQ1/README.md.
+--- a/docs/especialidades/FRONTEND.md
++++ b/docs/especialidades/FRONTEND.md
+@@ -123,3 +123,7 @@
+ 
+ ### 2026-11-20 14:43 — PaqueteCutList
+ importedDraftNeedsSave evita perder aviso;borrador guardado/load/newlimpia. Usuario incluyó vista concurrentereciente condiálogometadatos ytablas;preservada. Testssimulanconfirmaciónreal ytimeout,176JS/16scriptsPASS. Capturasrealesfixtureensobreescritorio/móvil; layoutcandidatogeneradoHEAD+CutList+shellsinCOgates. No navegaciónproductivaverificada. Ver ../../releases/CutList-20261120-01/LEER_PRIMERO.md.
++
++
++### 2026-11-20 15:05 — CL-SEQ1
++Editor /root/secuencia_frontend: details.cutlist-cut-sequence porhoja ypanelDetalles, tablaresponsive/caption yprint. Orden/tipo/medida relativa/bloque/longitud/kerf; estadosincompleto/ausente/malformado y0exacto.39nuevas+176regresiónJS aprobadas; Root55PHP415 ybrowserrealaislado capturado. Solo cambiavista más2tests; motor/paqueteZIP intactos. Ver ../evidencias/CL-SEQ1/README.md.
+--- a/docs/agent-context/estado.md
++++ b/docs/agent-context/estado.md
+@@ -71,3 +71,7 @@
+ 
+ ## CL-PACK — 2026-11-20 14:43
+ Paquete local preparado21runtime/3SQL conmanifest/verificadorlocal/ZIP. Nuevavistaautorizadaincluida.55PHP415 y176JS+capturasaisladasPASS; QAinterno parcialporlímite yCoordinacióncerró validación. Destino/schema/MySQLpersistente pendientes, NO publicar aún. SinGitpublicación/SQLreal/producción. LEER_PRIMERO en../../releases/CutList-20261120-01/.
++
++
++## CL-SEQ1 — 2026-11-20 15:05
++Secuenciacortes local implementada,55PHP415/215JS/capturasaisladasPASS. BackendQA/Database informaroncontrato sinDB; Frontendimplementóvista ytest; Rootconsolidó. Se recalcula alOptimizar,noguardarespuesta. ZIP01anterior preservado/sinsecuciónnueva; publicaciónpendientedestino/MySQL. Ver ../evidencias/CL-SEQ1/README.md.

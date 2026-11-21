@@ -648,6 +648,7 @@
                             Limpiar filtros
                         </button>
 
+                        @can('control-operativo.exportar')
                         <button
                             type="button"
                             id="exportarPedidosXlsx"
@@ -655,6 +656,7 @@
                             class="px-3 py-2 rounded-lg border border-emerald-200 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold whitespace-nowrap disabled:cursor-wait disabled:opacity-60">
                             Exportar .xlsx
                         </button>
+                        @endcan
 
                     </div>
 
@@ -666,6 +668,10 @@
 
                 <div class="px-2 pt-2 pb-1">
 
+                    <div class="co-mobile-toolbar">
+                        <p>Desliza la tabla o abre un pedido para consultar sus datos y actividades.</p>
+                        <button type="button" id="alternarTablaMovil" aria-pressed="false">Todas las columnas</button>
+                    </div>
                     <div
                         id="contenedorTabla"
                         class="overflow-auto"
@@ -1064,6 +1070,8 @@
                                         <div class="font-semibold text-gray-900 pedido-numero">
                                             {{ ltrim((string) $pedido->pedido_no, '0') ?: '0' }}
                                         </div>
+                                        <button type="button" class="co-mobile-detalle" aria-haspopup="dialog"
+                                            aria-expanded="false" aria-label="Ver detalle del pedido {{ ltrim((string) $pedido->pedido_no, '0') ?: '0' }}">Ver detalle</button>
 
                                     </td>
 
@@ -1113,30 +1121,44 @@
                                     <td
                                         data-columna="abastecimiento"
                                         class="col-abastecimiento px-3 py-4 whitespace-nowrap text-center">
+                                        @can('control-operativo.editar')
                                         <select
                                             class="abastecimiento-input w-full min-w-0 max-w-full rounded-lg border border-slate-300 bg-white px-2 py-2 text-xs font-semibold text-slate-700 cursor-pointer focus:ring-blue-500 focus:border-blue-500"
-                                            data-url="{{ route('control-operativo.abastecimiento', $pedido) }}">
+                                            data-url="{{ route('control-operativo.abastecimiento', $pedido) }}"
+                                            @cannot('control-operativo.editar') disabled @endcannot>
                                             <option value="" {{ !$abastecimiento ? 'selected' : '' }}>—</option>
-                                            <option value="otra_opcion" {{ $abastecimiento === 'otra_opcion' ? 'selected' : '' }}>Ninguno</option>
-                                            <option value="apartado" {{ $abastecimiento === 'apartado' ? 'selected' : '' }}>Preparado</option>
-                                            <option value="parcialidad" {{ $abastecimiento === 'parcialidad' ? 'selected' : '' }}>Parcialidad</option>
-                                            <option value="entregado" {{ $abastecimiento === 'entregado' ? 'selected' : '' }}>Entregado</option>
-                                            <option value="faltante_mp" {{ $abastecimiento === 'faltante_mp' ? 'selected' : '' }}>Pendiente</option>
+                                            <option value="otra_opcion" @cannot('control-operativo.actividades') disabled @endcannot {{ $abastecimiento === 'otra_opcion' ? 'selected' : '' }}>Ninguno</option>
+                                            <option value="apartado" @cannot('control-operativo.actividades') disabled @endcannot {{ $abastecimiento === 'apartado' ? 'selected' : '' }}>Preparado</option>
+                                            <option value="parcialidad" @cannot('control-operativo.actividades') disabled @endcannot {{ $abastecimiento === 'parcialidad' ? 'selected' : '' }}>Parcialidad</option>
+                                            <option value="entregado" @cannot('control-operativo.actividades') disabled @endcannot {{ $abastecimiento === 'entregado' ? 'selected' : '' }}>Entregado</option>
+                                            <option value="faltante_mp" @cannot('control-operativo.actividades') disabled @endcannot {{ $abastecimiento === 'faltante_mp' ? 'selected' : '' }}>Pendiente</option>
                                         </select>
+                                        @else
+                                            <span class="abastecimiento-consulta text-xs font-semibold text-slate-700">{{ [
+                                                'otra_opcion' => 'Ninguno',
+                                                'apartado' => 'Preparado',
+                                                'parcialidad' => 'Parcialidad',
+                                                'entregado' => 'Entregado',
+                                                'faltante_mp' => 'Pendiente',
+                                            ][$abastecimiento ?? ''] ?? '—' }}</span>
+                                        @endcan
                                     </td>
 
 
                                     {{-- ESTADO OPERATIVO --}}
                                     <td data-columna="estado-operativo" class="px-3 py-3 text-center align-middle">
+                                        @if(auth()->user()->can('control-operativo.cambiar-estado') && strcasecmp(trim($estado), 'Cancelado') !== 0)
                                         <select
                                             class="estado-input w-full min-w-[130px] rounded-lg border px-2 py-2 text-xs font-semibold cursor-pointer focus:ring-blue-500 focus:border-blue-500"
                                             data-url="{{ route('control-operativo.estado', $pedido) }}"
                                             data-estado-original="{{ $estado }}">
                                             <option value="Por Iniciar" {{ $estado === 'Por Iniciar' ? 'selected' : '' }}>Por Iniciar</option>
-                                            <option value="En proceso" {{ $estado === 'En proceso' ? 'selected' : '' }}>En proceso</option>
-                                            <option value="Cancelado" {{ $estado === 'Cancelado' ? 'selected' : '' }}>Cancelado</option>
+                                            <option value="En proceso" @selected(strcasecmp(trim($estado), 'En proceso') === 0)>En proceso</option>
                                             <option value="Terminado" {{ $estado === 'Terminado' ? 'selected' : '' }}>Terminado</option>
                                         </select>
+                                        @else
+                                            {{ $estado }}
+                                        @endif
                                     </td>
 
                                     {{-- FECHA PRODUCCIÓN --}}
@@ -1144,14 +1166,19 @@
                                         data-columna="fecha-produccion"
                                         class="col-fecha-produccion px-4 py-4 whitespace-nowrap text-sm text-gray-700 text-center">
 
+                                        @can('control-operativo.editar')
                                         <input
                                             type="date"
                                             class="fecha-produccion-input block w-full min-w-0 box-border border border-gray-300 rounded-lg px-2 py-1 text-sm focus:ring-blue-500 focus:border-blue-500"
+                                            @cannot('control-operativo.editar') disabled @endcannot
                                             data-url="{{ route('control-operativo.fecha-produccion', $pedido) }}"
                                             value="{{ $fechaProduccion
                                                     ? $fechaProduccion->format('Y-m-d')
                                                     : ''
                                                 }}">
+                                        @else
+                                            <span class="fecha-produccion-consulta">{{ $fechaProduccion ? $fechaProduccion->format('d/m/Y') : '—' }}</span>
+                                        @endcan
 
                                     </td>
 
@@ -1243,13 +1270,18 @@
 
                                         {{-- ENTREGA DE INFORMACIÓN (VENTAS) --}}
                                         <td data-columna="resultado-entrega" class="col-resultado-entrega px-3 py-3 text-center align-middle">
+    @can('control-operativo.ventas')
     <select class="resultado-entrega-input w-full max-w-[210px] rounded-lg border border-gray-300 px-2 py-2 text-xs font-semibold focus:ring-blue-500 focus:border-blue-500"
-            data-url="{{ route('control-operativo.resultado-entrega', $pedido) }}">
+            data-url="{{ route('control-operativo.resultado-entrega', $pedido) }}"
+            @cannot('control-operativo.ventas') disabled @endcannot>
         <option value="" {{ !$resultadoEntrega ? 'selected' : '' }}>Seleccionar...</option>
         <option value="Pendiente" {{ $resultadoEntrega === 'Pendiente' ? 'selected' : '' }}>Pendiente</option>
         <option value="Información incompleta" {{ $resultadoEntrega === 'Información incompleta' ? 'selected' : '' }}>Información incompleta</option>
         <option value="Información completa" {{ $resultadoEntrega === 'Información completa' ? 'selected' : '' }}>Información completa</option>
     </select>
+    @else
+        <span class="resultado-entrega-consulta text-xs font-semibold text-slate-700">{{ $resultadoEntrega ?: '—' }}</span>
+    @endcan
 </td>
 
                                         {{-- SEMÁFORO --}}
@@ -1337,6 +1369,7 @@
                                                     <input
                                                         type="checkbox"
                                                         class="actividad-completada mt-1 w-4 h-4 rounded border-gray-400 text-blue-600 focus:ring-blue-500"
+                                                        @cannot('control-operativo.actividades') disabled @endcannot
                                                         {{ $actividad->completada ? 'checked' : '' }}>
 
                                                     {{-- TEXTO --}}
@@ -1359,13 +1392,14 @@
 
                                                     </div>
 
-                                                    {{-- ELIMINAR --}}
+                                                    @can('control-operativo.actividades')
                                                     <button
                                                         type="button"
                                                         class="eliminar-actividad text-red-500 hover:text-red-700 px-1"
                                                         title="Eliminar actividad">
                                                         ×
                                                     </button>
+                                                    @endcan
 
                                                 </div>
 
@@ -1387,12 +1421,13 @@
                                                 Mostrar terminadas ({{ $actividadesTerminadas->count() }})
                                             </button>
 
-                                            {{-- AGREGAR ACTIVIDAD --}}
+                                            @can('control-operativo.actividades')
                                             <button
                                                 type="button"
                                                 class="agregar-actividad mt-2 text-blue-600 hover:text-blue-800 text-sm font-medium">
                                                 + Agregar actividad
                                             </button>
+                                            @endcan
 
 
 
@@ -1432,6 +1467,56 @@
     </div>
 
     <style>
+        .co-mobile-toolbar, .co-mobile-detalle { display: none; }
+        #coDetalleMovil {
+            position: fixed; inset: 0; margin: auto;
+            width: calc(100vw - 24px); max-width: 620px !important;
+            max-height: calc(100dvh - 24px); padding: 0;
+            border: 0; border-radius: 16px; color: #334155; background: #fff;
+            text-align: left; white-space: normal; overflow-y: auto;
+        }
+        #coDetalleMovil::backdrop { background: rgb(15 23 42 / .6); }
+        #coDetalleMovil .co-detalle-cabecera {
+            position: sticky; top: 0; z-index: 2; display: flex;
+            align-items: center; justify-content: space-between; gap: 12px;
+            padding: 16px; background: #f8fafc; border-bottom: 1px solid #e2e8f0;
+        }
+        #coDetalleMovil h2 { margin: 0; font-size: 18px; font-weight: 700; }
+        #coDetalleMovil .co-detalle-cerrar {
+            min-height: 44px; padding: 8px 14px; border: 1px solid #cbd5e1;
+            border-radius: 9px; background: white; font-size: 14px;
+        }
+        #coDetalleMovil .co-detalle-contenido { padding: 16px; display: grid; gap: 16px; }
+        #coDetalleMovil .co-detalle-seccion { min-width: 0; padding-bottom: 14px; border-bottom: 1px solid #e2e8f0; }
+        #coDetalleMovil .co-detalle-etiqueta { display: block; margin-bottom: 8px; color: #64748b; font-size: 12px; font-weight: 700; }
+        #coDetalleMovil input:not([type="checkbox"]), #coDetalleMovil select, #coDetalleMovil textarea {
+            min-height: 44px; width: 100%; font-size: 16px !important;
+        }
+        #coDetalleMovil button { min-height: 44px; }
+        @media (max-width: 768px) {
+            .co-mobile-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px; background: #eff6ff; }
+            .co-mobile-toolbar p { margin: 0; font-size: 12px; color: #475569; }
+            .co-mobile-toolbar button, #tablaPedidos .co-mobile-detalle {
+                display: inline-flex; align-items: center; justify-content: center;
+                min-height: 44px; padding: 8px; border: 1px solid #bfdbfe;
+                border-radius: 8px; background: white; color: #1d4ed8; font-size: 12px; font-weight: 600;
+            }
+            .co-mobile-toolbar button { flex-shrink: 0; max-width: 120px; }
+            #contenedorTabla { height: auto !important; min-height: 280px !important; max-height: 70dvh; }
+            #tablaPedidos:not([data-movil-completa="true"]) { width: 100% !important; min-width: 440px !important; }
+            #tablaPedidos:not([data-movil-completa="true"]) > thead > tr > th:not([data-columna="pedido"]):not([data-columna="cliente"]):not([data-columna="estado-operativo"]):not([data-columna="avance"]),
+            #tablaPedidos:not([data-movil-completa="true"]) > tbody > .fila-pedido > td:not([data-columna="pedido"]):not([data-columna="cliente"]):not([data-columna="estado-operativo"]):not([data-columna="avance"]) { display: none !important; }
+            #tablaPedidos:not([data-movil-completa="true"]) > :is(thead, tbody) > tr > :is(th, td)[data-columna="pedido"] { display: table-cell !important; width: 90px !important; min-width: 90px !important; max-width: 90px !important; }
+            #tablaPedidos:not([data-movil-completa="true"]) > :is(thead, tbody) > tr > :is(th, td)[data-columna="cliente"] { display: table-cell !important; width: 150px !important; min-width: 150px !important; max-width: 150px !important; position: static !important; }
+            #tablaPedidos:not([data-movil-completa="true"]) > :is(thead, tbody) > tr > :is(th, td)[data-columna="estado-operativo"] { display: table-cell !important; width: 120px !important; min-width: 120px !important; max-width: 120px !important; }
+            #tablaPedidos:not([data-movil-completa="true"]) > :is(thead, tbody) > tr > :is(th, td)[data-columna="avance"] { display: table-cell !important; width: 80px !important; min-width: 80px !important; max-width: 80px !important; }
+            #tablaPedidos .btn-ordenar { min-height: 44px; }
+            #tablaPedidos .co-mobile-detalle { margin-top: 6px; width: 100%; white-space: normal; }
+            #tablaPedidos .columna-resizer, #tablaPedidos .fila-resizer { display: none; }
+            #filtroBusqueda, #filtroAvance, #filtroPrioridad, #filtroEstado, #filtroSemaforo, #filtroInterno,
+            #filtroProduccionDesde, #filtroProduccionHasta, #filtroEntregaDesde, #filtroEntregaHasta,
+            #limpiarFiltros, #exportarPedidosXlsx, #btnColumnas { min-height: 44px; font-size: 16px; }
+        }
         /* ============================================================
            CONTENEDOR DE LA TABLA
            ============================================================ */
@@ -2134,7 +2219,7 @@
        ================================================================ --}}
     <script>
         window.mostrarEstadoGuardadoControl = function(control, estado, detalle = '') {
-            const celda = control?.closest('td');
+            const celda = control?.closest('.co-detalle-valor, td');
             if (!celda) return;
 
             let indicador = celda.querySelector('.estado-guardado');
@@ -3280,7 +3365,7 @@
             });
 
             const botonExportarXlsx = document.getElementById('exportarPedidosXlsx');
-            botonExportarXlsx.addEventListener('click', async function() {
+            botonExportarXlsx?.addEventListener('click', async function() {
                 const pedidoIds = Array.from(document.querySelectorAll('#tablaPedidos tbody tr.fila-pedido'))
                     .filter(fila => getComputedStyle(fila).display !== 'none')
                     .map(fila => fila.dataset.pedidoId)
@@ -3377,7 +3462,8 @@
                 }
                 if (columna === 'resultado-entrega') {
                     const selector = fila.querySelector('.resultado-entrega-input');
-                    return selector ? selector.value : '';
+                    const consulta = fila.querySelector('.resultado-entrega-consulta');
+                    return selector ? selector.value : (consulta?.textContent.trim() || '');
                 }
                 const atributo = atributosOrden[columna];
                 return atributo ? (fila.dataset[atributo] || '') : '';
@@ -3666,8 +3752,7 @@
                         event.target.closest('.actividad-item');
 
 
-                    // No hizo clic en una actividad
-                    if (!actividad) {
+                    if (!actividad || !@json(auth()->user()->can('control-operativo.actividades'))) {
                         return;
                     }
 
@@ -5604,4 +5689,94 @@
         });
     </script>
 
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const tabla = document.getElementById('tablaPedidos');
+            const alternar = document.getElementById('alternarTablaMovil');
+            if (!tabla || !alternar) return;
+            const movil = window.matchMedia('(max-width: 768px)');
+            const principales = new Set(['pedido', 'cliente', 'estado-operativo', 'avance']);
+            const dialogo = document.createElement('dialog');
+            dialogo.id = 'coDetalleMovil';
+            dialogo.setAttribute('aria-labelledby', 'coDetalleMovilTitulo');
+            dialogo.innerHTML = '<div class="co-detalle-cabecera"><h2 id="coDetalleMovilTitulo"></h2><button type="button" class="co-detalle-cerrar">Cerrar</button></div><div class="co-detalle-contenido"></div>';
+            const contenido = dialogo.querySelector('.co-detalle-contenido');
+            let trasladados = [];
+            let origen = null;
+            let scrollPrevio = '';
+
+            function restaurarDetalle() {
+                trasladados.forEach(({celda, seccion}) => {
+                    while (seccion.firstChild) celda.appendChild(seccion.firstChild);
+                });
+                trasladados = [];
+                contenido.replaceChildren();
+                dialogo.remove();
+                document.body.style.overflow = scrollPrevio;
+                if (origen) {
+                    origen.setAttribute('aria-expanded', 'false');
+                    if (movil.matches) origen.focus({preventScroll: true});
+                }
+                origen = null;
+            }
+            function cerrarDetalle() {
+                if (dialogo.open) dialogo.close();
+                if (origen) restaurarDetalle();
+            }
+            dialogo.addEventListener('close', () => { if (!dialogo.open && origen) restaurarDetalle(); });
+            dialogo.querySelector('.co-detalle-cerrar').addEventListener('click', cerrarDetalle);
+            dialogo.addEventListener('click', event => {
+                if (event.target !== dialogo) return;
+                const rect = dialogo.getBoundingClientRect();
+                if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) cerrarDetalle();
+            });
+
+            tabla.addEventListener('click', function (event) {
+                const boton = event.target.closest('.co-mobile-detalle');
+                if (!boton || !movil.matches) return;
+                cerrarDetalle();
+                origen = boton;
+                const fila = boton.closest('.fila-pedido');
+                dialogo.querySelector('h2').textContent = 'Pedido ' + fila.dataset.pedido;
+                Array.from(fila.children).forEach(celda => {
+                    if (!celda.dataset.columna || principales.has(celda.dataset.columna)) return;
+                    const grupo = document.createElement('section');
+                    grupo.className = 'co-detalle-seccion';
+                    const etiqueta = document.createElement('strong');
+                    etiqueta.className = 'co-detalle-etiqueta';
+                    const encabezado = tabla.querySelector('thead th[data-columna="' + celda.dataset.columna + '"] .btn-ordenar > span:first-child');
+                    etiqueta.textContent = encabezado?.textContent.trim() || celda.dataset.columna;
+                    const seccion = document.createElement('div');
+                    seccion.className = 'co-detalle-valor';
+                    while (celda.firstChild) seccion.appendChild(celda.firstChild);
+                    grupo.append(etiqueta, seccion);
+                    contenido.appendChild(grupo);
+                    trasladados.push({celda, seccion});
+                });
+                // Los nodos permanecen en la misma fila: conservan permisos, eventos y datos.
+                boton.closest('td').appendChild(dialogo);
+                boton.setAttribute('aria-expanded', 'true');
+                scrollPrevio = document.body.style.overflow;
+                document.body.style.overflow = 'hidden';
+                dialogo.showModal();
+            });
+
+            // Cerrar antes de abrir los modales existentes de actividad o abastecimiento.
+            dialogo.addEventListener('click', event => {
+                if (event.target.closest('.agregar-actividad') ||
+                    (event.target.closest('.actividad-item') && !event.target.closest('.actividad-completada, .eliminar-actividad'))) cerrarDetalle();
+            }, true);
+            dialogo.addEventListener('change', event => {
+                if (event.target.matches('.abastecimiento-input') && event.target.value && event.target.value !== 'entregado') cerrarDetalle();
+            }, true);
+            alternar.addEventListener('click', () => {
+                const completa = tabla.dataset.movilCompleta !== 'true';
+                tabla.dataset.movilCompleta = String(completa);
+                alternar.setAttribute('aria-pressed', String(completa));
+                alternar.textContent = completa ? 'Vista compacta' : 'Todas las columnas';
+                window.actualizarOffsetColumnasFijasControl?.();
+            });
+            movil.addEventListener('change', () => { cerrarDetalle(); window.actualizarOffsetColumnasFijasControl?.(); });
+        });
+    </script>
 </x-app-layout>

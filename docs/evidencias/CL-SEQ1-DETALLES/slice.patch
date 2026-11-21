@@ -1,0 +1,83 @@
+--- a/resources/views/cutlist/index.blade.php
++++ b/resources/views/cutlist/index.blade.php
+@@ -1768,6 +1768,20 @@
+ .cutlist-root .cutlist-sequence-table small { display: block; margin-top: 4px; color: #64748b; line-height: 1.4; overflow-wrap: anywhere; }
+ .cutlist-root .cutlist-sequence-step { display: inline-flex; min-width: 25px; min-height: 25px; align-items: center; justify-content: center; border-radius: 50%; background: #dbeafe; color: #1e40af; font-weight: 700; }
+ .cutlist-root .cutlist-sequence-empty { margin: 8px 0; line-height: 1.5; }
++/* Detalles es un panel estrecho también en escritorio: pasos como tarjetas. */
++.cutlist-root #cutlist-details-panel .cutlist-cut-sequence-body { padding: 0; }
++.cutlist-root #cutlist-details-panel .cutlist-sequence-table,
++.cutlist-root #cutlist-details-panel .cutlist-sequence-table tbody,
++.cutlist-root #cutlist-details-panel .cutlist-sequence-table tr,
++.cutlist-root #cutlist-details-panel .cutlist-sequence-table td { display: block; width: 100%; }
++.cutlist-root #cutlist-details-panel .cutlist-sequence-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
++.cutlist-root #cutlist-details-panel .cutlist-sequence-table caption { display: block; width: 100%; }
++.cutlist-root #cutlist-details-panel .cutlist-sequence-table caption,
++.cutlist-root #cutlist-details-panel .cutlist-sequence-table td,
++.cutlist-root #cutlist-details-panel .cutlist-sequence-table small { min-width: 0; white-space: normal !important; overflow-wrap: anywhere; }
++.cutlist-root #cutlist-details-panel .cutlist-sequence-table tr { margin-bottom: 10px; border: 1px solid #cbd5e1; border-radius: 7px; overflow: hidden; }
++.cutlist-root #cutlist-details-panel .cutlist-sequence-table td { border: 0; border-bottom: 1px solid #e2e8f0; }
++.cutlist-root #cutlist-details-panel .cutlist-sequence-table td::before { content: attr(data-label); display: block; font-weight: 700; color: #64748b; font-size: 10px; margin-bottom: 5px; }
+ @media (max-width: 700px) {
+   .cutlist-root .cutlist-cut-sequence { margin: 8px; }
+   .cutlist-root .cutlist-sequence-table, .cutlist-root .cutlist-sequence-table tbody, .cutlist-root .cutlist-sequence-table tr, .cutlist-root .cutlist-sequence-table td { display: block; width: 100%; }
+@@ -5946,6 +5960,7 @@
+                         </div>
+ 
+                       </div>
++                      ${renderizarSecuenciaCortes(listaCortes)}
+                     </details>
+ 
+                     ${!cortesVerificados ? `
+@@ -5955,7 +5970,6 @@
+                     </div>` : ''}
+ 
+                     <!-- La tarjeta de hoja continúa incluyendo plano y lista. -->
+-                    ${renderizarSecuenciaCortes(listaCortes)}
+                     <!-- ==========================================
+                          PLANO DE CORTE
+                          ========================================== -->
+--- a/tests/cutlist-sequence-browser.cjs
++++ b/tests/cutlist-sequence-browser.cjs
+@@ -7,13 +7,13 @@
+ const desktop="  await capture('escritorio.png');";
+ const mobile='  await evaluate("window.cutlistWorkspace?.show(\'results\')");';
+ if(!source.includes(desktop)||!source.includes(mobile))throw Error('Cambió el contrato del navegador base; revisar la prueba.');
+-source=source.replace("'docs/evidencias/CL-C1'","'docs/evidencias/CL-SEQ1'");
+-const open=`await evaluate("(()=>{const section=document.querySelector('.cutlist-cut-sequence');if(!section)throw Error('No existe Secuencia de cortes');section.open=true;section.scrollIntoView({block:'start'});const panel=document.getElementById('cutlist-results-panel');panel.scrollTop=Math.max(0,panel.scrollTop-75);return section.innerText;})()");`;
++source=source.replace("'docs/evidencias/CL-C1'","'docs/evidencias/CL-SEQ1-DETALLES'");
++const open=`await evaluate("(()=>{let section;if(window.innerWidth>900){const toggle=document.getElementById('cutlist-details-toggle');if(toggle.getAttribute('aria-expanded')!=='true')toggle.click();section=[...document.querySelectorAll('#cutlist-details-content .cutlist-detail-section')].find(node=>node.querySelector('h3')?.textContent==='Secuencia de cortes');}else{const sheet=[...document.querySelectorAll('.resultado-hoja')].find(node=>!node.hidden);const details=sheet?.querySelector('.cutlist-sheet-technical');if(details)details.open=true;section=sheet?.querySelector('.cutlist-cut-sequence');if(section)section.open=true;}if(!section)throw Error('No existe la secuencia dentro de Detalles');section.scrollIntoView({block:'start'});if(!section.getBoundingClientRect().height)throw Error('La secuencia no es visible en Detalles');const panel=document.getElementById('cutlist-results-panel');if(window.innerWidth<=900)panel.scrollTop=Math.max(0,panel.scrollTop-75);else{const sidebar=document.getElementById('cutlist-details-panel');sidebar.scrollTop=Math.max(0,sidebar.scrollTop-65);}window.scrollTo(0,0);return section.innerText;})()");`;
+ source=source.replace(desktop,`  const sequenceText=${open}
+   assert.ok(sequenceText.includes('Secuencia de cortes'));
+   assert.ok(sequenceText.includes('50')&&sequenceText.includes('40'));
+   await capture('escritorio.png');`);
+ source=source.replace(mobile,mobile+'\n  '+open);
+ source=source.replace("await evaluate(\"document.getElementById('cutlist-results-panel').scrollTop=330;document.getElementById('cutlist-results-panel').scrollIntoView({block:'start'})\");",open);
+-source=source.replace('CL-C1 navegador real OK: formato pequeño, 20%, cortes completos, escritorio/móvil; sin MySQL.', 'CL-SEQ1 navegador real OK: dos pasos visibles, medidas50/40, escritorio/móvil; sin MySQL.');
++source=source.replace('CL-C1 navegador real OK: formato pequeño, 20%, cortes completos, escritorio/móvil; sin MySQL.', 'CL-SEQ1 Detalles OK: dos pasos visibles solo en Detalles; escritorio/móvil, sin MySQL.');
+ const runner=new Module(base,module);runner.filename=base;runner.paths=module.paths;runner._compile(source,base);
+--- a/tests/cutlist-sequence.test.cjs
++++ b/tests/cutlist-sequence.test.cjs
+@@ -34,6 +34,22 @@
+   return output.slice(start,output.indexOf('</details>',start)+10);
+ };
+ let output=render([list()]);
++// La fuente queda dentro de Detalles de la hoja (cerrado en móvil).
++// En escritorio ese contenedor está oculto y el panel Detalles clona su cuerpo.
++const fullOutput=node('resultado-optimizacion').innerHTML;
++const sequenceStart=fullOutput.indexOf('<details class="cutlist-cut-sequence">');
++const ancestors=[];
++for(const match of fullOutput.slice(0,sequenceStart).matchAll(/<\/?details\b[^>]*>/g)){
++  if(match[0].startsWith('</'))ancestors.pop();
++  else ancestors.push(/class="([^"]*)"/.exec(match[0])?.[1]||'');
++}
++check(ancestors.at(-1),'cutlist-sheet-technical');
++check((fullOutput.match(/<details class="cutlist-cut-sequence">/g)||[]).length,1);
++check(fullOutput.includes('<details class="cutlist-sheet-technical">'),true);
++check(fullOutput.includes('<summary>Detalles de esta hoja'),true);
++check(html.includes('.cutlist-root #cutlist-details-panel .cutlist-sequence-table td { display: block; width: 100%; }'),true);
++check(html.includes('.cutlist-root #cutlist-details-panel .cutlist-sequence-table td::before { content: attr(data-label);'),true);
++check(html.includes('.cutlist-root #cutlist-details-panel .cutlist-sequence-table small { min-width: 0; white-space: normal !important; overflow-wrap: anywhere; }'),true);
+ check(output.includes('Secuencia de cortes · 1 paso'),true);
+ check(output.includes('Secuencia completa según la validación geométrica del motor.'),true);
+ check(output.includes('50.00 cm'),true);

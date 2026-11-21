@@ -1,0 +1,13 @@
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+
+false !== true
+
+    at check (C:\Users\Ventas1\Documents\checador\checador\tests\cutlist-projects.test.cjs:9:45)
+    at C:\Users\Ventas1\Documents\checador\checador\tests\cutlist-projects.test.cjs:71:59 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}

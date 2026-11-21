@@ -1,0 +1,162 @@
+- generic: CL-S4 AISLADO — datos sintéticos; sin base de datos
+- banner:
+  - generic: CutList
+  - generic: Optimizador de cortes
+- main:
+  - heading "Optimización de cortes" [level=1]
+  - paragraph: Configura tus piezas y hojas para generar el mejor aprovechamiento.
+  - button "Guardar proyecto"
+  - button "Cargar proyecto"
+  - generic: Piezas
+  - generic: Piezas que necesitas fabricar
+  - button "+ Agregar pieza"
+  - table:
+    - rowgroup:
+      - row "Largo Ancho Cantidad Material Etiqueta Grano Rotación Área Peso (opcional)":
+        - columnheader "Largo"
+        - columnheader "Ancho"
+        - columnheader "Cantidad"
+        - columnheader "Material"
+        - columnheader "Etiqueta"
+        - columnheader "Grano"
+        - columnheader "Rotación"
+        - columnheader "Área"
+        - columnheader "Peso (opcional)"
+        - columnheader
+    - rowgroup:
+      - row "108.00 cm 87.20 cm 7 MDF SINTETICO 15 mm PRUEBA AISLADA * 0.94176 m² / unidad 6.59232 m² total — / unidad — total Eliminar":
+        - cell "108.00 cm"
+        - cell "87.20 cm"
+        - cell "7"
+        - cell "MDF SINTETICO 15 mm":
+          - generic: MDF SINTETICO 15 mm
+        - cell "PRUEBA AISLADA"
+        - cell "*"
+        - cell:
+          - checkbox [checked]
+        - cell "0.94176 m² / unidad 6.59232 m² total":
+          - text: 0.94176 m² / unidad
+          - generic: 6.59232 m² total
+        - cell "— / unidad — total":
+          - text: — / unidad
+          - generic: — total
+        - cell "Eliminar":
+          - button "Eliminar"
+  - generic: Hojas disponibles
+  - generic: "Peso opcional: kg por hoja o kg/m². Se conserva solo en este navegador; no se guarda en la base de datos."
+  - button "+ Agregar hoja"
+  - table:
+    - rowgroup:
+      - row "Largo Ancho Cantidad Material Etiqueta Área Peso (opcional)":
+        - columnheader "Largo"
+        - columnheader "Ancho"
+        - columnheader "Cantidad"
+        - columnheader "Material"
+        - columnheader "Etiqueta"
+        - columnheader "Área"
+        - columnheader "Peso (opcional)"
+        - columnheader
+    - rowgroup:
+      - row "305.00 cm 122.00 cm 3 MDF SINTETICO 15 mm SINTETICA 3.721 m² / unidad 11.163 m² total kg por hoja Sin peso informado Eliminar":
+        - cell "305.00 cm"
+        - cell "122.00 cm"
+        - cell "3"
+        - cell "MDF SINTETICO 15 mm":
+          - generic: MDF SINTETICO 15 mm
+        - cell "SINTETICA"
+        - cell "3.721 m² / unidad 11.163 m² total":
+          - text: 3.721 m² / unidad
+          - generic: 11.163 m² total
+        - cell "kg por hoja Sin peso informado":
+          - spinbutton "Peso opcional de hoja 1"
+          - combobox "Unidad de peso de hoja 1":
+            - option "kg por hoja" [selected]
+            - option "kg por m²"
+          - generic: Sin peso informado
+        - cell "Eliminar":
+          - button "Eliminar"
+  - generic: Opciones de optimización
+  - generic: Configura las condiciones que debe respetar el optimizador
+  - generic: Espesor de corte / Kerf (cm)
+  - spinbutton: "0.3"
+  - generic: Considerar material
+  - checkbox "Separar materiales" [checked]
+  - text: Separar materiales
+  - generic: Dirección de grano
+  - checkbox "Considerar grano" [checked]
+  - text: Considerar grano
+  - generic: Rotación
+  - checkbox "Permitir rotación" [checked]
+  - text: Permitir rotación
+  - button "🔵 Optimizar cortes"
+  - generic: Resultado
+  - generic: Aquí aparecerá el resultado de la optimización
+  - region "Consumo y faltantes de material":
+    - heading "Consumo y faltantes de material" [level=3]
+    - paragraph: "Área de piezas: 6.59232 m² · Peso estimado de piezas: —"
+    - strong: MDF SINTETICO 15 mm
+    - paragraph: "Material suficiente: todas las piezas quedaron colocadas."
+    - paragraph: "Peso no disponible: falta una referencia válida para una hoja de este material."
+    - paragraph: "Estimación geométrica: respeta dimensiones, grano, giro y kerf. El peso es opcional y no modifica el acomodo."
+  - generic: "3"
+  - generic: Hojas utilizadas
+  - generic: 59.06%
+  - generic: Aprovechamiento
+  - generic: 40.94%
+  - generic: Desperdicio
+  - region "Planos de corte por hoja":
+    - button "Hoja anterior": Anterior
+    - generic: Hoja 2 de 3
+    - button "Hoja siguiente" [active]: Siguiente
+    - text: "Ir a:"
+    - combobox "Seleccionar hoja de corte":
+      - option "Hoja 1"
+      - option "Hoja 2" [selected]
+      - option "Hoja 3"
+    - button "Ver todas"
+    - paragraph: Usa Anterior/Siguiente, el selector o las flechas del teclado al enfocar este carrusel. En móvil, desliza sobre el encabezado de la hoja. Al imprimir se incluyen todas las hojas.
+    - group "Hoja 2 de 3":
+      - generic: Hoja 2 — SINTETICA
+      - generic: MDF SINTETICO 15 mm · 305 × 122.00 cm
+      - generic: 75.93%
+      - strong: "3"
+      - text: piezas
+      - strong: 28,252.8
+      - text: cm² utilizados
+      - strong: "200.76"
+      - text: cm² desperdicio
+      - strong: "4"
+      - text: retales recuperables
+      - strong: 8,756.44
+      - text: cm² en retales
+      - generic: Plano de corte
+      - generic: Retal 1
+      - generic: 108.00 × 34.50 cm
+      - generic: Retal 2
+      - generic: 108.00 × 34.50 cm
+      - generic: Retal 3
+      - generic: 0.90 × 122.00 cm
+      - generic: Retal 4
+      - generic: 87.20 × 13.70 cm
+      - generic: PRUEBA AISLADA
+      - generic: 108 × 87.20 cm
+      - generic: PRUEBA AISLADA
+      - generic: 108 × 87.20 cm
+      - generic: PRUEBA AISLADA
+      - generic: 87.2 × 108.00 cm
+      - generic: ↻
+      - generic: 305.00 cm
+      - generic: 122.00 cm
+      - generic: 305 × 122.00 cm
+      - generic: Haz clic en una pieza del plano o de la lista para consultar sus medidas.
+      - generic: Piezas colocadas
+      - generic: PRUEBA AISLADA
+      - generic: 108 × 87.20 cm
+      - generic: "X: 0 · Y: 0"
+      - generic: PRUEBA AISLADA
+      - generic: 108 × 87.20 cm
+      - generic: "X: 108.3 · Y: 0"
+      - generic: PRUEBA AISLADA
+      - generic: 87.2 × 108.00 cm
+      - generic: "X: 216.6 · Y: 0"
+      - generic: ↻

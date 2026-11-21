@@ -1,0 +1,8 @@
+MySQL local disponible: 127.0.0.1:3307
+Checador local disponible: http://127.0.0.1:8001
+No se ejecutaron migraciones, SQL de modificacion ni reparaciones.
+PDO checador_final: OK
+SELECT 1: 1
+Puerto: 3307
+/login HTTP 200
+/api/piezas HTTP 200

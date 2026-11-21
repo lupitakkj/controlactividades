@@ -1,0 +1,1 @@
+13 scripts sintaxis OK; 78 aserciones proyectos OK: borrador aislado, guardado/copia/carga, pesos/config, CSRF, errores503/409, concurrenciaUI, dirtycancel/descartar, búsqueda y escape. Sin red, Laravel ni DB.

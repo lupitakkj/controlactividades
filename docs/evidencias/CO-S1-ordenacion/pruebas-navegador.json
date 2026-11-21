@@ -1,0 +1,146 @@
+[
+  {
+    "col": "pedido",
+    "dir": "asc",
+    "ok": true,
+    "filas": 252
+  },
+  {
+    "col": "pedido",
+    "dir": "desc",
+    "ok": true,
+    "filas": 252
+  },
+  {
+    "col": "cliente",
+    "dir": "asc",
+    "ok": true,
+    "filas": 252
+  },
+  {
+    "col": "cliente",
+    "dir": "desc",
+    "ok": true,
+    "filas": 252
+  },
+  {
+    "col": "fecha-entrega",
+    "dir": "asc",
+    "ok": true,
+    "filas": 252
+  },
+  {
+    "col": "fecha-entrega",
+    "dir": "desc",
+    "ok": true,
+    "filas": 252
+  },
+  {
+    "col": "abastecimiento",
+    "dir": "asc",
+    "ok": true,
+    "filas": 252
+  },
+  {
+    "col": "abastecimiento",
+    "dir": "desc",
+    "ok": true,
+    "filas": 252
+  },
+  {
+    "col": "estado-operativo",
+    "dir": "asc",
+    "ok": true,
+    "filas": 252
+  },
+  {
+    "col": "estado-operativo",
+    "dir": "desc",
+    "ok": true,
+    "filas": 252
+  },
+  {
+    "col": "fecha-produccion",
+    "dir": "asc",
+    "ok": true,
+    "filas": 252
+  },
+  {
+    "col": "fecha-produccion",
+    "dir": "desc",
+    "ok": true,
+    "filas": 252
+  },
+  {
+    "col": "avance",
+    "dir": "asc",
+    "ok": true,
+    "filas": 252
+  },
+  {
+    "col": "avance",
+    "dir": "desc",
+    "ok": true,
+    "filas": 252
+  },
+  {
+    "col": "proceso-menor-avance",
+    "dir": "asc",
+    "ok": true,
+    "filas": 252
+  },
+  {
+    "col": "proceso-menor-avance",
+    "dir": "desc",
+    "ok": true,
+    "filas": 252
+  },
+  {
+    "col": "resultado-entrega",
+    "dir": "asc",
+    "ok": true,
+    "filas": 252
+  },
+  {
+    "col": "resultado-entrega",
+    "dir": "desc",
+    "ok": true,
+    "filas": 252
+  },
+  {
+    "col": "semaforo",
+    "dir": "asc",
+    "ok": true,
+    "filas": 252
+  },
+  {
+    "col": "semaforo",
+    "dir": "desc",
+    "ok": true,
+    "filas": 252
+  },
+  {
+    "col": "dias",
+    "dir": "asc",
+    "ok": true,
+    "filas": 252
+  },
+  {
+    "col": "dias",
+    "dir": "desc",
+    "ok": true,
+    "filas": 252
+  },
+  {
+    "col": "comentario",
+    "dir": "asc",
+    "ok": true,
+    "filas": 252
+  },
+  {
+    "col": "comentario",
+    "dir": "desc",
+    "ok": true,
+    "filas": 252
+  }
+]

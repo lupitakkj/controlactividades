@@ -1,0 +1,11 @@
+{
+  "navegador": "Edge real headless",
+  "fuente": "comparacion.html generado desde resultados JSON",
+  "sin_red_externa": true,
+  "sin_base_datos": true,
+  "objetos": 14,
+  "paso": "15 / 15",
+  "rectangulos": 16,
+  "certificado": true,
+  "errores": []
+}

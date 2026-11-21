@@ -1,0 +1,14 @@
+{
+  "preexistentes": 471,
+  "cambios": [
+    "docs/RIJAYA_BITACORA_CAMBIOS.md",
+    "docs/RIJAYA_HISTORIAL_MAESTRO.md",
+    "docs/especialidades/FRONTEND.md",
+    "resources/views/cutlist/index.blade.php",
+    "docs/agent-context/estado.md"
+  ],
+  "ajenos": [],
+  "indice_intacto": true,
+  "zip01_intacto": true,
+  "backup": "C:\\Users\\Ventas1\\AppData\\Local\\Temp\\rijaya-secuencia-5a317011b23a49079fb6bcf5ba22738e"
+}

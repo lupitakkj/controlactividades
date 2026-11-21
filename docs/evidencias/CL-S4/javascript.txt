@@ -1,0 +1,1 @@
+8 scripts JS sintaxis OK; 36 aserciones DOM sintetico OK (nulo/0/1/3, limites, selector, teclado, gestos, todas, limpieza, reinicio, CSS print). Sin navegador, red, Laravel ni DB.

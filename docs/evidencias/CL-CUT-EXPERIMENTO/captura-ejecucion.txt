@@ -1,0 +1,1 @@
+Capturas reales OK:14objetos,15pasos,2regiones del certificado,0errores; sin aplicación ni DB.

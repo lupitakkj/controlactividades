@@ -1,0 +1,317 @@
+--- a/resources/views/cutlist/index.blade.php
++++ b/resources/views/cutlist/index.blade.php
+@@ -1061,6 +1061,31 @@
+         .cutlist-material-notice h3 { margin: 0 0 8px; }
+         .cutlist-material-notice p { margin: 6px 0; }
+         .cutlist-material-warning { border-color: #f59e0b; background: #fffbeb; }
++
++        /* CL-S4: una hoja por vista; todos los nodos originales se conservan. */
++        .cutlist-carousel { margin-top: 18px; border-radius: 10px; }
++        .cutlist-carousel:focus-visible { outline: 3px solid #2563eb; outline-offset: 4px; }
++        .cutlist-carousel-controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 12px; margin-bottom: 14px; background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 10px; }
++        .cutlist-carousel-controls button, .cutlist-carousel-controls select { min-height: 44px; padding: 8px 12px; border: 1px solid #94a3b8; border-radius: 7px; background: white; color: #1e293b; font: inherit; }
++        .cutlist-carousel-controls button { cursor: pointer; }
++        .cutlist-carousel-controls button:disabled { opacity: .45; cursor: default; }
++        .cutlist-carousel-controls button:focus-visible, .cutlist-carousel-controls select:focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }
++        .cutlist-carousel-status { font-weight: 700; min-width: 105px; }
++        .cutlist-carousel-picker { display: flex; align-items: center; gap: 8px; }
++        .cutlist-carousel-hint { margin: 0 0 12px; color: #64748b; font-size: 12px; }
++        .cutlist-carousel .resultado-hoja[hidden] { display: none !important; }
++        @media (max-width: 600px) {
++            .cutlist-carousel-controls { gap: 8px; }
++            .cutlist-carousel-status { flex: 1; text-align: center; min-width: 95px; }
++            .cutlist-carousel-picker { flex: 1 1 auto; }
++            .cutlist-carousel-picker select { flex: 1; min-width: 0; }
++            .cutlist-carousel-toggle { flex: 1 1 auto; }
++        }
++        @media print {
++            .cutlist-carousel-controls, .cutlist-carousel-hint { display: none !important; }
++            .cutlist-carousel .resultado-hoja[hidden] { display: block !important; }
++            .cutlist-carousel .resultado-hoja { break-inside: avoid; }
++        }
+     </style>
+ </head>
+ 
+@@ -4830,9 +4855,7 @@
+ 
+                     </div>
+ 
+-                                        </div>
+-
+-
++                    <!-- La tarjeta de hoja continúa incluyendo plano y lista. -->
+                     <!-- ==========================================
+                          PLANO DE CORTE
+                          ========================================== -->
+@@ -5071,6 +5094,7 @@
+                 window.mostrarResumenMaterialesCutList?.(
+                     resultado.resultado.resumen_materiales, contenedor
+                 );
++                window.inicializarCarruselCutList?.(contenedor);
+ 
+                 // Selección sincronizada entre el plano y la lista.
+                 // No requiere una consulta adicional al servidor.
+@@ -5500,6 +5524,128 @@
+         })();
+     </script>
+ 
++
++    <script>
++        // CL-S4: navegación sin clonar planos ni modificar el resultado del motor.
++        (() => {
++            let sequence = 0;
++            window.inicializarCarruselCutList = container => {
++                if (!container) return null;
++                const previous = container._cutlistCarousel;
++                if (previous && container.contains(previous.region)) return previous;
++                const sheets = [...container.querySelectorAll('.resultado-hoja')];
++                if (!sheets.length) {
++                    delete container._cutlistCarousel;
++                    return null;
++                }
++                const region = document.createElement('section');
++                region.className = 'cutlist-carousel';
++                region.setAttribute('role', 'region');
++                region.setAttribute('aria-roledescription', 'carrusel');
++                region.setAttribute('aria-label', 'Planos de corte por hoja');
++                region.tabIndex = 0;
++                const controls = document.createElement('div');
++                controls.className = 'cutlist-carousel-controls';
++                const makeButton = (text, className) => {
++                    const button = document.createElement('button');
++                    button.type = 'button'; button.textContent = text; button.className = className;
++                    controls.append(button); return button;
++                };
++                const back = makeButton('Anterior', 'cutlist-carousel-prev');
++                back.setAttribute('aria-label', 'Hoja anterior');
++                const status = document.createElement('span');
++                status.className = 'cutlist-carousel-status';
++                status.setAttribute('aria-live', 'polite'); status.setAttribute('aria-atomic', 'true');
++                controls.append(status);
++                const next = makeButton('Siguiente', 'cutlist-carousel-next');
++                next.setAttribute('aria-label', 'Hoja siguiente');
++                const picker = document.createElement('label');
++                picker.className = 'cutlist-carousel-picker'; picker.append(document.createTextNode('Ir a:'));
++                const select = document.createElement('select');
++                select.setAttribute('aria-label', 'Seleccionar hoja de corte');
++                picker.append(select); controls.append(picker);
++                const toggle = makeButton('Ver todas', 'cutlist-carousel-toggle');
++                toggle.setAttribute('aria-pressed', 'false');
++                const hint = document.createElement('p');
++                hint.className = 'cutlist-carousel-hint';
++                hint.textContent = 'Usa Anterior/Siguiente, el selector o las flechas del teclado al enfocar este carrusel. En móvil, desliza sobre el encabezado de la hoja. Al imprimir se incluyen todas las hojas.';
++                const slides = document.createElement('div');
++                slides.className = 'cutlist-carousel-slides';
++                slides.id = `cutlist-carousel-slides-${++sequence}`;
++                back.setAttribute('aria-controls', slides.id); next.setAttribute('aria-controls', slides.id);
++                select.setAttribute('aria-controls', slides.id); toggle.setAttribute('aria-controls', slides.id);
++                sheets[0].before(region);
++                region.append(controls, hint, slides);
++                sheets.forEach((sheet, index) => {
++                    sheet.setAttribute('role', 'group');
++                    sheet.setAttribute('aria-roledescription', 'diapositiva');
++                    sheet.setAttribute('aria-label', `Hoja ${index + 1} de ${sheets.length}`);
++                    const option = document.createElement('option');
++                    option.value = String(index); option.textContent = `Hoja ${index + 1}`;
++                    select.append(option); slides.append(sheet);
++                });
++                let current = 0;
++                let showAll = false;
++                const render = () => {
++                    // Los overlays de hover no deben quedar pegados al ocultar una hoja.
++                    region.querySelectorAll('.plano-cotas-hover').forEach(node => node.remove());
++                    region.querySelectorAll('.cotas-elemento-activo').forEach(node => node.classList.remove('cotas-elemento-activo'));
++                    sheets.forEach((sheet, index) => { sheet.hidden = !showAll && index !== current; });
++                    status.textContent = showAll ? `${sheets.length} hojas visibles` : `Hoja ${current + 1} de ${sheets.length}`;
++                    back.disabled = showAll || current === 0;
++                    next.disabled = showAll || current === sheets.length - 1;
++                    select.value = String(current); select.disabled = showAll || sheets.length === 1;
++                    toggle.textContent = showAll ? 'Volver al carrusel' : 'Ver todas';
++                    toggle.setAttribute('aria-pressed', String(showAll));
++                    toggle.disabled = sheets.length === 1;
++                };
++                const goTo = index => {
++                    if (!Number.isInteger(index)) return;
++                    current = Math.max(0, Math.min(sheets.length - 1, index));
++                    render();
++                };
++                back.addEventListener('click', () => goTo(current - 1));
++                next.addEventListener('click', () => goTo(current + 1));
++                select.addEventListener('change', () => goTo(Number(select.value)));
++                toggle.addEventListener('click', () => { showAll = !showAll; render(); });
++                region.addEventListener('keydown', event => {
++                    if (showAll || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey
++                        || event.target.closest('input, select, textarea, button, [contenteditable]:not([contenteditable="false"])')) return;
++                    if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
++                        event.preventDefault(); goTo(current + (event.key === 'ArrowRight' ? 1 : -1));
++                    }
++                });
++                let touch = null;
++                const blockedGesture = target => target.closest('input, select, textarea, button, a, svg, .plano-acotado, .plano-pieza, .resultado-pieza, [contenteditable]:not([contenteditable="false"])');
++                region.addEventListener('touchstart', event => {
++                    touch = null;
++                    if (showAll || event.touches.length !== 1 || blockedGesture(event.target)
++                        || window.getSelection()?.isCollapsed === false) return;
++                    const point = event.touches[0];
++                    touch = { x: point.clientX, y: point.clientY };
++                }, { passive: true });
++                region.addEventListener('touchmove', event => {
++                    if (event.touches.length !== 1) touch = null;
++                }, { passive: true });
++                region.addEventListener('touchcancel', () => { touch = null; }, { passive: true });
++                region.addEventListener('touchend', event => {
++                    const start = touch; touch = null;
++                    if (!start || showAll || event.changedTouches.length !== 1
++                        || window.getSelection()?.isCollapsed === false) return;
++                    const point = event.changedTouches[0];
++                    const dx = point.clientX - start.x; const dy = point.clientY - start.y;
++                    if (Math.abs(dx) >= 60 && Math.abs(dy) <= 35 && Math.abs(dx) > Math.abs(dy) * 1.5) {
++                        goTo(current + (dx < 0 ? 1 : -1));
++                    }
++                }, { passive: true });
++                const controller = { region, goTo, get index() { return current; }, get showingAll() { return showAll; } };
++                container._cutlistCarousel = controller;
++                render();
++                return controller;
++            };
++        })();
++    </script>
++
+ </body>
+ 
+ </html>
+--- /dev/null
++++ b/tests/cutlist-carousel.test.cjs
+@@ -0,0 +1,42 @@
++const fs=require('node:fs');
++const vm=require('node:vm');
++const assert=require('node:assert/strict');
++const html=fs.readFileSync('resources/views/cutlist/index.blade.php','utf8');
++const scripts=[...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].map(m=>m[1]);
++for(const code of scripts)new vm.Script(code);
++class Element {
++ constructor(tag='div'){this.tagName=tag.toUpperCase();this.children=[];this.attrs={};this.listeners={};this.className='';this.hidden=false;this.disabled=false;}
++ setAttribute(k,v){this.attrs[k]=v;}
++ get classList(){return {remove:c=>{this.className=this.className.split(' ').filter(n=>n!==c).join(' ');}};}
++ matches(selector){if(selector.startsWith('.'))return this.className.split(' ').includes(selector.slice(1));return selector.toUpperCase()===this.tagName;}
++ closest(selectors){for(let n=this;n;n=n.parent){if(selectors.split(',').some(s=>n.matches(s.trim())))return n;}return null;}
++ append(...nodes){for(const n of nodes){n.remove();this.children.push(n);n.parent=this;}}
++ before(n){const p=this.parent; n.remove();p.children.splice(p.children.indexOf(this),0,n);n.parent=p;}
++ remove(){if(this.parent){this.parent.children=this.parent.children.filter(n=>n!==this);this.parent=null;}}
++ contains(n){return n===this||this.children.some(c=>c.contains(n));}
++ querySelectorAll(selector){return this.children.flatMap(c=>[...(c.matches(selector)?[c]:[]),...c.querySelectorAll(selector)]);}
++ addEventListener(type,fn){(this.listeners[type]??=[]).push(fn);}
++ trigger(type,e={}){for(const f of this.listeners[type]??[])f(e);}
++}
++const document={createElement:tag=>new Element(tag),createTextNode:text=>Object.assign(new Element('#text'),{textContent:text})};
++const context={document,window:{getSelection:()=>({isCollapsed:true})}};vm.createContext(context);vm.runInContext(scripts.at(-1),context);
++const init=context.window.inicializarCarruselCutList;
++let count=0;const check=(actual,expected)=>{assert.deepEqual(actual,expected);count++;};
++const setup=n=>{const c=new Element;const sheets=Array.from({length:n},()=>Object.assign(new Element,{className:'resultado-hoja'}));c.append(...sheets);return {c,sheets};};
++check(init(null),null);
++const empty=setup(0);empty.c._cutlistCarousel={region:new Element};check(init(empty.c),null);check(empty.c._cutlistCarousel,undefined);
++const one=setup(1);const single=init(one.c);check(single.index,0);check(single.region.querySelectorAll('.cutlist-carousel-prev')[0].disabled,true);check(single.region.querySelectorAll('.cutlist-carousel-next')[0].disabled,true);check(single.region.querySelectorAll('.cutlist-carousel-toggle')[0].disabled,true);
++const {c,sheets}=setup(3);const api=init(c);const prev=api.region.querySelectorAll('.cutlist-carousel-prev')[0],next=api.region.querySelectorAll('.cutlist-carousel-next')[0],toggle=api.region.querySelectorAll('.cutlist-carousel-toggle')[0];
++check(sheets.map(n=>n.hidden),[false,true,true]);check(c.querySelectorAll('.resultado-hoja').length,3);check(init(c)===api,true);check(c.querySelectorAll('.cutlist-carousel').length,1);
++next.trigger('click');check(api.index,1);check(sheets.map(n=>n.hidden),[true,false,true]);api.goTo(99);check(api.index,2);check(next.disabled,true);api.goTo(-1);check(api.index,0);check(prev.disabled,true);api.goTo(NaN);check(api.index,0);
++const select=api.region.querySelectorAll('select')[0];select.value='1';select.trigger('change');check(api.index,1);
++api.region.trigger('keydown',{key:'ArrowRight',target:api.region,preventDefault(){}});check(api.index,2);
++api.region.trigger('keydown',{key:'ArrowLeft',target:new Element('input'),preventDefault(){throw Error('input intercepted');}});check(api.index,2);
++api.region.trigger('keydown',{key:'ArrowLeft',ctrlKey:true,target:api.region,preventDefault(){throw Error('modifier intercepted');}});check(api.index,2);
++toggle.trigger('click');check(api.showingAll,true);check(sheets.map(n=>n.hidden),[false,false,false]);check(prev.disabled,true);toggle.trigger('click');check(api.index,2);check(sheets.map(n=>n.hidden),[true,true,false]);
++const start=(target=api.region)=>api.region.trigger('touchstart',{target,touches:[{clientX:200,clientY:100}]});const end=(x,y)=>api.region.trigger('touchend',{changedTouches:[{clientX:x,clientY:y}]});
++start();end(290,105);check(api.index,1);start();end(100,105);check(api.index,2);start();end(290,200);check(api.index,2);start(new Element('svg'));end(290,105);check(api.index,2);
++const overlay=Object.assign(new Element,{className:'plano-cotas-hover'});sheets[2].append(overlay);api.goTo(1);check(c.contains(overlay),false);
++for(const child of [...c.children])child.remove();const fresh=Object.assign(new Element,{className:'resultado-hoja'});c.append(fresh);const reinit=init(c);check(reinit===api,false);check(reinit.index,0);check(c.querySelectorAll('.cutlist-carousel').length,1);
++check(/@media print[\s\S]*\.cutlist-carousel \.resultado-hoja\[hidden\]\s*\{\s*display:\s*block !important/.test(html),true);
++console.log(`${scripts.length} scripts JS sintaxis OK; ${count} aserciones DOM sintetico OK (nulo/0/1/3, limites, selector, teclado, gestos, todas, limpieza, reinicio, CSS print). Sin navegador, red, Laravel ni DB.`);
+--- /dev/null
++++ b/tests/fixtures/cutlist-carousel-router.php
+@@ -0,0 +1,47 @@
++<?php
++// CL-S4: carrusel con escenarios sintéticos, sin Laravel ni DB.
++if (PHP_SAPI !== 'cli-server' || ($_SERVER['SERVER_NAME'] ?? '') !== '127.0.0.1') {
++    http_response_code(403);
++    exit;
++}
++require dirname(__DIR__, 2).'/vendor/autoload.php';
++use Illuminate\Container\Container;
++use Illuminate\Support\Facades\Facade;
++use Illuminate\Support\Facades\Log;
++use App\Services\CutListOptimizer;
++use App\Services\CutListMaterialSummary;
++Facade::setFacadeApplication(new Container);
++Log::swap(new Illuminate\Log\Logger(new Psr\Log\NullLogger));
++$material = (object)['id'=>1,'nombre'=>'MDF SINTETICO 15 mm','espesor'=>15];
++$pieces = [(object)['id'=>1,'cantidad'=>7,'largo'=>108,'ancho'=>87.2,'material_id'=>1,'material'=>$material,'etiqueta'=>'PRUEBA AISLADA','direccion_grano'=>'indiferente','permitir_rotacion'=>true]];
++$sheets = [(object)['id'=>1,'cantidad'=>1,'largo'=>305,'ancho'=>122,'material_id'=>1,'material'=>$material,'etiqueta'=>'SINTETICA']];
++$query=[];
++parse_str(parse_url($_SERVER['HTTP_REFERER'] ?? '',PHP_URL_QUERY) ?? '',$query);
++$scenario=$_GET['case'] ?? $query['case'] ?? 'many';
++if ($scenario === 'empty') { $pieces=[]; $sheets=[]; }
++elseif ($scenario === 'one') { $pieces[0]->cantidad=3; }
++else { $sheets[0]->cantidad=3; }
++
++$path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
++if ($path === '/cutlist' && $_SERVER['REQUEST_METHOD'] === 'GET') {
++    header('Content-Type: text/html; charset=utf-8');
++    $html = file_get_contents(dirname(__DIR__,2).'/resources/views/cutlist/index.blade.php');
++    echo str_replace('<body>', '<body><div style="background:#fef3c7;padding:8px;text-align:center">CL-S4 AISLADO — datos sintéticos; sin base de datos</div>', $html);
++    exit;
++}
++header('Content-Type: application/json');
++if ($_SERVER['REQUEST_METHOD'] === 'GET' && in_array($path,['/api/piezas','/api/hojas','/api/materiales'],true)) {
++    echo json_encode(['success'=>true,'data'=>match($path){'/api/piezas'=>$pieces,'/api/hojas'=>$sheets,default=>[$material]}]);
++    exit;
++}
++if ($path === '/api/cutlist/optimizar' && $_SERVER['REQUEST_METHOD'] === 'POST') {
++    $input=json_decode(file_get_contents('php://input'),true) ?? [];
++    $config=['kerf'=>(float)($input['kerf']??.3),'separar_materiales'=>true,'considerar_grano'=>true,'permitir_rotacion'=>true];
++    $result=(new CutListOptimizer)->optimizar($pieces,$sheets,$config);
++    $result['resumen_materiales']=(new CutListMaterialSummary)->summarize($result,$input['pesos_hojas']??[]);
++    echo json_encode(['success'=>true,'resultado'=>$result]);
++    exit;
++}
++http_response_code(405);
++echo json_encode(['success'=>false,'message'=>'Operación fuera del fixture aislado']);
++
+--- a/docs/RIJAYA_BITACORA_CAMBIOS.md
++++ b/docs/RIJAYA_BITACORA_CAMBIOS.md
+@@ -303,3 +303,15 @@
+ **Evidencias:** escritorio.jpg, sin-peso.jpg, movil-peso.jpg, movil-faltantes.jpg; snapshots navegador-escritorio.txt/navegador-movil.txt, phpunit.txt, javascript.txt, slice.patch, preservacion.json, backup-location.txt y README.md en docs/evidencias/CL-S3/.
+ **Estado y pendientes:** parcialmente verificado: pruebas de motor y visual aisladas aprobadas; integración HTTP real Laravel/422, carga extensa y validación de taller pendientes. CL-S1 seguridad API continúa pendiente. Persistencia central y proyectos fuera de alcance. Un intento de cierre por consulta de procesos no localizó listener; se detuvo el proceso propio mediante su sesión.
+ **Git y producción:** desarrollo; índice inicial intacto, cambios anteriores conservados; origin/desarrollo...HEAD0/0 según referencia local sin fetch. Sin add/commit/push/merge/reset/stash/despliegue. Sin SQL, migraciones o datos reales. Candidatos productivos: servicio nuevo, controlador y vista juntos, destino InfinityFree por verificar. Revertir solo diff exclusivo y retirar nuevos archivos tras comprobar cambios posteriores; no restablecer archivos enteros.
++
++
++### 2026-11-18 13:29 — CL-S4: carrusel de planos CutList
++
++**Solicitud autorizada:** sustituir lista larga de planos por carrusel con Anterior/Siguiente, indicador, selector, Ver todas, teclado y gesto móvil; conservar resumen y cálculos.
++**Implementación:** único archivo de aplicación resources/views/cutlist/index.blade.php, editor /root/cl_s4_carousel_frontend. Reutiliza nodos originales de hojas con plano/lista, controles44px, sin autoplay/animación; no altera permisos/motor/datos. Limpia hovercotas al cambiar, reinicia al reoptimizar; printCSS muestra todas.
++**Incidencia y corrección:** primera prueba real detectó que HTMLpreexistente cerraba tarjeta antes de plano/lista; inicializador ocultaba soloencabezados. Coordinación lo informó y Frontend retiró cierre prematuro. Nueva comprobaciónDOM:3hojas/3planos dentro/0fuera y1hojacompleta visible; selección/cotas funcionan tras cambio/regreso. QA inicial revisó solo lógica estática y matizó su informe al recibir defectoDOM.
++**Delegaciones reales recibidas:** /root/cl_s4_carousel_frontend implementó vista y verificó8scripts/3aserciones iniciales; /root/cl_s4_carousel_backend revisó contrato/eventos sin edición; /root/cl_s4_carousel_database confirmó sinSQL/DB; /root/cl_s4_carousel_qa revisó código y corrección, no ejecutóapp. Coordinación realizó fixture, pruebasDOM, navegador y documentación.
++**Pruebas reales:** node tests/cutlist-carousel.test.cjs =>8scripts sintaxisOK y36aserciones; PHPUnit regresiónCL-S2/3=>19tests163assertions OK, autoload sinLaravel/DB. Navegador aislado127.0.0.1:18764 con vista/motor reales yobjetos sintéticos:0/1/3hojas, botones/límites, selector, teclado, Ver todas/regreso, selecciónpieza enhoja2 conservada, reoptimizar reinicia1sin duplicados, controles móviles. Ceroerrores consola observados. Servidorfixture detenido yviewport restablecido.
++**Evidencias:** docs/evidencias/CL-S4/: escritorio.jpg, movil.jpg, estructura-antes.txt, estructura-despues.txt, navegador.json, phpunit.txt, javascript.txt, slice.patch, preservacion.json, backup-location.txt y README.md. Lista completa/rutas absolutas enREADME; raíz C:\Users\Ventas1\Documents\checador\checador. Archivosnuevos pruebas: tests/cutlist-carousel.test.cjs y tests/fixtures/cutlist-carousel-router.php.
++**Pendientes y estado:** parcialmente verificado. Gesto touch probado porhandlersDOMsintético, no dispositivo físico; impresión verificada estáticamente porCSS, no impresiónreal. Integración HTTP Laravel/producción no ejecutada. Móvil mantiene plano existente, sin rediseñar motor. CL-S1seguridad siguependiente.
++**Git/producción/SQL:** desarrollo; índice inicial y cambios anteriores preservados. Sin add/commit/push/merge/reset/stash/despliegue. Sin SQL/migraciones ni bases. Único candidato productivo es vista, destino InfinityFree porverificar. Reversión con diff exclusivo tras revisar cambios posteriores; nunca restaurar vista completa porque incluyeCL-S3. No iniciar otro slice sin autorización.
+--- a/docs/RIJAYA_HISTORIAL_MAESTRO.md
++++ b/docs/RIJAYA_HISTORIAL_MAESTRO.md
+@@ -133,3 +133,8 @@
+ ### 2026-11-18 11:45 — CL-S3: área/peso opcional y faltantes (local)
+ 
+ Área automática m²; peso opcional kg/hoja o kg/m² conservado solo en navegador y recibido como configuración. Sin esquema nuevo ni persistencia central. Faltantes por material estimados por geometría, diferenciando incompatibles y límites. Implementado localmente;19tests163assertions y visual sintético aprobados; HTTP Laravel real pendiente. Ver docs/evidencias/CL-S3/README.md y bitácora. Sin despliegue.
++
++
++### 2026-11-18 13:29 — CL-S4: presentación de hojas en carrusel (local)
++
++Decisión autorizada: una hoja completa por vez, Anterior/Siguiente, indicador/selector y Ver todas; resumen queda fuera. Nodos originales conservan planos, cotas y selección. No cambia cálculo. Implementación y pruebas aisladas en docs/evidencias/CL-S4/README.md; gesto físico e impresión real pendientes. Sin despliegue.
+--- a/docs/especialidades/FRONTEND.md
++++ b/docs/especialidades/FRONTEND.md
+@@ -100,3 +100,8 @@
+ ### 2026-11-18 11:45 — CL-S3 CutList
+ 
+ CutList muestra área unitaria/total y peso estimado de piezas/hojas. Peso opcional kg/hoja o kg/m² en localStorage explícito. Panel faltantes seguro con textContent; móviles mantienen scroll. Capturas reales de vista con fixtures sintéticos; recarga y equivalencia unidades probadas. Sin datos reales. Evidencias, responsables y límites en docs/evidencias/CL-S3/README.md. No producción ni publicación.
++
++
++### 2026-11-18 13:29 — CL-S4: carrusel CutList
++
++Vista cutlist/index.blade.php agrupa hoja completa (encabezado/plano/lista) y muestra una por vez. Navegación accesible, selector, Ver todas, flechas y swipe neutro; impresiónCSS conserva todas. Editor /root/cl_s4_carousel_frontend; QA/Backend/Database revisaron sineditar. Coordinación verificóDOMreal escritorio/móvil y36aserciones sintéticas; regresiónPHP19/163OK. Primera prueba encontró cierreHTMLprematuro, corregido antes de repetir. Evidencias/rutas/diff y límites en docs/evidencias/CL-S4/README.md. SinSQL/producción; impresión física ytouch físico pendientes.

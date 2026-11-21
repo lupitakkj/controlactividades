@@ -1,0 +1,1 @@
+13 scripts sintaxis OK; 32 aserciones paneles/tabs/foco/plegado/CSS OK. DOM sintetico, sin red ni DB.

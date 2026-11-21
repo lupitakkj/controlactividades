@@ -1,0 +1,24 @@
+{
+  "archivos_iniciales": 507,
+  "archivos_anteriores_alterados": [
+    "docs/RIJAYA_HISTORIAL_MAESTRO.md",
+    "docs/RIJAYA_BITACORA_CAMBIOS.md",
+    "docs/agent-context/estado.md",
+    "docs/especialidades/BACKEND.md"
+  ],
+  "solo_documentacion_autorizada": true,
+  "documentos_con_prefijo_original_intacto": [
+    "docs/RIJAYA_BITACORA_CAMBIOS.md",
+    "docs/RIJAYA_HISTORIAL_MAESTRO.md",
+    "docs/especialidades/BACKEND.md",
+    "docs/agent-context/estado.md"
+  ],
+  "indice_sha256": "6FAE4D0CD278A980ACB59928D8D397A36DE140CE9625F805EF846059A2CBBF2C",
+  "indice_preservado": true,
+  "motor_sha256": "61A93CAE8EDA9438C11C9382225C474894129E89F9E98D0B4AD656F8EB4AD565",
+  "aplicacion_preexistente_intacta": true,
+  "sin_operaciones_git_de_escritura": true,
+  "sin_espacios_finales_herramientas_nuevas": true,
+  "git_diff_check_observacion_preexistente": "resources/views/cutlist/index.blade.php:1602 trailing whitespace; vista intacta",
+  "registro_fecha_local": "2026-11-21"
+}

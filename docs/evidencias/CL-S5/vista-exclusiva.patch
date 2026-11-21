@@ -1,0 +1,270 @@
+--- a/resources/views/cutlist/index.blade.php
++++ b/resources/views/cutlist/index.blade.php
+@@ -1086,6 +1086,73 @@
+             .cutlist-carousel .resultado-hoja[hidden] { display: block !important; }
+             .cutlist-carousel .resultado-hoja { break-inside: avoid; }
+         }
++        /* CL-S5: mesa de trabajo con configuración compacta y plano amplio. */
++        body { height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
++        .topbar { height: 48px; min-height: 48px; padding: 0 20px; flex-shrink: 0; }
++        .container { max-width: none; width: 100%; padding: 14px 18px; flex: 1; min-height: 0; display: flex; flex-direction: column; }
++        .page-header { margin-bottom: 12px; flex-shrink: 0; gap: 12px; }
++        .page-header h1 { font-size: 23px; }
++        .page-header p { margin-top: 3px; font-size: 12px; }
++        .page-header .btn-secondary { padding: 8px 12px; font-size: 12px; }
++        .cutlist-workspace { display: grid; grid-template-columns: minmax(300px, 30%) minmax(0, 1fr); gap: 16px; flex: 1; min-height: 0; }
++        #cutlist-config-panel { min-width: 0; min-height: 0; display: flex; flex-direction: column; border: 1px solid #dbe3ee; background: #f8fafc; border-radius: 12px; overflow: hidden; }
++        .cutlist-config-scroll { min-height: 0; flex: 1; overflow: auto; padding: 10px; overscroll-behavior: contain; }
++        #cutlist-config-panel .card { margin-bottom: 10px; }
++        #cutlist-config-panel .card-header { padding: 10px; gap: 6px; align-items: flex-start; }
++        #cutlist-config-panel .card-title { font-size: 14px; }
++        #cutlist-config-panel .card-subtitle { font-size: 11px; line-height: 1.4; }
++        #cutlist-config-panel .btn-add { font-size: 11px; padding: 7px; white-space: nowrap; }
++        .cutlist-section-toggle { border: 1px solid #cbd5e1; background: #fff; border-radius: 6px; min-width: 32px; min-height: 32px; padding: 4px; color: #334155; flex-shrink: 0; }
++        .cutlist-section-content[hidden] { display: none !important; }
++        #cutlist-config-panel .table-wrapper { overflow: visible; }
++        #cutlist-config-panel table { min-width: 0 !important; width: 100%; display: block; table-layout: auto; }
++        #cutlist-config-panel thead { display: none; }
++        #cutlist-config-panel tbody { display: block; }
++        #cutlist-config-panel tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; padding: 10px; border-bottom: 1px solid #e2e8f0; }
++        #cutlist-config-panel tbody td { display: block; border: 0; padding: 0; min-width: 0; font-size: 12px; white-space: normal; overflow-wrap: anywhere; }
++        #cutlist-config-panel tbody td::before { content: attr(data-label); display: block; color: #64748b; font-size: 10px; margin-bottom: 4px; font-weight: 600; text-transform: uppercase; }
++        #cutlist-config-panel tbody td:last-child { grid-column: 1 / -1; text-align: right; }
++        #cutlist-config-panel tbody td:last-child::before { display: none; }
++        #cutlist-config-panel tbody td[colspan] { grid-column: 1 / -1; }
++        #cutlist-config-panel tbody td[colspan]::before { display: none; }
++        #cutlist-config-panel .cutlist-measure-cell { min-width: 0; }
++        #cutlist-config-panel .cutlist-weight-fields { gap: 4px; }
++        #cutlist-config-panel .cutlist-weight-fields input, #cutlist-config-panel .cutlist-weight-fields select { width: 100%; max-width: 100%; font-size: 12px; }
++        #cutlist-config-panel td input:not([type="checkbox"]), #cutlist-config-panel td select { max-width: 100%; }
++        #cutlist-config-panel .optimization-options { display: grid; grid-template-columns: 1fr; padding: 10px; gap: 8px; }
++        #cutlist-config-panel .option { padding: 10px; min-width: 0; }
++        #cutlist-config-panel .optimize-area { margin: 0; padding: 10px; border-top: 1px solid #dbe3ee; background: #fff; flex-shrink: 0; }
++        #cutlist-config-panel #btnOptimizar { width: 100%; min-height: 44px; padding: 10px; }
++        #cutlist-results-panel { min-width: 0; min-height: 0; margin-bottom: 0; overflow: auto; overscroll-behavior: contain; }
++        #cutlist-results-panel > .card-header { padding: 12px 16px; }
++        #cutlist-results-panel .cutlist-carousel { margin-top: 12px; }
++        #cutlist-results-panel .resultado-hoja { margin-left: 10px; margin-right: 10px; }
++        #cutlist-results-panel .cutlist-material-notice { padding: 10px; margin: 8px 0; font-size: 12px; }
++        #cutlist-results-panel .resultado-hoja-header { padding: 12px; }
++        .cutlist-mobile-tabs { display: none; }
++        @media (max-width: 900px) {
++            .container { padding: 10px; }
++            .page-header { align-items: flex-start; margin-bottom: 10px; }
++            .page-header h1 { font-size: 19px; }
++            .page-header p { font-size: 11px; }
++            .page-header .options { gap: 5px; flex-wrap: wrap; }
++            .page-header .btn-secondary { font-size: 11px; padding: 6px 8px; }
++            .cutlist-mobile-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px; flex-shrink: 0; }
++            .cutlist-mobile-tabs button { min-height: 44px; padding: 8px; border: 1px solid #cbd5e1; background: #fff; color: #334155; }
++            .cutlist-mobile-tabs button[aria-selected="true"] { background: #2563eb; color: #fff; border-color: #2563eb; }
++            .cutlist-workspace { display: block; }
++            #cutlist-config-panel, #cutlist-results-panel { height: 100%; }
++            .cutlist-workspace[data-active-panel="configuration"] #cutlist-results-panel,
++            .cutlist-workspace[data-active-panel="results"] #cutlist-config-panel { display: none; }
++            #cutlist-config-panel .card-title { font-size: 15px; }
++            #cutlist-results-panel .resultado-hoja { margin-left: 0; margin-right: 0; }
++        }
++        @media print {
++            body, .container, .cutlist-workspace, #cutlist-results-panel { display: block !important; height: auto !important; max-height: none !important; overflow: visible !important; }
++            .topbar, .page-header, #cutlist-config-panel, .cutlist-mobile-tabs { display: none !important; }
++            #cutlist-results-panel { width: 100% !important; }
++        }
++
+     </style>
+ </head>
+ 
+@@ -1121,9 +1188,16 @@
+         </div>
+ 
+ 
++        <div class="cutlist-mobile-tabs" role="tablist" aria-label="Panel de optimización">
++            <button id="cutlist-tab-configuration" type="button" role="tab" aria-selected="true" aria-controls="cutlist-config-panel">Configuración</button>
++            <button id="cutlist-tab-results" type="button" role="tab" aria-selected="false" aria-controls="cutlist-results-panel" tabindex="-1">Resultados</button>
++        </div>
++        <div class="cutlist-workspace" id="cutlist-workspace" data-active-panel="configuration">
++        <aside id="cutlist-config-panel" role="tabpanel" aria-labelledby="cutlist-tab-configuration">
++        <div class="cutlist-config-scroll">
+         <!-- PIEZAS -->
+ 
+-        <section class="card">
++        <section class="card" id="cutlist-pieces">
+ 
+             <div class="card-header">
+ 
+@@ -1263,7 +1337,7 @@
+ 
+         <!-- HOJAS -->
+ 
+-        <section class="card">
++        <section class="card" id="cutlist-sheets">
+ 
+             <div class="card-header">
+ 
+@@ -1351,7 +1425,7 @@
+ 
+         <!-- OPCIONES -->
+ 
+-        <section class="card">
++        <section class="card" id="cutlist-options">
+ 
+             <div class="card-header">
+ 
+@@ -1443,6 +1517,7 @@
+         </section>
+ 
+ 
++        </div><!-- configuración desplazable -->
+         <!-- OPTIMIZAR -->
+ 
+         <div class="optimize-area">
+@@ -1456,9 +1531,10 @@
+         </div>
+ 
+ 
++        </aside>
+         <!-- RESULTADOS -->
+ 
+-        <section class="card">
++        <section class="card" id="cutlist-results-panel" role="tabpanel" aria-labelledby="cutlist-tab-results">
+ 
+             <div class="card-header">
+ 
+@@ -1492,11 +1568,12 @@
+ 
+         </section>
+ 
++        </div><!-- espacio de trabajo -->
+     </main>
+     <script>
+         document.addEventListener('DOMContentLoaded', async function() {
+ 
+-            const tbody = document.querySelector('.card:first-of-type tbody');
++            const tbody = document.querySelector('#cutlist-pieces tbody');
+ 
+             try {
+                 const respuesta = await fetch('/api/piezas');
+@@ -1585,7 +1662,7 @@
+     <script>
+         document.addEventListener('DOMContentLoaded', function() {
+ 
+-            const tarjetas = document.querySelectorAll('.card');
++            const tarjetas = [document.getElementById('cutlist-pieces'), document.getElementById('cutlist-sheets')];
+ 
+             // La segunda tarjeta corresponde a Hojas
+             const tablaHojas = tarjetas[1];
+@@ -2937,7 +3014,7 @@
+                         throw new Error('La API de piezas devolvió un error');
+                     }
+ 
+-                    const tarjetas = document.querySelectorAll('.card');
++                    const tarjetas = [document.getElementById('cutlist-pieces'), document.getElementById('cutlist-sheets')];
+ 
+                     const tbody = tarjetas[0].querySelector('tbody');
+ 
+@@ -3057,7 +3134,7 @@
+             // EDICIÓN DIRECTA DE PIEZAS
+             // ==========================================
+ 
+-            const tablaPiezas = document.querySelectorAll('.card')[0];
++            const tablaPiezas = document.getElementById('cutlist-pieces');
+ 
+             const tbodyPiezas = tablaPiezas.querySelector('tbody');
+ 
+@@ -4461,8 +4538,6 @@
+                             resultado
+                         );
+ 
+-                        mostrarResultadoCutList(resultado);
+-
+                         // ==================================
+                         // COMPROBAR RESPUESTA
+                         // ==================================
+@@ -4502,6 +4577,9 @@
+ 
+                         }
+ 
++
++                        mostrarResultadoCutList(resultado);
++                        window.cutlistWorkspace?.show('results');
+ 
+                         // ==================================
+                         // MOSTRAR EN CONSOLA
+@@ -5384,7 +5462,7 @@
+             };
+ 
+             document.addEventListener('DOMContentLoaded', () => {
+-                const cards = document.querySelectorAll('main > .card');
++                const cards = [document.getElementById('cutlist-pieces'), document.getElementById('cutlist-sheets')];
+                 const pieceTable = cards[0]?.querySelector('table');
+                 const sheetTable = cards[1]?.querySelector('table');
+                 if (!pieceTable || !sheetTable) return;
+@@ -5524,6 +5602,68 @@
+         })();
+     </script>
+ 
++
++    <script>
++        // CL-S5: paneles reutilizan formularios y resultados existentes.
++        document.addEventListener('DOMContentLoaded', () => {
++            const workspace = document.getElementById('cutlist-workspace');
++            const tabs = [...document.querySelectorAll('.cutlist-mobile-tabs [role="tab"]')];
++            const names = ['configuration', 'results'];
++            const show = (name, focus = false) => {
++                if (!names.includes(name)) return;
++                const previousPanel = document.getElementById(name === 'results' ? 'cutlist-config-panel' : 'cutlist-results-panel');
++                const moveFocus = focus || (window.matchMedia('(max-width: 900px)').matches
++                    && previousPanel.contains(document.activeElement));
++                workspace.dataset.activePanel = name;
++                tabs.forEach((tab, index) => {
++                    const selected = names[index] === name;
++                    tab.setAttribute('aria-selected', String(selected));
++                    tab.tabIndex = selected ? 0 : -1;
++                    if (selected && moveFocus) tab.focus();
++                });
++            };
++            window.cutlistWorkspace = { show };
++            tabs.forEach((tab, index) => {
++                tab.addEventListener('click', () => show(names[index]));
++                tab.addEventListener('keydown', event => {
++                    let target;
++                    if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') target = 1 - index;
++                    else if (event.key === 'Home') target = 0;
++                    else if (event.key === 'End') target = 1;
++                    if (target !== undefined) { event.preventDefault(); show(names[target], true); }
++                });
++            });
++            ['cutlist-pieces', 'cutlist-sheets', 'cutlist-options'].forEach(id => {
++                const card = document.getElementById(id);
++                const header = card.querySelector('.card-header');
++                const content = document.createElement('div');
++                content.className = 'cutlist-section-content'; content.id = `${id}-content`;
++                [...card.children].filter(child => child !== header).forEach(child => content.append(child));
++                card.append(content);
++                const toggle = document.createElement('button');
++                toggle.type = 'button'; toggle.className = 'cutlist-section-toggle'; toggle.textContent = '−';
++                toggle.setAttribute('aria-expanded', 'true'); toggle.setAttribute('aria-controls', content.id);
++                toggle.setAttribute('aria-label', `Plegar o desplegar ${card.querySelector('.card-title').textContent.trim()}`);
++                toggle.addEventListener('click', () => {
++                    content.hidden = !content.hidden;
++                    toggle.setAttribute('aria-expanded', String(!content.hidden));
++                    toggle.textContent = content.hidden ? '+' : '−';
++                });
++                header.append(toggle);
++                const tbody = card.querySelector('tbody');
++                if (tbody) {
++                    const labelCells = () => {
++                        const labels = [...card.querySelectorAll('thead th')].map(th => th.textContent.trim());
++                        tbody.querySelectorAll('tr').forEach(row => [...row.children].forEach((cell, index) => {
++                            cell.dataset.label = labels[index] || 'Acciones';
++                        }));
++                    };
++                    new MutationObserver(labelCells).observe(tbody, { childList: true, subtree: true });
++                    labelCells();
++                }
++            });
++        });
++    </script>
+ 
+     <script>
+         // CL-S4: navegación sin clonar planos ni modificar el resultado del motor.

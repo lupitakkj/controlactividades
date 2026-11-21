@@ -1,0 +1,35 @@
+{
+  "fuente": "Observaciones reales de CUA registradas durante esta ejecución; no es exportación automática de un navegador",
+  "desktop": {
+    "viewport_css": [
+      1600,
+      900
+    ],
+    "panel_config_ancho": 469.19921875,
+    "panel_resultados_ancho": 1078.828125,
+    "workspace_bottom": 886.015625,
+    "optimizar_bottom": 874.765625,
+    "ambos_visibles": true,
+    "modal_fuera_panel": true
+  },
+  "edicion_fixture": {
+    "cantidad_piezas_guardada": 8,
+    "cantidad_hojas_guardada": 2,
+    "peso_kg_m2": 10,
+    "peso_pieza_kg": 9.4176,
+    "peso_total_kg": 75.3408,
+    "material_creado_renombrado": "MATERIAL SINTETICO CL5 RENOMBRADO"
+  },
+  "resultado_observado": {
+    "carrusel": "Hoja 1 de 2",
+    "pendientes": 2,
+    "hojas_adicionales_estimadas": 1
+  },
+  "pendientes": [
+    "visual móvil CL-S5",
+    "zoom/ampliación CL-S6: herramienta desconectada durante ensayo, desenlace no confirmado",
+    "HTTP Laravel real",
+    "impresión física"
+  ],
+  "nota": "Sin Laravel ni base de datos. API del fixture escribe únicamente synthetic-state.json temporal."
+}

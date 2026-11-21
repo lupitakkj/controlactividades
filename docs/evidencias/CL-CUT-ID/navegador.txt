@@ -1,0 +1,3 @@
+CDP conectado; preparando navegación sintética
+Documento solicitado; esperando adaptador
+CL-CUT-ID OK: plano↔Detalles, teclado, móvil, reinicio y aislamiento entre dos hojas; sin MySQL.

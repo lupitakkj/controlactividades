@@ -1,0 +1,150 @@
+{
+  "comprobaciones": [
+    {
+      "label": "segunda hoja completa",
+      "carruseles": 1,
+      "next": false,
+      "planosDentro": 3,
+      "planosFuera": 0,
+      "prev": false,
+      "seleccionadas": 0,
+      "status": "Hoja 2 de 3",
+      "total": 3,
+      "visibles": 1
+    },
+    {
+      "label": "selector ultima",
+      "carruseles": 1,
+      "next": true,
+      "planosDentro": 3,
+      "planosFuera": 0,
+      "prev": false,
+      "seleccionadas": 0,
+      "status": "Hoja 3 de 3",
+      "total": 3,
+      "visibles": 1
+    },
+    {
+      "label": "teclado vuelve segunda",
+      "carruseles": 1,
+      "next": false,
+      "planosDentro": 3,
+      "planosFuera": 0,
+      "prev": false,
+      "seleccionadas": 0,
+      "status": "Hoja 2 de 3",
+      "total": 3,
+      "visibles": 1
+    },
+    {
+      "label": "seleccion pieza hoja2",
+      "carruseles": 1,
+      "next": false,
+      "planosDentro": 3,
+      "planosFuera": 0,
+      "prev": false,
+      "seleccionadas": 1,
+      "status": "Hoja 2 de 3",
+      "total": 3,
+      "visibles": 1
+    },
+    {
+      "label": "ver todas",
+      "carruseles": 1,
+      "next": true,
+      "planosDentro": 3,
+      "planosFuera": 0,
+      "prev": true,
+      "seleccionadas": 1,
+      "status": "3 hojas visibles",
+      "total": 3,
+      "visibles": 3
+    },
+    {
+      "label": "volver conserva hoja2",
+      "carruseles": 1,
+      "next": false,
+      "planosDentro": 3,
+      "planosFuera": 0,
+      "prev": false,
+      "seleccionadas": 1,
+      "status": "Hoja 2 de 3",
+      "total": 3,
+      "visibles": 1
+    },
+    {
+      "label": "primera limite",
+      "carruseles": 1,
+      "next": false,
+      "planosDentro": 3,
+      "planosFuera": 0,
+      "prev": true,
+      "seleccionadas": 0,
+      "status": "Hoja 1 de 3",
+      "total": 3,
+      "visibles": 1
+    },
+    {
+      "label": "regreso seleccion hoja2",
+      "carruseles": 1,
+      "next": false,
+      "planosDentro": 3,
+      "planosFuera": 0,
+      "prev": false,
+      "seleccionadas": 1,
+      "status": "Hoja 2 de 3",
+      "total": 3,
+      "visibles": 1
+    },
+    {
+      "label": "reoptimizar reinicia1",
+      "carruseles": 1,
+      "next": false,
+      "planosDentro": 3,
+      "planosFuera": 0,
+      "prev": true,
+      "seleccionadas": 0,
+      "status": "Hoja 1 de 3",
+      "total": 3,
+      "visibles": 1
+    },
+    {
+      "label": "una hoja",
+      "carruseles": 1,
+      "next": true,
+      "planosDentro": 1,
+      "planosFuera": 0,
+      "prev": true,
+      "seleccionadas": 0,
+      "status": "Hoja 1 de 1",
+      "total": 1,
+      "visibles": 1
+    },
+    {
+      "label": "cero hojas",
+      "carruseles": 0,
+      "planosDentro": 0,
+      "planosFuera": 0,
+      "seleccionadas": 0,
+      "total": 0,
+      "visibles": 0
+    },
+    {
+      "label": "movil segunda hoja",
+      "carruseles": 1,
+      "next": false,
+      "planosDentro": 3,
+      "planosFuera": 0,
+      "prev": false,
+      "seleccionadas": 0,
+      "status": "Hoja 2 de 3",
+      "total": 3,
+      "visibles": 1
+    }
+  ],
+  "erroresConsola": [],
+  "pendiente": [
+    "gesto táctil en dispositivo físico",
+    "impresión real"
+  ]
+}

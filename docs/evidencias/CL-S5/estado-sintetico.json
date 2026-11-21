@@ -1,0 +1,47 @@
+{
+  "marker": "cl-s5-synthetic-only",
+  "piezas": [
+    {
+      "id": 1,
+      "cantidad": 8,
+      "largo": 108,
+      "ancho": 87.2,
+      "material_id": 1,
+      "material": {
+        "id": 1,
+        "nombre": "MDF SINTETICO 15 mm",
+        "espesor": 15
+      },
+      "etiqueta": "PRUEBA AISLADA",
+      "direccion_grano": "indiferente",
+      "permitir_rotacion": true
+    }
+  ],
+  "hojas": [
+    {
+      "id": 1,
+      "cantidad": 2,
+      "largo": 305,
+      "ancho": 122,
+      "material_id": 1,
+      "material": {
+        "id": 1,
+        "nombre": "MDF SINTETICO 15 mm",
+        "espesor": 15
+      },
+      "etiqueta": "SINTETICA"
+    }
+  ],
+  "materiales": [
+    {
+      "id": 1,
+      "nombre": "MDF SINTETICO 15 mm",
+      "espesor": 15
+    },
+    {
+      "id": 2,
+      "nombre": "MATERIAL SINTETICO CL5 RENOMBRADO",
+      "espesor": 18
+    }
+  ]
+}

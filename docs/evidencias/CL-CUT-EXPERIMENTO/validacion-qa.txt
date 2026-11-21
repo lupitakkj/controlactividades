@@ -1,0 +1,13 @@
+V2: 15 cuts; 12 pieces and 2 unchanged recoverable remnants.
+V2 vertical-ascendente : VALID 17
+V2 vertical-descendente : VALID 17
+V2 horizontal-ascendente : VALID 18
+V2 horizontal-descendente : VALID 15
+vertical_first_ascending : VALID 17
+vertical_first_descending : VALID 17
+horizontal_first_ascending : VALID 18
+horizontal_first_descending : VALID 15
+memoized_search_at_most14 : NO SEQUENCE no_solution_at_most14_in_candidate_family
+memoized_best_at_most15 : VALID 15
+Negative cases rejected: 11
+Fixed-layout certified minimum: 15

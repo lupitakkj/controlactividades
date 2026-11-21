@@ -1,0 +1,19 @@
+{
+  "preexistentes_comparados": 445,
+  "cambiados": [
+    "docs/RIJAYA_HISTORIAL_MAESTRO.md",
+    "docs/especialidades/FRONTEND.md",
+    "docs/RIJAYA_BITACORA_CAMBIOS.md",
+    "app/Services/CutListOptimizer.php",
+    "tests/Feature/CutListProjectsHttpTest.php",
+    "docs/especialidades/BACKEND.md",
+    "docs/especialidades/DATABASE.md",
+    "docs/agent-context/estado.md",
+    "app/Services/CutListProjectService.php",
+    "resources/views/cutlist/index.blade.php"
+  ],
+  "cambios_ajenos": [],
+  "indice_intacto": true,
+  "backup": "C:\\Users\\Ventas1\\AppData\\Local\\Temp\\rijaya-cl-c1-bdb3ad29666e41c289ab96f60676d603",
+  "test_proyectos_original_intacto": true
+}

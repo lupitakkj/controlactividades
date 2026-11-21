@@ -1,0 +1,2 @@
+Conexion Laravel/PDO MySQL verificada: 127.0.0.1:3307 / checador_final; SELECT 1 OK.
+HTTP login: 200

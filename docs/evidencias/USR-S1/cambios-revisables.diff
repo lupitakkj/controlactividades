@@ -1,0 +1,1077 @@
+# DIFF DE CONSULTA REDACTADO: no aplicar como parche; una credencial retirada fue omitida.
+--- a/app/Http/Controllers/UsuarioController.php
++++ b/app/Http/Controllers/UsuarioController.php
+@@ -2,170 +2,137 @@
+ 
+ namespace App\Http\Controllers;
+ 
++use App\Mail\NuevoUsuarioMail;
+ use App\Models\User;
++use Illuminate\Database\Eloquent\ModelNotFoundException;
++use Illuminate\Http\JsonResponse;
+ use Illuminate\Http\Request;
++use Illuminate\Support\Facades\DB;
+ use Illuminate\Support\Facades\Hash;
+ use Illuminate\Support\Facades\Mail;
+-use App\Mail\NuevoUsuarioMail;
++use Illuminate\Support\Str;
++use Illuminate\Validation\Rule;
++use Illuminate\Validation\ValidationException;
+ use Spatie\Permission\Models\Role;
+-use Illuminate\Support\Str;
+-use PHPMailer\PHPMailer\PHPMailer;
+-use PHPMailer\PHPMailer\Exception;
+-
++use Throwable;
+ 
+ class UsuarioController extends Controller
+ {
+-    public function index()
++    public function index(Request $request)
+     {
+-        // SOLO ADMIN
+-        if (!auth()->user()->hasRole('Administrador')) {
+-            abort(403);
++        $this->requireAdministrator($request);
++
++        $usuarios = User::with('roles')->get(['id', 'name', 'email']);
++        $roles = Role::where('guard_name', 'web')->orderBy('id')->get();
++
++        return response()->view('usuarios.index', compact('usuarios', 'roles'))
++            ->header('Cache-Control', 'private, no-store, max-age=0')
++            ->header('Pragma', 'no-cache');
++    }
++
++    public function store(Request $request): JsonResponse
++    {
++        $this->requireAdministrator($request);
++
++        try {
++            $datos = $request->validate([
++                'name' => ['required', 'string', 'max:255'],
++                'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
++                'role' => ['required', 'string', Rule::exists('roles', 'name')->where('guard_name', 'web')],
++                'password' => ['required', 'string', 'ascii', 'min:12', 'max:64'],
++            ]);
++
++            // El mismo valor que revisa el administrador se guarda solamente como hash.
++            $passwordTemporal = $datos['password'];
++            $user = DB::transaction(function () use ($datos, $passwordTemporal) {
++                $role = Role::where('name', $datos['role'])->where('guard_name', 'web')->firstOrFail();
++                $user = User::create([
++                    'name' => $datos['name'],
++                    'email' => $datos['email'],
++                    'password' => Hash::make($passwordTemporal),
++                ]);
++                $user->assignRole($role);
++
++                return $user;
++            });
++        } catch (ValidationException $exception) {
++            return $this->privateJson([
++                'message' => 'Revisa los campos indicados.',
++                'errors' => $exception->errors(),
++            ], 422);
++        } catch (Throwable $exception) {
++            // No publicar detalles de excepciones o solicitudes que contienen contraseñas.
++            return $this->privateJson(['message' => 'No se pudo crear el usuario. Intenta nuevamente.'], 500);
+         }
+ 
+-        $usuarios = User::all();
++        $mailSent = $this->sendWelcomeEmail($user, $passwordTemporal);
+ 
+-        $roles = Role::where('guard_name', 'web')
+-            ->orderBy('id')
+-            ->get();
+-
+-        return view('usuarios.index', compact(
+-            'usuarios',
+-            'roles'
+-        ));
++        return $this->privateJson([
++            'message' => $mailSent
++                ? 'Usuario creado y correo enviado. Conserva la contraseña para entregarla.'
++                : 'Usuario creado. No se envió correo; entrega la contraseña temporal por un canal seguro.',
++            'user' => ['id' => $user->id, 'name' => $user->name, 'email' => $user->email, 'role' => $datos['role']],
++            'temporary_password' => $passwordTemporal,
++            'mail_sent' => $mailSent,
++        ], 201);
+     }
+ 
+-    public function store(Request $request)
++    public function resetPassword(Request $request, string $usuario): JsonResponse
+     {
+-        // SOLO ADMIN
++        // La ruta recibe un ID escalar: no se consulta la cuenta antes de autorizar.
++        $this->requireAdministrator($request);
++        $passwordTemporal = Str::random(16);
+ 
+-        if (!auth()->user()->hasRole('Administrador')) {
++        try {
++            $user = DB::transaction(function () use ($usuario, $passwordTemporal) {
++                $user = User::whereKey($usuario)->lockForUpdate()->firstOrFail();
++                $user->forceFill([
++                    'password' => Hash::make($passwordTemporal),
++                    'remember_token' => Str::random(60),
++                ])->save();
+ 
+-            abort(403);
++                return $user;
++            });
++        } catch (ModelNotFoundException $exception) {
++            return $this->privateJson(['message' => 'El usuario no existe.'], 404);
++        } catch (Throwable $exception) {
++            return $this->privateJson(['message' => 'No se pudo restablecer la contraseña. Intenta nuevamente.'], 500);
+         }
+ 
+-        $request->validate([
++        return $this->privateJson([
++            'message' => 'Contraseña restablecida. La anterior ya no permite iniciar sesión. Entrega la nueva por un canal seguro.',
++            'user' => ['id' => $user->id, 'name' => $user->name, 'email' => $user->email],
++            'temporary_password' => $passwordTemporal,
++        ]);
++    }
+ 
+-            'name' => 'required',
+-
+-            'email' => 'required|email|unique:users',
+-
+-            'role' => 'required'
+-        ]);
+-
+-        // GUARDAR PASSWORD TEMPORAL
+-
+-        $passwordTemporal = Str::random(10);
+-
+-        // CREAR USUARIO
+-
+-        $user = User::create([
+-
+-            'name' => $request->name,
+-
+-            'email' => $request->email,
+-
+-            'password' => Hash::make(
+-                $passwordTemporal
+-            )
+-        ]);
+-
+-        // ASIGNAR ROL
+-
+-        $user->assignRole(
+-            $request->role
+-        );
+-
+-        // ENVIAR CORREO
+-
+-        $mail = new PHPMailer(true);
++    protected function sendWelcomeEmail(User $user, string $passwordTemporal): bool
++    {
++        // Un mailer de log/array no debe conservar una contraseña temporal en archivos.
++        $mailer = config('mail.default');
++        if ($mailer !== 'smtp' || !config('mail.mailers.smtp.host') || !config('mail.from.address')) {
++            return false;
++        }
+ 
+         try {
++            Mail::mailer('smtp')->to($user->email, $user->name)->send(new NuevoUsuarioMail($user, $passwordTemporal));
+ 
+-            $mail->CharSet = 'UTF-8';
++            return true;
++        } catch (Throwable $exception) {
++            return false;
++        }
++    }
+ 
+-            $mail->isSMTP();
++    private function requireAdministrator(Request $request): void
++    {
++        abort_unless($request->user()?->hasRole('Administrador', 'web'), 403);
++    }
+ 
+-            $mail->Host = 'smtp.rijaya.com';
+-
+-            $mail->SMTPAuth = true;
+-
+-            $mail->Username = 'soporte@rijaya.com';
+-
+-            $mail->Password = "[CREDENCIAL RETIRADA: OMITIDA]";
+-
+-            $mail->Port = 587;
+-
+-            $mail->SMTPSecure = false;
+-
+-            $mail->SMTPAutoTLS = false;
+-
+-            $mail->setFrom(
+-                'soporte@rijaya.com',
+-                'Checador'
+-            );
+-
+-            $mail->addAddress(
+-                $user->email,
+-                $user->name
+-            );
+-
+-            $mail->isHTML(true);
+-
+-            $mail->Subject =
+-                'Bienvenido al sistema';
+-
+-            $mail->Body = "
+-
+-        <h2>Bienvenido</h2>
+-
+-        <p>
+-
+-            Hola {$user->name}
+-
+-        </p>
+-
+-        <p>
+-
+-            Tu cuenta fue creada correctamente.
+-
+-        </p>
+-
+-        <p>
+-
+-            <strong>Correo:</strong>
+-
+-            {$user->email}
+-
+-        </p>
+-
+-        <p>
+-
+-            <strong>Contraseña temporal:</strong>
+-
+-            {$passwordTemporal}
+-
+-        </p>
+-
+-        <p>
+-
+-            <a href='https://controlactividad.infinityfreeapp.com/'>
+-
+-                Entrar al sistema
+-
+-            </a>
+-
+-        </p>
+-    ";
+-
+-            $mail->send();
+-        } catch (Exception $e) {
+-
+-            dd($mail->ErrorInfo);
+-        }
+-
+-        return back()->with(
+-            'success',
+-            'Usuario creado y correo enviado'
+-        );
++    private function privateJson(array $data, int $status = 200): JsonResponse
++    {
++        return response()->json($data, $status, [
++            'Cache-Control' => 'private, no-store, max-age=0',
++            'Pragma' => 'no-cache',
++        ]);
+     }
+ }
+--- a/routes/web.php
++++ b/routes/web.php
+@@ -102,6 +102,10 @@
+         ->name('usuarios.index');
+     Route::post('/usuarios', [UsuarioController::class, 'store'])
+         ->name('usuarios.store');
++    Route::patch('/usuarios/{usuario}/password', [UsuarioController::class, 'resetPassword'])
++        ->whereNumber('usuario')
++        ->middleware('throttle:6,1')
++        ->name('usuarios.password.reset');
+ 
+     Route::post('/actividad/{id}/reasignar', [ActividadController::class, 'reasignar'])
+         ->name('actividad.reasignar');
+--- a/resources/views/usuarios/index.blade.php
++++ b/resources/views/usuarios/index.blade.php
+@@ -1,220 +1,278 @@
+ <x-app-layout>
+-    @if(session('success'))
+-
+-    <div class="bg-green-100 text-green-700 p-4 rounded-lg mb-6">
+-
+-        {{ session('success') }}
+-
++    @if(auth()->user()?->hasRole('Administrador', 'web'))
++    <div id="usuariosGestion" class="p-4 sm:p-6 space-y-6">
++        <div class="flex flex-wrap justify-between items-center gap-4">
++            <h1 class="text-3xl font-bold text-white">Usuarios</h1>
++            <a href="{{ url('/dashboard') }}" class="bg-blue-600 text-white px-4 py-3 rounded-lg">Volver</a>
++        </div>
++
++        <div id="usuariosMensaje" class="hidden rounded-lg p-4" role="status" aria-live="polite"></div>
++        <div id="usuariosErrores" class="hidden rounded-lg bg-red-50 text-red-800 p-4" role="alert"></div>
++
++        <section id="resultadoCredencial" class="hidden bg-blue-50 border border-blue-200 rounded-2xl p-5" aria-labelledby="tituloCredencial">
++            <h2 id="tituloCredencial" class="text-lg font-bold text-slate-900">Contraseña temporal guardada</h2>
++            <p id="usuarioCredencial" class="text-sm text-slate-700 mt-1"></p>
++            <p class="text-sm text-slate-600 mt-2">Entrega esta contraseña por un canal seguro. Al salir o recargar, dejará de mostrarse aquí. No se puede consultar la contraseña anterior.</p>
++            <label for="passwordResultado" class="block font-medium mt-4">Nueva contraseña temporal</label>
++            <div class="usr-password-controls mt-2">
++                <input id="passwordResultado" type="password" readonly autocomplete="off" spellcheck="false" class="border rounded-lg p-3 bg-white font-mono min-w-0" aria-describedby="ayudaResultado">
++                <button type="button" class="usr-button border rounded-lg bg-white" data-toggle-password="passwordResultado" aria-controls="passwordResultado" aria-pressed="false">Mostrar</button>
++                <button type="button" class="usr-button border rounded-lg bg-white" id="copiarResultado">Copiar</button>
++                <button type="button" class="usr-button border rounded-lg bg-white" id="ocultarResultado">Cerrar</button>
++            </div>
++            <p id="ayudaResultado" class="text-xs text-slate-600 mt-2">Solo Administrador puede generar o restablecer estas credenciales.</p>
++        </section>
++
++        <section class="bg-white rounded-2xl shadow p-5 sm:p-6" aria-labelledby="tituloCrearUsuario">
++            <h2 id="tituloCrearUsuario" class="text-xl font-bold mb-4">Crear usuario</h2>
++            <form id="crearUsuarioForm" method="POST" action="{{ route('usuarios.store') }}">
++                @csrf
++                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
++                    <div>
++                        <label for="usuarioNombre" class="block font-medium mb-2">Nombre</label>
++                        <input id="usuarioNombre" type="text" name="name" required maxlength="255" autocomplete="name" class="border rounded-lg p-3 w-full">
++                    </div>
++                    <div>
++                        <label for="usuarioCorreo" class="block font-medium mb-2">Correo</label>
++                        <input id="usuarioCorreo" type="email" name="email" required maxlength="255" autocomplete="off" class="border rounded-lg p-3 w-full">
++                    </div>
++                    <div>
++                        <label for="passwordInput" class="block font-medium mb-2">Contraseña temporal</label>
++                        <div class="usr-password-controls">
++                            <input id="passwordInput" type="password" name="password" readonly required minlength="12" maxlength="64" autocomplete="new-password" spellcheck="false" class="border rounded-lg p-3 bg-slate-50 font-mono min-w-0" aria-describedby="ayudaPassword">
++                            <button type="button" class="usr-button border rounded-lg bg-white" data-toggle-password="passwordInput" aria-controls="passwordInput" aria-pressed="false">Mostrar</button>
++                            <button type="button" id="generarPassword" class="usr-button bg-blue-600 text-white rounded-lg" data-write>Generar</button>
++                        </div>
++                        <p id="ayudaPassword" class="text-xs text-slate-600 mt-2">Se guardará exactamente esta contraseña. Después de crear la cuenta podrás copiarla.</p>
++                    </div>
++                    <div>
++                        <label for="usuarioRol" class="block font-medium mb-2">Rol</label>
++                        <select id="usuarioRol" name="role" required class="border rounded-lg p-3 w-full">
++                            <option value="">Selecciona un rol</option>
++                            @foreach($roles as $rol)
++                            <option value="{{ $rol->name }}">{{ $rol->name }}</option>
++                            @endforeach
++                        </select>
++                    </div>
++                </div>
++                <button type="submit" id="crearUsuarioBoton" class="usr-button mt-4 bg-green-700 text-white rounded-lg" data-write>Crear usuario</button>
++            </form>
++        </section>
++
++        <section class="bg-white rounded-2xl shadow overflow-hidden" aria-labelledby="tituloListaUsuarios">
++            <div class="p-5 border-b">
++                <h2 id="tituloListaUsuarios" class="text-xl font-bold">Usuarios registrados</h2>
++                <p class="text-sm text-slate-600 mt-1">Restablecer genera una contraseña nueva e invalida la anterior. No muestra contraseñas existentes.</p>
++            </div>
++            <div class="overflow-x-auto">
++                <table class="w-full text-left" id="tablaUsuarios">
++                    <thead class="bg-slate-100"><tr>
++                        <th scope="col" class="p-4">Nombre</th>
++                        <th scope="col" class="p-4">Correo</th>
++                        <th scope="col" class="p-4">Rol</th>
++                        <th scope="col" class="p-4">Acciones</th>
++                    </tr></thead>
++                    <tbody id="usuariosLista">
++                        @foreach($usuarios as $usuario)
++                        <tr class="border-t" data-user-id="{{ $usuario->id }}">
++                            <td class="p-4">{{ $usuario->name }}</td>
++                            <td class="p-4">{{ $usuario->email }}</td>
++                            <td class="p-4">{{ $usuario->getRoleNames()->first() }}</td>
++                            <td class="p-4"><button type="button" class="usr-button border border-amber-300 bg-amber-50 text-amber-900 rounded-lg usr-reset" data-write data-url="{{ route('usuarios.password.reset', ['usuario' => $usuario->id]) }}" data-user-name="{{ $usuario->name }}" data-user-email="{{ $usuario->email }}">Restablecer contraseña</button></td>
++                        </tr>
++                        @endforeach
++                    </tbody>
++                </table>
++            </div>
++        </section>
+     </div>
+-
++    <style>
++        #usuariosGestion { color: #0f172a; }
++        #usuariosGestion .usr-button { min-height: 44px; padding: 10px 14px; font-size: 14px; }
++        #usuariosGestion .usr-password-controls { display: flex; gap: 8px; flex-wrap: wrap; }
++        #usuariosGestion .usr-password-controls input { flex: 1 1 160px; width: 100%; }
++        #usuariosGestion button:disabled { opacity: .55; cursor: wait; }
++        #usuariosGestion :is(input, select, button):focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
++        #tablaUsuarios { min-width: 650px; }
++        @media (max-width: 640px) { #usuariosGestion :is(input, select) { min-height: 44px; font-size: 16px; } }
++    </style>
++    <script>
++        (() => {
++            const root = document.getElementById('usuariosGestion');
++            if (!root) return;
++            const form = document.getElementById('crearUsuarioForm');
++            const passwordInput = document.getElementById('passwordInput');
++            const panel = document.getElementById('resultadoCredencial');
++            const passwordResultado = document.getElementById('passwordResultado');
++            const mensaje = document.getElementById('usuariosMensaje');
++            const errores = document.getElementById('usuariosErrores');
++            const resetTemplate = @json(route('usuarios.password.reset', ['usuario' => 'USUARIO_ID']));
++            let busy = false;
++
++            function ocultarCredencial() {
++                passwordResultado.value = '';
++                passwordResultado.type = 'password';
++                document.getElementById('usuarioCredencial').textContent = '';
++                panel.classList.add('hidden');
++                const toggle = root.querySelector('[data-toggle-password="passwordResultado"]');
++                toggle.textContent = 'Mostrar';
++                toggle.setAttribute('aria-pressed', 'false');
++            }
++            function limpiarMensajes() {
++                mensaje.textContent = '';
++                errores.textContent = '';
++                mensaje.classList.add('hidden');
++                errores.classList.add('hidden');
++            }
++            function mostrarMensaje(texto) {
++                mensaje.textContent = texto;
++                mensaje.className = 'rounded-lg p-4 bg-green-50 text-green-800';
++            }
++            function mostrarError(texto) {
++                errores.textContent = texto;
++                errores.classList.remove('hidden');
++            }
++            function bloquear(value) {
++                busy = value;
++                root.querySelectorAll('[data-write]').forEach(button => { button.disabled = value; });
++            }
++            function generarPassword() {
++                const caracteres = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-';
++                const bytes = new Uint8Array(16);
++                crypto.getRandomValues(bytes);
++                passwordInput.value = Array.from(bytes, byte => caracteres[byte & 63]).join('');
++                passwordInput.type = 'password';
++                const toggle = root.querySelector('[data-toggle-password="passwordInput"]');
++                toggle.textContent = 'Mostrar';
++                toggle.setAttribute('aria-pressed', 'false');
++            }
++            function mostrarCredencial(data) {
++                passwordResultado.value = data.temporary_password;
++                passwordResultado.type = 'password';
++                document.getElementById('usuarioCredencial').textContent = data.user.name + ' — ' + data.user.email;
++                panel.classList.remove('hidden');
++                passwordResultado.focus();
++            }
++            async function solicitar(url, method, body) {
++                const token = document.querySelector('meta[name="csrf-token"]')?.content;
++                if (!token) throw new Error('No se encontró el token de seguridad. Recarga la página.');
++                const response = await fetch(url, {
++                    method,
++                    credentials: 'same-origin',
++                    cache: 'no-store',
++                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': token },
++                    body: JSON.stringify(body)
++                });
++                const data = await response.json().catch(() => ({}));
++                if (!response.ok) {
++                    if (response.status === 422) throw new Error(Object.values(data.errors || {}).flat().join(' ') || 'Revisa los datos del formulario.');
++                    if (response.status === 403) throw new Error('Solo Administrador puede realizar esta operación.');
++                    if (response.status === 401 || response.status === 419) throw new Error('La sesión expiró. Inicia sesión y vuelve a intentarlo.');
++                    if (response.status === 429) throw new Error('Hay demasiados intentos. Espera un momento antes de volver a intentarlo.');
++                    throw new Error('No se pudo confirmar la operación. Revisa la lista antes de volver a intentarlo.');
++                }
++                if (!data.user || typeof data.temporary_password !== 'string') throw new Error('La respuesta no se pudo confirmar. Revisa la lista antes de volver a intentarlo.');
++                return data;
++            }
++            function agregarUsuario(user) {
++                const fila = document.createElement('tr');
++                fila.className = 'border-t';
++                fila.dataset.userId = String(user.id);
++                [user.name, user.email, user.role || ''].forEach(value => {
++                    const celda = document.createElement('td');
++                    celda.className = 'p-4';
++                    celda.textContent = value;
++                    fila.appendChild(celda);
++                });
++                const celda = document.createElement('td');
++                celda.className = 'p-4';
++                const boton = document.createElement('button');
++                boton.type = 'button';
++                boton.className = 'usr-button border border-amber-300 bg-amber-50 text-amber-900 rounded-lg usr-reset';
++                boton.dataset.write = '';
++                boton.dataset.url = resetTemplate.replace('USUARIO_ID', encodeURIComponent(String(user.id)));
++                boton.dataset.userName = user.name;
++                boton.dataset.userEmail = user.email;
++                boton.textContent = 'Restablecer contraseña';
++                boton.disabled = busy;
++                celda.appendChild(boton);
++                fila.appendChild(celda);
++                document.getElementById('usuariosLista').appendChild(fila);
++            }
++            root.querySelectorAll('[data-toggle-password]').forEach(button => {
++                button.addEventListener('click', () => {
++                    const input = document.getElementById(button.dataset.togglePassword);
++                    const mostrar = input.type === 'password';
++                    input.type = mostrar ? 'text' : 'password';
++                    button.textContent = mostrar ? 'Ocultar' : 'Mostrar';
++                    button.setAttribute('aria-pressed', String(mostrar));
++                });
++            });
++            document.getElementById('generarPassword').addEventListener('click', () => {
++                if (busy) return;
++                ocultarCredencial();
++                limpiarMensajes();
++                generarPassword();
++            });
++            document.getElementById('ocultarResultado').addEventListener('click', ocultarCredencial);
++            document.getElementById('copiarResultado').addEventListener('click', async () => {
++                if (!passwordResultado.value) return;
++                try {
++                    await navigator.clipboard.writeText(passwordResultado.value);
++                    mostrarMensaje('Contraseña temporal copiada. Entrégala por un canal seguro.');
++                } catch (_) {
++                    mostrarError('No se pudo copiar. Pulsa Mostrar para copiarla manualmente.');
++                }
++            });
++            form.addEventListener('submit', async event => {
++                event.preventDefault();
++                if (busy || !form.reportValidity()) return;
++                ocultarCredencial();
++                limpiarMensajes();
++                const payload = Object.fromEntries(new FormData(form).entries());
++                bloquear(true);
++                try {
++                    const data = await solicitar(form.action, 'POST', payload);
++                    agregarUsuario(data.user);
++                    form.reset();
++                    generarPassword();
++                    mostrarCredencial(data);
++                    mostrarMensaje(data.message + (data.mail_sent ? '' : ' Correo no enviado; entrega la contraseña temporal de forma segura.'));
++                } catch (error) {
++                    mostrarError(error instanceof TypeError ? 'No se pudo confirmar la operación por un problema de conexión. Revisa la lista antes de reintentar.' : error.message);
++                } finally { bloquear(false); }
++            });
++            document.getElementById('usuariosLista').addEventListener('click', async event => {
++                const boton = event.target.closest('.usr-reset');
++                if (!boton || busy) return;
++                ocultarCredencial();
++                limpiarMensajes();
++                const confirma = window.confirm('¿Restablecer la contraseña de ' + boton.dataset.userName + ' (' + boton.dataset.userEmail + ')? La contraseña anterior dejará de funcionar. Las sesiones activas podrían continuar abiertas.');
++                if (!confirma) return;
++                bloquear(true);
++                try {
++                    const data = await solicitar(boton.dataset.url, 'PATCH', {});
++                    mostrarCredencial(data);
++                    mostrarMensaje(data.message);
++                } catch (error) {
++                    mostrarError(error instanceof TypeError ? 'No se pudo confirmar la operación por un problema de conexión. No reintentes sin comprobar su resultado.' : error.message);
++                } finally { bloquear(false); }
++            });
++            window.addEventListener('pagehide', () => {
++                ocultarCredencial();
++                passwordInput.value = '';
++            });
++            window.addEventListener('pageshow', event => {
++                if (event.persisted) {
++                    ocultarCredencial();
++                    generarPassword();
++                    bloquear(false);
++                }
++            });
++            generarPassword();
++        })();
++    </script>
++    @else
++    <div class="p-6 text-white" role="alert">Solo Administrador puede gestionar credenciales de usuarios.</div>
+     @endif
+-    <div class="p-6">
+-
+-        <div class="flex justify-between items-center mb-8">
+-
+-            <h1 class="text-3xl font-bold">
+-                Usuarios
+-            </h1>
+-
+-            <a href="/dashboard"
+-                class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg">
+-
+-                Volver
+-
+-            </a>
+-
+-        </div>
+-
+-        <!-- FORM -->
+-
+-        <div class="bg-white rounded-2xl shadow p-6 mb-8">
+-
+-            <h2 class="text-xl font-bold mb-4">
+-                Crear usuario
+-            </h2>
+-
+-            <form method="POST"
+-                action="{{ route('usuarios.store') }}">
+-
+-                @csrf
+-
+-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+-
+-                    <input
+-                        type="text"
+-                        name="name"
+-                        required
+-                        placeholder="Nombre"
+-                        class="border rounded-lg p-3">
+-
+-                    <input
+-                        type="email"
+-                        name="email"
+-                        required
+-                        placeholder="Correo"
+-                        class="border rounded-lg p-3">
+-
+-                    <div>
+-
+-                        <label class="block mb-2 font-medium">
+-
+-                            Contraseña temporal
+-
+-                        </label>
+-
+-                        <div class="flex gap-2">
+-
+-                            <output
+-                                id="passwordOutput"
+-                                class="border rounded-lg p-3 flex-1 bg-gray-100">
+-
+-                            </output>
+-
+-                            <button
+-                                type="button"
+-                                onclick="generarPassword()"
+-                                class="bg-blue-500 hover:bg-blue-600 text-white px-4 rounded-lg">
+-
+-                                Generar
+-
+-                            </button>
+-
+-                        </div>
+-
+-                        <!-- INPUT OCULTO -->
+-
+-                        <input
+-                            type="hidden"
+-                            name="password"
+-                            id="passwordInput">
+-
+-                    </div>
+-
+-                    <select
+-                        name="role"
+-                        required
+-                        class="border rounded-lg p-3">
+-
+-                        <option value="">
+-                            Selecciona un rol
+-                        </option>
+-
+-                        @foreach($roles as $rol)
+-
+-                        <option value="{{ $rol->name }}">
+-                            {{ $rol->name }}
+-                        </option>
+-
+-                        @endforeach
+-
+-                    </select>
+-
+-                </div>
+-
+-                <button
+-                    class="mt-4 bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded-lg">
+-
+-                    Crear usuario
+-
+-                </button>
+-
+-            </form>
+-
+-        </div>
+-
+-        <!-- TABLA -->
+-
+-        <div class="bg-white rounded-2xl shadow overflow-hidden">
+-
+-            <table class="w-full">
+-
+-                <thead class="bg-gray-100">
+-
+-                    <tr>
+-
+-                        <th class="text-left p-4">
+-                            Nombre
+-                        </th>
+-
+-                        <th class="text-left p-4">
+-                            Correo
+-                        </th>
+-
+-                        <th class="text-left p-4">
+-                            Rol
+-                        </th>
+-
+-                    </tr>
+-
+-                </thead>
+-
+-                <tbody>
+-
+-                    @foreach($usuarios as $usuario)
+-
+-                    <tr class="border-t">
+-
+-                        <td class="p-4">
+-
+-                            {{ $usuario->name }}
+-
+-                        </td>
+-
+-                        <td class="p-4">
+-
+-                            {{ $usuario->email }}
+-
+-                        </td>
+-
+-                        <td class="p-4">
+-
+-                            {{ $usuario->getRoleNames()->first() }}
+-
+-                        </td>
+-
+-                    </tr>
+-
+-                    @endforeach
+-
+-                </tbody>
+-
+-            </table>
+-
+-        </div>
+-
+-    </div>
+-    <script>
+-        function generarPassword() {
+-            const caracteres =
+-                'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+-
+-            let password = '';
+-
+-            for (let i = 0; i < 10; i++) {
+-
+-                password += caracteres.charAt(
+-                    Math.floor(
+-                        Math.random() *
+-                        caracteres.length
+-                    )
+-                );
+-            }
+-
+-            // MOSTRAR
+-
+-            document.getElementById(
+-                'passwordOutput'
+-            ).textContent = password;
+-
+-            // GUARDAR EN INPUT HIDDEN
+-
+-            document.getElementById(
+-                'passwordInput'
+-            ).value = password;
+-        }
+-
+-        // GENERAR AUTOMÁTICAMENTE
+-
+-        generarPassword();
+-    </script>
+-</x-app-layout>+</x-app-layout>
+--- /dev/null
++++ b/tests/Feature/UsuarioPasswordAdministrationTest.php
+@@ -0,0 +1,283 @@
++<?php
++
++namespace Tests\Feature;
++
++use App\Http\Middleware\RegistrarAuditoria;
++use App\Mail\NuevoUsuarioMail;
++use App\Models\User;
++use Closure;
++use Illuminate\Database\Eloquent\Collection;
++use Illuminate\Database\MySqlConnection;
++use Illuminate\Database\Query\Builder;
++use Illuminate\Database\Query\Processors\MySqlProcessor;
++use Illuminate\Support\Facades\DB;
++use Illuminate\Support\Facades\Hash;
++use Illuminate\Support\Facades\Mail;
++use Spatie\Permission\Models\Role;
++use Tests\TestCase;
++
++final class UsuarioPasswordAdministrationTest extends TestCase
++{
++    private UsuarioPasswordFixtureConnection $fixture;
++
++    protected function setUp(): void
++    {
++        parent::setUp();
++        config([
++            'database.default' => 'usuarios_fixture',
++            'database.connections' => ['usuarios_fixture' => ['driver' => 'usuarios_fixture']],
++            'session.driver' => 'array', 'cache.default' => 'array', 'mail.default' => 'log',
++        ]);
++        $this->fixture = new UsuarioPasswordFixtureConnection;
++        DB::extend('usuarios_fixture', fn () => $this->fixture);
++        DB::purge('usuarios_fixture');
++        $this->withoutMiddleware(RegistrarAuditoria::class);
++        Mail::fake();
++    }
++
++    public function test_no_administradores_no_pueden_consultar_crear_ni_restablecer_por_http(): void
++    {
++        foreach ([['Supervisor', 'web'], ['Operador de producción', 'web'], ['Administrador', 'api']] as [$role, $guard]) {
++            $this->actingAs($this->actor($role, $guard));
++            $before = $this->fixture->queries;
++            $this->getJson('/usuarios')->assertForbidden();
++            $this->postJson('/usuarios', [])->assertForbidden();
++            $this->patchJson('/usuarios/42/password')->assertForbidden();
++            self::assertSame($before, $this->fixture->queries, 'El rechazo debe preceder al acceso a datos.');
++        }
++    }
++
++    public function test_invitado_no_puede_crear_ni_restablecer(): void
++    {
++        $this->getJson('/usuarios')->assertUnauthorized();
++        $this->postJson('/usuarios')->assertUnauthorized();
++        $this->patchJson('/usuarios/42/password')->assertUnauthorized();
++        self::assertSame(0, $this->fixture->queries);
++    }
++
++    public function test_creacion_guarda_hash_de_la_misma_temporal_y_no_envia_a_log(): void
++    {
++        $this->actingAs($this->actor());
++        $password = 'TemporalSintetica2026';
++        $response = $this->postJson('/usuarios', $this->payload($password));
++        $response->assertSuccessful()->assertJsonPath('temporary_password', $password)
++            ->assertJsonPath('mail_sent', false);
++        $row = $this->fixture->users[$response->json('user.id')];
++        self::assertTrue(Hash::check($password, $row['password']));
++        self::assertNotSame($password, $row['password']);
++        self::assertArrayNotHasKey('temporary_password', $row);
++        self::assertSame(1, $this->fixture->transactionCalls);
++        self::assertStringContainsString('no-store', $response->headers->get('Cache-Control'));
++        self::assertFalse(session()->has('temporary_password'));
++        Mail::assertNothingSent();
++    }
++
++    public function test_validacion_rechaza_temporal_corta_rol_inexistente_y_email_duplicado(): void
++    {
++        $this->actingAs($this->actor());
++        $payload = $this->payload('corta');
++        $payload['role'] = 'Rol inexistente';
++        $payload['email'] = 'existente@example.test';
++        $this->postJson('/usuarios', $payload)->assertUnprocessable()
++            ->assertJsonValidationErrors(['password', 'role', 'email']);
++        self::assertCount(1, $this->fixture->users);
++        self::assertSame(0, $this->fixture->transactionCalls);
++    }
++
++    public function test_restablecer_cambia_hash_y_token_sin_almacenar_temporal(): void
++    {
++        $oldHash = $this->fixture->users[42]['password'];
++        $this->actingAs($this->actor());
++        $response = $this->patchJson('/usuarios/42/password');
++        $response->assertSuccessful()->assertJsonPath('user.id', 42);
++        $password = $response->json('temporary_password');
++        self::assertIsString($password);
++        self::assertGreaterThanOrEqual(16, strlen($password));
++        self::assertNotSame($oldHash, $this->fixture->users[42]['password']);
++        self::assertTrue(Hash::check($password, $this->fixture->users[42]['password']));
++        self::assertNotSame('token-anterior', $this->fixture->users[42]['remember_token']);
++        self::assertArrayNotHasKey('temporary_password', $this->fixture->users[42]);
++        self::assertStringContainsString('no-store', $response->headers->get('Cache-Control'));
++        self::assertFalse(session()->has('temporary_password'));
++        Mail::assertNothingSent();
++    }
++
++    public function test_restablecer_usuario_ausente_devuelve_404_sin_cambios(): void
++    {
++        $this->actingAs($this->actor());
++        $before = $this->fixture->users;
++        $this->patchJson('/usuarios/999/password')->assertNotFound();
++        self::assertSame($before, $this->fixture->users);
++    }
++
++    public function test_creacion_smtp_solo_usa_mail_fake_y_la_temporal_correcta(): void
++    {
++        config(['mail.default' => 'smtp', 'mail.mailers.smtp.host' => 'smtp.example.test', 'mail.from.address' => 'admin@example.test']);
++        $this->actingAs($this->actor());
++        $password = 'TemporalSintetica2026';
++        $this->postJson('/usuarios', $this->payload($password))->assertSuccessful()
++            ->assertJsonPath('mail_sent', true);
++        Mail::assertSent(NuevoUsuarioMail::class, fn ($mail) =>
++            $mail->passwordTemporal === $password && $mail->hasTo('nueva@example.test'));
++    }
++
++    public function test_fallo_al_asignar_rol_revierte_creacion_y_no_revela_temporal(): void
++    {
++        $this->actingAs($this->actor());
++        $this->fixture->failRoleInsert = true;
++        $before = $this->fixture->users;
++        $this->postJson('/usuarios', $this->payload('TemporalSintetica2026'))
++            ->assertStatus(500)->assertJsonMissingPath('temporary_password')
++            ->assertDontSee('TemporalSintetica2026');
++        self::assertSame($before, $this->fixture->users);
++        Mail::assertNothingSent();
++    }
++
++    public function test_fallo_smtp_no_expone_detalles_ni_pierde_la_cuenta_creada(): void
++    {
++        config(['mail.default' => 'smtp', 'mail.mailers.smtp.host' => 'smtp.example.test',
++            'mail.from.address' => 'admin@example.test']);
++        Mail::shouldReceive('mailer')->once()->with('smtp')
++            ->andThrow(new \RuntimeException('Detalle SMTP sintético reservado'));
++        $this->actingAs($this->actor());
++        $response = $this->postJson('/usuarios', $this->payload('TemporalSintetica2026'));
++        $response->assertSuccessful()->assertJsonPath('mail_sent', false)
++            ->assertDontSee('Detalle SMTP sintético reservado');
++        self::assertTrue(Hash::check('TemporalSintetica2026',
++            $this->fixture->users[$response->json('user.id')]['password']));
++    }
++
++    public function test_fallo_de_guardado_revierte_reset_y_no_revela_temporal(): void
++    {
++        $this->actingAs($this->actor());
++        $this->fixture->failUpdate = true;
++        $before = $this->fixture->users;
++        $response = $this->patchJson('/usuarios/42/password');
++        $response->assertStatus(500)->assertJsonMissingPath('temporary_password');
++        self::assertStringContainsString('no-store', $response->headers->get('Cache-Control'));
++        self::assertSame($before, $this->fixture->users);
++        Mail::assertNothingSent();
++    }
++
++    public function test_reset_limita_solicitudes_y_no_consulta_datos_tras_el_limite(): void
++    {
++        $this->actingAs($this->actor());
++        for ($i = 0; $i < 6; $i++) $this->patchJson('/usuarios/42/password')->assertSuccessful();
++        $queries = $this->fixture->queries;
++        $this->patchJson('/usuarios/42/password')->assertStatus(429);
++        self::assertSame($queries, $this->fixture->queries);
++    }
++
++    private function payload(string $password): array
++    {
++        return ['name' => 'Cuenta sintética', 'email' => 'nueva@example.test',
++            'role' => 'Supervisor', 'password' => $password];
++    }
++
++    private function actor(string $name = 'Administrador', string $guard = 'web'): User
++    {
++        $user = new User;
++        $user->id = 1;
++        $user->name = 'Administrador sintético';
++        $user->setRelation('roles', new Collection([new Role(['id' => 1, 'name' => $name, 'guard_name' => $guard])]));
++        $user->setRelation('permissions', new Collection);
++        return $user;
++    }
++}
++
++/** Almacén sintético: ninguna operación puede obtener un PDO o abrir un socket. */
++final class UsuarioPasswordFixtureConnection extends MySqlConnection
++{
++    public array $users;
++    public array $pivots = [];
++    public int $queries = 0;
++    public int $transactionCalls = 0;
++    public int $lastId = 42;
++    public bool $failRoleInsert = false;
++    public bool $failUpdate = false;
++
++    public function __construct()
++    {
++        parent::__construct(null, 'fixture_sin_pdo', '', ['driver' => 'mysql']);
++        $this->users = [42 => ['id' => 42, 'name' => 'Existente sintético',
++            'email' => 'existente@example.test', 'password' => Hash::make('AnteriorSintetica2026'),
++            'remember_token' => 'token-anterior']];
++        $this->setPostProcessor(new class extends MySqlProcessor {
++            public function processInsertGetId(Builder $query, $sql, $values, $sequence = null)
++            {
++                $query->getConnection()->insert($sql, $values);
++                return $query->getConnection()->lastId;
++            }
++        });
++    }
++
++    public function getPdo(): never
++    {
++        throw new \LogicException('Prohibida toda conexión PDO en esta prueba.');
++    }
++
++    public function transaction(Closure $callback, $attempts = 1)
++    {
++        $snapshot = [$this->users, $this->pivots];
++        $this->transactionCalls++;
++        try { return $callback($this); }
++        catch (\Throwable $error) { [$this->users, $this->pivots] = $snapshot; throw $error; }
++    }
++
++    public function select($query, $bindings = [], $useReadPdo = true)
++    {
++        $this->queries++;
++        if (str_contains($query, 'count(*)')) {
++            if (str_contains($query, '`users`')) {
++                return [(object) ['aggregate' => count(array_filter($this->users, fn ($u) => $u['email'] === ($bindings[0] ?? null)))]];
++            }
++            if (str_contains($query, '`roles`')) {
++                return [(object) ['aggregate' => in_array('Supervisor', $bindings, true) && in_array('web', $bindings, true) ? 1 : 0]];
++            }
++        }
++        if (str_contains($query, '`users`')) {
++            $row = $this->users[(int) ($bindings[0] ?? 0)] ?? null;
++            return $row ? [(object) $row] : [];
++        }
++        if (str_contains($query, '`roles`')) {
++            if (str_contains($query, 'join')) {
++                $id = (int) ($bindings[0] ?? 0);
++                return isset($this->pivots[$id]) ? [(object) ['id' => 2, 'name' => 'Supervisor', 'guard_name' => 'web',
++                    'pivot_model_id' => $id, 'pivot_role_id' => 2, 'pivot_model_type' => User::class]] : [];
++            }
++            return [(object) ['id' => 2, 'name' => 'Supervisor', 'guard_name' => 'web']];
++        }
++        if (str_contains($query, '`model_has_roles`')) return [];
++        throw new \LogicException('Consulta no prevista en el almacén sintético.');
++    }
++
++    public function insert($query, $bindings = [], $sequence = null)
++    {
++        $this->queries++;
++        preg_match('/insert into `([^`]+)` \(([^)]+)\)/', $query, $parts);
++        $columns = array_map(fn ($name) => trim($name, ' `'), explode(',', $parts[2] ?? ''));
++        $row = array_combine($columns, $bindings);
++        if (($parts[1] ?? '') === 'users') {
++            $id = ++$this->lastId;
++            $this->users[$id] = ['id' => $id] + $row;
++            return true;
++        }
++        if (($parts[1] ?? '') === 'model_has_roles') {
++            if ($this->failRoleInsert) throw new \RuntimeException('Fallo sintético de asignación.');
++            $this->pivots[$row['model_id']] = $row['role_id'];
++            return true;
++        }
++        throw new \LogicException('Inserción no prevista en el almacén sintético.');
++    }
++
++    public function update($query, $bindings = [])
++    {
++        $this->queries++;
++        if ($this->failUpdate) throw new \RuntimeException('Fallo sintético de guardado.');
++        if (!str_starts_with($query, 'update `users`')) throw new \LogicException('Actualización no prevista.');
++        preg_match_all('/`([^`]+)` = \?/', substr($query, 0, strpos($query, ' where ')), $matches);
++        $id = (int) $bindings[array_key_last($bindings)];
++        foreach ($matches[1] as $i => $column) $this->users[$id][$column] = $bindings[$i];
++        return 1;
++    }
++}

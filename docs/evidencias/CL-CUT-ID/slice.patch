@@ -1,0 +1,419 @@
+--- a/resources/views/cutlist/index.blade.php
++++ b/resources/views/cutlist/index.blade.php
+@@ -1767,6 +1767,28 @@
+ .cutlist-root .cutlist-sequence-table th { background: #f1f5f9; color: #334155; }
+ .cutlist-root .cutlist-sequence-table small { display: block; margin-top: 4px; color: #64748b; line-height: 1.4; overflow-wrap: anywhere; }
+ .cutlist-root .cutlist-sequence-step { display: inline-flex; min-width: 25px; min-height: 25px; align-items: center; justify-content: center; border-radius: 50%; background: #dbeafe; color: #1e40af; font-weight: 700; }
++.cutlist-root button.cutlist-cut-step { border: 1px solid #93c5fd; border-radius: 6px; cursor: pointer; min-width: 30px; min-height: 30px; padding: 3px 7px; }
++.cutlist-root .cutlist-sequence-table tr.is-cut-selected { background: #fff7ed; outline: 2px solid #ea580c; outline-offset: -2px; }
++.cutlist-root .cutlist-cut-step.is-cut-selected { background: #ea580c; color: white; border-color: #9a3412; }
++.cutlist-root .cutlist-cut-selected-label[hidden] { display: none !important; }
++/* La línea usa coordenadas absolutas del motor; el botón amplía solo el área táctil. */
++.cutlist-root .cutlist-cut-overlay { position: absolute; z-index: 6; pointer-events: none; }
++.cutlist-root .cutlist-cut-overlay::after { content: ''; position: absolute; inset: 0; pointer-events: none; }
++.cutlist-root .cutlist-cut-overlay.is-vertical::after { border-left: 2px dashed #1d4ed8; }
++.cutlist-root .cutlist-cut-overlay.is-horizontal::after { border-top: 2px dashed #1d4ed8; }
++.cutlist-root .cutlist-cut-overlay.is-cut-selected { z-index: 7; }
++.cutlist-root .cutlist-cut-overlay.is-cut-selected::after { border-color: #ea580c; border-style: solid; border-width: 3px; }
++.cutlist-root .cutlist-cut-overlay.is-vertical.is-cut-selected::after { border-width: 0 0 0 3px; }
++.cutlist-root .cutlist-cut-overlay.is-horizontal.is-cut-selected::after { border-width: 3px 0 0; }
++.cutlist-root .cutlist-cut-line { position: absolute; padding: 0; margin: 0; border: 0; background: transparent; cursor: pointer; pointer-events: auto; touch-action: manipulation; }
++.cutlist-root .is-vertical > .cutlist-cut-line { left: 0; top: 0; width: 28px; min-width: 28px; height: 100%; min-height: 28px; transform: translateX(-50%); }
++.cutlist-root .is-horizontal > .cutlist-cut-line { left: 0; top: 0; width: 100%; min-width: 28px; height: 28px; min-height: 28px; transform: translateY(-50%); }
++.cutlist-root .cutlist-cut-number { position: absolute; display: flex; align-items: center; justify-content: center; min-width: 26px; height: 26px; padding: 0 3px; border-radius: 50%; color: white; background: #1d4ed8; border: 2px solid white; font: 700 12px Arial,sans-serif; box-shadow: 0 1px 4px #33415580; }
++.cutlist-root .is-vertical .cutlist-cut-number { left: 1px; top: 3px; }
++.cutlist-root .is-horizontal .cutlist-cut-number { left: 3px; top: 1px; }
++.cutlist-root .cutlist-cut-line.is-cut-selected .cutlist-cut-number { background: #ea580c; }
++.cutlist-root .cutlist-cut-line:focus-visible, .cutlist-root .cutlist-cut-step:focus-visible { outline: 3px solid #7c3aed; outline-offset: 2px; }
++.cutlist-root .cutlist-cut-selection-message { margin: 8px 0 0; padding: 8px; color: #1e40af; background: #eff6ff; border-radius: 6px; font-size: 12px; }
+ .cutlist-root .cutlist-sequence-empty { margin: 8px 0; line-height: 1.5; }
+ /* Detalles es un panel estrecho también en escritorio: pasos como tarjetas. */
+ .cutlist-root #cutlist-details-panel .cutlist-cut-sequence-body { padding: 0; }
+@@ -5798,8 +5820,9 @@
+                         const direccion = vertical ? 'Vertical' : corte.tipo === 'horizontal' ? 'Horizontal' : 'Por revisar';
+                         // El adaptador de resultados ya escapa rutas internas del árbol.
+                         const ruta = String(corte.ruta ?? 'Bloque sin referencia').replace(/&gt;/g, '>');
+-                        return `<tr>
+-                          <td data-label="Paso"><span class="cutlist-sequence-step">${index + 1}</span></td>
++                        const cutKey = `${Number(lista.hoja_id)}:${Number(lista.hoja_numero)}:${index + 1}`;
++                        return `<tr data-cut-key="${cutKey}">
++                          <td data-label="Paso"><button type="button" class="cutlist-sequence-step cutlist-cut-step" data-cut-key="${cutKey}" aria-pressed="false"${completa ? '' : ' disabled'} aria-label="Identificar corte ${index + 1} en el plano">Corte ${index + 1}</button><small class="cutlist-cut-selected-label" hidden>Corte ${index + 1} seleccionado</small></td>
+                           <td data-label="Corte"><strong>${direccion}</strong><small>Longitud del corte: ${measure(corte.longitud)}</small></td>
+                           <td data-label="Medida desde el bloque"><strong>${measure(corte.distancia_borde_bloque)}</strong><small>${vertical ? 'Desde el borde izquierdo del bloque en el plano.' : corte.tipo === 'horizontal' ? 'Desde el borde superior del bloque en el plano.' : 'Referencia pendiente de revisión.'}</small></td>
+                           <td data-label="Bloque actual">${escape(ruta)}<small>${measure(corte.bloque?.largo)} × ${measure(corte.bloque?.ancho)}<br>Origen en el tablero: X ${measure(corte.bloque?.x)} · Y ${measure(corte.bloque?.y)}</small></td>
+@@ -5814,6 +5837,33 @@
+                         ${cortes.length ? `<table class="cutlist-sequence-table"><caption>Pasos de corte de esta hoja, medidas en centímetros</caption><thead><tr><th scope="col">Paso</th><th scope="col">Corte</th><th scope="col">Medida desde el bloque</th><th scope="col">Bloque actual</th><th scope="col">Ancho de corte</th></tr></thead><tbody>${filas}</tbody></table>` : `<p class="cutlist-sequence-empty">${completa ? 'No se requieren cortes: la pieza coincide con las dimensiones de la hoja.' : 'No hay pasos de corte verificados para mostrar.'}</p>`}
+                       </div>
+                     </details>`;
++                };
++
++                // CL-CUT-SELECT: dibuja únicamente cortes completos y coordenadas verificables.
++                const renderizarLineasCorte = (lista, hoja) => {
++                    const finite = value => typeof value === 'number' && Number.isFinite(value);
++                    const length = Number(hoja.largo), width = Number(hoja.ancho);
++                    const cuts = Array.isArray(lista?.cortes) ? lista.cortes : [];
++                    if (lista?.lista_completa !== true || !Number.isInteger(Number(hoja.hoja_id)) || Number(hoja.hoja_id) <= 0
++                        || !Number.isInteger(Number(hoja.hoja_numero)) || Number(hoja.hoja_numero) <= 0 || !Number.isInteger(lista.cantidad_cortes)
++                        || lista.cantidad_cortes !== cuts.length || !(length > 0 && width > 0)) return '';
++                    const valid = cuts.every((cut, index) => {
++                        if (!cut || cut.orden !== index + 1 || !['vertical', 'horizontal'].includes(cut.tipo)
++                            || !['desde_x', 'desde_y', 'hasta_x', 'hasta_y', 'distancia_borde_bloque'].every(key => finite(cut[key]))) return false;
++                        const {desde_x:x1, desde_y:y1, hasta_x:x2, hasta_y:y2} = cut;
++                        return x1 >= 0 && y1 >= 0 && x2 <= length + 0.000001 && y2 <= width + 0.000001
++                            && x2 >= x1 && y2 >= y1 && cut.distancia_borde_bloque >= 0
++                            && (cut.tipo === 'vertical' ? Math.abs(x2-x1) < 0.000001 && y2 > y1 : Math.abs(y2-y1) < 0.000001 && x2 > x1);
++                    });
++                    if (!valid) return '';
++                    return cuts.map(cut => {
++                        const key = `${Number(hoja.hoja_id)}:${Number(hoja.hoja_numero)}:${cut.orden}`;
++                        const vertical = cut.tipo === 'vertical';
++                        const label = `Corte ${cut.orden}: ${vertical ? 'Vertical' : 'Horizontal'}, a ${cut.distancia_borde_bloque.toFixed(2)} cm desde el borde ${vertical ? 'izquierdo' : 'superior'} del bloque`;
++                        return `<div class="cutlist-cut-overlay ${vertical ? 'is-vertical' : 'is-horizontal'}" data-cut-key="${key}" style="left:${cut.desde_x/length*100}%;top:${cut.desde_y/width*100}%;width:${(cut.hasta_x-cut.desde_x)/length*100}%;height:${(cut.hasta_y-cut.desde_y)/width*100}%">
++                          <button type="button" class="cutlist-cut-line" data-cut-key="${key}" data-cut-description="${label}" aria-label="${label}" title="${label}" aria-pressed="false"><span class="cutlist-cut-number">${cut.orden}</span></button>
++                        </div>`;
++                    }).join('');
+                 };
+ 
+ 
+@@ -5866,7 +5916,7 @@
+ 
+                         html += `
+ 
+-                    <div class="resultado-hoja">
++                    <div class="resultado-hoja" data-cut-sheet-key="${Number(hoja.hoja_id)}:${Number(hoja.hoja_numero)}">
+ 
+                     <div class="resultado-hoja-header">
+ 
+@@ -6095,6 +6145,7 @@
+ 
+                                 }).join('')}
+ 
++                                ${renderizarLineasCorte(listaCortes, hoja)}
+                             </div>
+ 
+                             <div class="plano-cota-tablero plano-cota-tablero-horizontal">
+@@ -6113,6 +6164,7 @@
+                             ${Number(hoja.ancho).toFixed(2)} cm
+ 
+                         </div>
++                        <p class="cutlist-cut-selection-message" role="status" aria-live="polite">Selecciona una línea numerada del plano para identificar su corte en Detalles.</p>
+ 
+                         <div
+                             class="plano-seleccion-detalle vacio"
+@@ -7284,7 +7336,8 @@
+       const technicalNode = sheet?.querySelector('.cutlist-sheet-technical');
+       const piecesNode = sheet?.querySelector('.cutlist-sheet-pieces');
+       const sequenceNode = sheet?.querySelector('.cutlist-cut-sequence');
+-      const key = [results.querySelectorAll('.resultado-hoja').length,id,selection,
++      const cutSelection = sheet?.dataset.selectedCutKey || '';
++      const key = [results.querySelectorAll('.resultado-hoja').length,id,selection,cutSelection,
+         materialNode?.textContent?.length || 0,technicalNode?.textContent?.length || 0,
+         piecesNode?.textContent?.length || 0, sequenceNode?.textContent?.length || 0,
+         results._cutlistCarousel?.index ?? '', results._cutlistCarousel?.showingAll ?? '',
+@@ -7411,9 +7464,81 @@
+     window.addEventListener('resize',schedule);
+     // Cuando el usuario cambie de hoja, actualizar incluso si no hay selección.
+     results.addEventListener('change',schedule);
++    results.addEventListener('cutlist:cut-selected',()=>refresh(true));
+     sidebar.inert=true;
+     schedule();
+   });
+ })();
+ </script>
++<script>
++// CL-CUT-SELECT: una selección por hoja; sin estado fuera de los resultados actuales.
++(() => {
++  document.addEventListener('DOMContentLoaded', () => {
++    const results = document.getElementById('resultado-optimizacion');
++    if (!results) return;
++    const sheets = () => [...results.querySelectorAll('.resultado-hoja[data-cut-sheet-key]')];
++    const sheetFor = key => sheets().find(sheet => key.startsWith(sheet.dataset.cutSheetKey + ':'));
++    const synchronize = () => {
++      document.querySelectorAll('[data-cut-key]').forEach(node => {
++        const sheet = sheetFor(node.dataset.cutKey || '');
++        const selected = Boolean(sheet && sheet.dataset.selectedCutKey === node.dataset.cutKey);
++        node.classList.toggle('is-cut-selected', selected);
++        if (node.matches('button')) node.setAttribute('aria-pressed', String(selected));
++        const label = node.matches('tr') ? node.querySelector('.cutlist-cut-selected-label') : null;
++        if (label && label.hidden === selected) label.hidden = !selected;
++      });
++      sheets().forEach(sheet => {
++        const selected = [...sheet.querySelectorAll('.cutlist-cut-line')]
++          .find(line => line.dataset.cutKey === sheet.dataset.selectedCutKey);
++        const message = sheet.querySelector('.cutlist-cut-selection-message');
++        const text = selected ? selected.dataset.cutDescription + '. Seleccionado en el plano y la secuencia.'
++          : 'Selecciona una línea numerada del plano para identificar su corte en Detalles.';
++        if (message && message.textContent !== text) message.textContent = text;
++      });
++    };
++    const select = (key, focusStep = false) => {
++      const sheet = sheetFor(String(key));
++      const line = sheet && [...sheet.querySelectorAll('.cutlist-cut-line')]
++        .find(node => node.dataset.cutKey === key);
++      if (!sheet || sheet.hidden || !line || line.disabled) return false;
++      sheet.dataset.selectedCutKey = key;
++      synchronize();
++      const desktop = window.matchMedia('(min-width: 901px)').matches;
++      if (desktop) {
++        const toggle = document.getElementById('cutlist-details-toggle');
++        if (toggle && toggle.getAttribute('aria-expanded') !== 'true') toggle.click();
++      } else {
++        const details = sheet.querySelector('.cutlist-sheet-technical');
++        const sequence = sheet.querySelector('.cutlist-cut-sequence');
++        if (details) details.open = true;
++        if (sequence) sequence.open = true;
++      }
++      results.dispatchEvent(new CustomEvent('cutlist:cut-selected', { detail: { key } }));
++      requestAnimationFrame(() => {
++        synchronize();
++        const scope = desktop ? document.getElementById('cutlist-details-content') : sheet;
++        const row = [...(scope?.querySelectorAll('.cutlist-sequence-table tr[data-cut-key]') || [])]
++          .find(node => node.dataset.cutKey === key);
++        row?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
++        if (focusStep) row?.querySelector('.cutlist-cut-step')?.focus({ preventScroll: true });
++      });
++      return true;
++    };
++    document.addEventListener('click', event => {
++      const control = event.target.closest('.cutlist-cut-line, .cutlist-cut-step, .cutlist-sequence-table tr[data-cut-key]');
++      if (!control || control.disabled || !control.dataset.cutKey) return;
++      const restoreFocus = control.matches('button.cutlist-cut-step') && document.activeElement === control;
++      if (select(control.dataset.cutKey, restoreFocus)) event.preventDefault();
++    });
++    // Actualiza las copias del panel y nunca retiene referencias a hojas reemplazadas.
++    let queued = false;
++    new MutationObserver(() => {
++      if (queued) return;
++      queued = true;
++      requestAnimationFrame(() => { queued = false; synchronize(); });
++    }).observe(results, { childList: true, subtree: true });
++    window.cutlistCutSelection = { select, synchronize };
++  });
++})();
++</script>
+ </x-app-layout>
+--- /dev/null
++++ b/tests/cutlist-cut-selection.test.cjs
+@@ -0,0 +1,114 @@
++// Actual renderer and selection controller, synthetic DOM only: no network or SQL.
++const fs=require('node:fs');
++const vm=require('node:vm');
++const assert=require('node:assert/strict');
++const html=fs.readFileSync('resources/views/cutlist/index.blade.php','utf8');
++const scripts=[...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].map(item=>item[1]);
++for(const script of scripts)new vm.Script(script);
++let assertions=0;const check=(actual,expected)=>{assert.deepEqual(actual,expected);assertions++;};
++const fields=new Map();const field=id=>{
++ if(!fields.has(id))fields.set(id,{value:'',checked:false,innerHTML:'',addEventListener(){},querySelectorAll(){return[];}});
++ return fields.get(id);
++};
++let boot;
++const renderer={document:{getElementById:field,addEventListener(type,fn){boot=fn;}},window:{cutlistProjects:{changed(){}}},console};
++vm.createContext(renderer);
++vm.runInContext(scripts.find(source=>source.includes('function mostrarResultadoCutList(resultado)'))
++ .replace('function mostrarResultadoCutList(resultado) {','window.renderForTest=function(resultado){'),renderer);boot();
++const sheet=(number=1)=>({hoja_id:1,hoja_numero:number,largo:100,ancho:100,porcentaje_aprovechamiento:20,
++ cantidad_piezas:1,area_piezas:2000,area_desperdicio:45,area_retales_recuperables:7955,piezas:[],retales:[]});
++const cut=(extra={})=>({orden:1,tipo:'vertical',ruta:'Tablero',posicion:70,distancia_borde_bloque:50,longitud:70,kerf:.3,
++ desde_x:70,desde_y:10,hasta_x:70,hasta_y:80,bloque:{x:20,y:10,largo:80,ancho:70},...extra});
++const list=(extra={})=>({hoja_id:1,hoja_numero:1,lista_completa:true,cantidad_cortes:1,cortes:[cut()],...extra});
++function render(lists,details=[sheet()]){
++ renderer.window.renderForTest({resultado:{estadisticas:{hojas_utilizadas:details.length,detalle_hojas:details},lista_cortes:lists}});
++ return field('resultado-optimizacion').innerHTML;
++}
++let output=render([list({cantidad_cortes:2,cortes:[cut(),cut({orden:2,tipo:'horizontal',desde_x:20,desde_y:50,hasta_x:70,hasta_y:50,longitud:50,distancia_borde_bloque:40})]})]);
++check(output.includes('left:70%;top:10%;width:0%;height:70%'),true);
++check(output.includes('left:20%;top:50%;width:50%;height:0%'),true);
++check(output.includes('left:50%;top:10%'),false); // relative50 is NOT absolute x70.
++check(output.includes('data-cut-key="1:1:1"'),true);
++check(output.includes('data-cut-key="1:1:2"'),true);
++check(output.includes('aria-label="Corte 1: Vertical, a 50.00 cm'),true);
++check(output.includes('class="cutlist-cut-number">2</span>'),true);
++check(output.includes('Corte 2 seleccionado'),true);
++check(output.includes('aria-pressed="false"'),true);
++check(output.includes('data-cut-sheet-key="1:1"'),true);
++output=render([list({lista_completa:false})]);check(output.includes('class="cutlist-cut-overlay'),false);
++output=render([list({cantidad_cortes:0,cortes:[]})]);check(output.includes('class="cutlist-cut-overlay'),false);
++output=render([list({cortes:[cut({hasta_y:101})]})]);check(output.includes('class="cutlist-cut-overlay'),false);
++output=render([list({cortes:[cut({desde_x:null})]})]);check(output.includes('class="cutlist-cut-overlay'),false);
++output=render([list(),list({hoja_numero:2})],[sheet(),sheet(2)]);
++check(output.includes('data-cut-key="1:2:1"'),true);
++check(html.includes('width: 28px; min-width: 28px'),true);
++check(html.includes('height: 28px; min-height: 28px'),true);
++check(html.includes('.cutlist-root .cutlist-cut-selected-label[hidden] { display: none !important; }'),true);
++
++// Small deterministic DOM adapter exercises the real delegated controller.
++class Node{
++ constructor(kind,key=''){this.kind=kind;this.dataset=key?{cutKey:key}:{};this.attrs={};this.hidden=false;this.disabled=false;this.classes=new Set();
++  this.classList={toggle:(name,on)=>on?this.classes.add(name):this.classes.delete(name)};}
++ matches(selector){return selector==='button'?['line','step'].includes(this.kind):selector==='tr'?this.kind==='row':selector==='button.cutlist-cut-step'?this.kind==='step':false;}
++ closest(){return this;}
++ setAttribute(name,value){this.attrs[name]=value;}
++ getAttribute(name){return this.attrs[name]??null;}
++ focus(){this.focused=true;document.activeElement=this;}
++ scrollIntoView(){this.scrolled=true;}
++ querySelector(selector){return selector==='.cutlist-cut-selected-label'?this.label:selector==='.cutlist-cut-step'?this.step:null;}
++}
++const makeSheet=key=>{
++ const s=new Node('sheet');s.dataset={cutSheetKey:key};s.lines=[new Node('line',key+':1'),new Node('line',key+':2')];
++ s.lines.forEach((line,index)=>line.dataset.cutDescription=`Corte ${index+1}`);
++ s.rows=s.lines.map(line=>{const row=new Node('row',line.dataset.cutKey);row.label={hidden:true};row.step=new Node('step',line.dataset.cutKey);return row;});
++ s.message={textContent:''};s.technical={open:false};s.sequence={open:false};
++ s.querySelectorAll=selector=>selector==='.cutlist-cut-line'?s.lines:selector==='.cutlist-sequence-table tr[data-cut-key]'?s.rows:[];
++ s.querySelector=selector=>selector==='.cutlist-cut-selection-message'?s.message:selector==='.cutlist-sheet-technical'?s.technical:selector==='.cutlist-cut-sequence'?s.sequence:null;
++ return s;
++};
++let allSheets=[makeSheet('1:1'),makeSheet('1:2')],desktop=true,events=[],clickListener;
++const clones=allSheets.flatMap(s=>s.rows.map(row=>{const clone=new Node('row',row.dataset.cutKey);clone.label={hidden:true};clone.step=new Node('step',row.dataset.cutKey);return clone;}));
++const results={querySelectorAll:()=>allSheets,dispatchEvent:event=>events.push(event)};
++const toggle=new Node('toggle');toggle.attrs['aria-expanded']='false';toggle.click=()=>toggle.attrs['aria-expanded']='true';
++const content={querySelectorAll:()=>clones};
++const document={activeElement:null,
++ getElementById:id=>id==='resultado-optimizacion'?results:id==='cutlist-details-toggle'?toggle:id==='cutlist-details-content'?content:null,
++ querySelectorAll:()=>allSheets.flatMap(s=>[...s.lines,...s.rows,...s.rows.map(r=>r.step)]).concat(clones,clones.map(r=>r.step)),
++ addEventListener(type,fn){if(type==='DOMContentLoaded')boot=fn;else if(type==='click')clickListener=fn;}};
++const selection={document,window:{matchMedia:()=>({matches:desktop})},console,
++ CustomEvent:class{constructor(type,options){this.type=type;this.detail=options.detail;}},
++ MutationObserver:class{observe(){}},requestAnimationFrame:fn=>fn()};
++vm.createContext(selection);
++vm.runInContext(scripts.find(source=>source.includes('// CL-CUT-SELECT: una selección por hoja')),selection);boot();
++const api=selection.window.cutlistCutSelection;
++check(api.select('1:1:1'),true);
++check(allSheets[0].lines[0].getAttribute('aria-pressed'),'true');
++check(allSheets[0].lines[1].getAttribute('aria-pressed'),'false');
++check(clones[0].classes.has('is-cut-selected'),true);
++check(clones[0].label.hidden,false);
++check(toggle.getAttribute('aria-expanded'),'true');
++check(allSheets[0].message.textContent.includes('Corte 1'),true);
++check(events.at(-1).type,'cutlist:cut-selected');
++check(api.select('1:1:2'),true);
++check(allSheets[0].lines[0].getAttribute('aria-pressed'),'false');
++check(allSheets[0].lines[1].getAttribute('aria-pressed'),'true');
++check(api.select('1:2:1'),true);
++check(allSheets[0].lines[1].getAttribute('aria-pressed'),'true'); // independent sheet state.
++check(allSheets[1].lines[0].getAttribute('aria-pressed'),'true');
++check(api.select('1:3:1'),false);
++allSheets[1].hidden=true;check(api.select('1:2:2'),false);allSheets[1].hidden=false;
++desktop=false;check(api.select('1:1:1'),true);
++check(allSheets[0].technical.open,true);check(allSheets[0].sequence.open,true);
++let prevented=false;
++clickListener({target:allSheets[0].lines[1],preventDefault(){prevented=true;}});
++check(prevented,true);check(allSheets[0].dataset.selectedCutKey,'1:1:2');
++document.activeElement=null;
++clickListener({target:allSheets[0].rows[0].step,preventDefault(){}});
++check(allSheets[0].rows[0].step.focused,undefined); // programmatic click does not steal a later focus.
++document.activeElement=allSheets[0].rows[1].step;
++clickListener({target:allSheets[0].rows[1].step,preventDefault(){}});
++check(allSheets[0].rows[1].step.focused,true);
++allSheets=[makeSheet('1:1')];api.synchronize();
++check(allSheets[0].lines[0].getAttribute('aria-pressed'),'false');
++check(allSheets[0].dataset.selectedCutKey,undefined);
++console.log(`${scripts.length} scripts válidos; ${assertions} aserciones cortes numerados, coordenadas absolutas, selección bidireccional, foco, móvil, hojas independientes y reinicio aprobadas. Sin red ni DB.`);
+--- /dev/null
++++ b/tests/cutlist-cut-selection-browser.cjs
+@@ -0,0 +1,48 @@
++// Browser verification of numbered cuts; synthetic fixture, no SQL.
++const fs=require('node:fs');
++const path=require('node:path');
++const Module=require('node:module');
++const base=path.resolve(__dirname,'cutlist-calculation-browser.cjs');
++let source=fs.readFileSync(base,'utf8');
++const desktop="  await capture('escritorio.png');";
++const mobile='  await evaluate("window.cutlistWorkspace?.show(\'results\')");';
++if(!source.includes(desktop)||!source.includes(mobile))throw Error('Revisar contrato del navegador base.');
++source=source.replace("'docs/evidencias/CL-C1'","'docs/evidencias/CL-CUT-ID'");
++source=source.replace(desktop,`
++  const first=await evaluate("(()=>{const line=document.querySelector('.cutlist-cut-line[data-cut-key=\\\"1:1:1\\\"]');if(!line)throw Error('Falta Corte1');line.click();window.scrollTo(0,0);return{pressed:line.getAttribute('aria-pressed'),details:document.getElementById('cutlist-details-content').innerText};})()");
++  assert.equal(first.pressed,'true');assert.ok(first.details.includes('50'));
++  await capture('escritorio.png');
++  const second=await evaluate("(()=>{const step=document.querySelector('#cutlist-details-content .cutlist-cut-step[data-cut-key=\\\"1:1:2\\\"]');if(!step)throw Error('Falta paso2 en Detalles');step.click();return{one:document.querySelector('.cutlist-cut-line[data-cut-key=\\\"1:1:1\\\"]').getAttribute('aria-pressed'),two:document.querySelector('.cutlist-cut-line[data-cut-key=\\\"1:1:2\\\"]').getAttribute('aria-pressed')};})()");
++  assert.equal(second.one,'false');assert.equal(second.two,'true');
++  const labels=await evaluate("(()=>{const visible=key=>!!document.querySelector('#cutlist-details-content tr[data-cut-key=\\\"'+key+'\\\"] .cutlist-cut-selected-label')?.getClientRects().length;return{one:visible('1:1:1'),two:visible('1:1:2')};})()");
++  assert.equal(labels.one,false);assert.equal(labels.two,true);
++  await capture('corte2.png');
++  await pause(300);await send('Page.bringToFront');
++  await send('Emulation.setFocusEmulationEnabled',{enabled:true});
++  await evaluate("document.querySelector('.cutlist-cut-line[data-cut-key=\\\"1:1:1\\\"]').focus()");
++  assert.equal(await evaluate('document.activeElement?.dataset.cutKey'),'1:1:1');
++  await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Enter',code:'Enter',windowsVirtualKeyCode:13,text:'\\r'});
++  await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Enter',code:'Enter',windowsVirtualKeyCode:13});
++  assert.equal(await evaluate("document.querySelector('.cutlist-cut-line[data-cut-key=\\\"1:1:1\\\"]').getAttribute('aria-pressed')"),'true');
++`);
++source=source.replace(mobile,mobile+`
++  const touch=await evaluate("(()=>{const line=document.querySelector('.cutlist-cut-line[data-cut-key=\\\"1:1:1\\\"]');line.click();window.scrollTo(0,0);return{pressed:line.getAttribute('aria-pressed'),details:document.querySelector('.resultado-hoja .cutlist-sheet-technical').open};})()");
++  assert.equal(touch.pressed,'true');assert.equal(touch.details,true);
++`);
++source=source.replace("await evaluate(\"document.getElementById('cutlist-results-panel').scrollTop=330;document.getElementById('cutlist-results-panel').scrollIntoView({block:'start'})\");",`await evaluate("(()=>{const details=document.querySelector('.resultado-hoja .cutlist-sheet-technical');details.scrollIntoView({block:'start'});window.scrollTo(0,0);})()");`);
++source=source.replace('  assert.deepEqual(errors,[]);',`
++  await evaluate("window.__c1Result=null;document.getElementById('btnOptimizar').click()");
++  for(let n=0;n<100;n++){if(await evaluate('!!window.__c1Result'))break;await pause(100);}
++  await pause(300);
++  assert.equal(await evaluate("document.querySelectorAll('.cutlist-cut-line[aria-pressed=\\\"true\\\"]').length"),0);
++  const multiple=JSON.parse(JSON.stringify(draft));multiple.piezas[0].cantidad=3;multiple.hojas=[{...multiple.hojas[0],cantidad:2}];
++  await send('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});
++  await evaluate("(async()=>{await window.cutlistProjects.adopt("+JSON.stringify(multiple)+");window.__c1Result=null;document.getElementById('btnOptimizar').click();})()");
++  for(let n=0;n<100;n++){if(await evaluate('!!window.__c1Result'))break;await pause(100);}
++  assert.equal(await evaluate('window.__c1Result.resultado.estadisticas.hojas_utilizadas'),2);
++  const isolated=await evaluate("(()=>{document.getElementById('resultado-optimizacion')._cutlistCarousel.goTo(1);const line=document.querySelector('.cutlist-cut-line[data-cut-key=\\\"1:2:1\\\"]');line.click();return{selected:line.getAttribute('aria-pressed'),other:document.querySelector('.cutlist-cut-line[data-cut-key=\\\"1:1:1\\\"]').getAttribute('aria-pressed')};})()");
++  assert.equal(isolated.selected,'true');assert.equal(isolated.other,'false');
++  assert.deepEqual(errors,[]);
++`);
++source=source.replace('CL-C1 navegador real OK: formato pequeño, 20%, cortes completos, escritorio/móvil; sin MySQL.','CL-CUT-ID OK: plano↔Detalles, teclado, móvil, reinicio y aislamiento entre dos hojas; sin MySQL.');
++const runner=new Module(base,module);runner.filename=base;runner.paths=module.paths;runner._compile(source,base);
+--- a/tests/Unit/CutListCalculationCorrectionTest.php
++++ b/tests/Unit/CutListCalculationCorrectionTest.php
+@@ -78,7 +78,9 @@
+         if ($type === 'pieza') {
+             $identities[] = $node['pieza_id'].':'.$node['numero'];
+         }
+-        if ($type === 'pieza' || $type === 'retal') {
++        // Los retales protegidos también son hojas geométricas del árbol.
++        // Mantener la suma de área y kerf de todos los bloques padre.
++        if (in_array($type, ['pieza', 'retal', 'retal_protegido'], true)) {
+             return $node['largo'] * $node['ancho'];
+         }
+         $vertical = $type === 'corte_vertical';
+--- a/docs/RIJAYA_BITACORA_CAMBIOS.md
++++ b/docs/RIJAYA_BITACORA_CAMBIOS.md
+@@ -400,3 +400,11 @@
+ 
+ ### 2026-11-20 15:15 — Secuencia trasladada a Detalles (CL-SEQ1-D)
+ Usuario pide mover tabla deSecuenciacortes al bloqueDetalles. Frontend /root/secuencia_detalles_frontend movió renderizado dentro details.cutlist-sheet-technical: escritorio solo panelDetalles, móvil Detallesdeestahoja>Secuencia. Tarjetasverticales ysaltodelínea enpanelestrecho, sin mover/cambiarcálculo, medidas,kerf,permisos oDB. Rootadaptó testbrowser a abrircadaDetalle correcto.222asercionesJS/16scriptsPASS, Edge real fixture sintético desktop/móvil capturado en docs/evidencias/CL-SEQ1-DETALLES. NoSQL ni producción; noGitadd/commit/push; índiceintacto. Archivos: vistaCutList,tests/cutlist-sequence.test.cjs,tests/cutlist-sequence-browser.cjs,bitácora yFRONTEND, artefactos enumeradosARCHIVOS.csv. ZIPanterior noactualizado. Vistaactualpreservada segúnbackup C:\Users\Ventas1\AppData\Local\Temp\rijaya-seq-detalles-ae4e74498b244a4082eb563f717dfae1; espaciofinal1602preexistente conservado. Verificaciónaislada,noproductiva; no probarMySQL/persistencia ni motor porsertrasladoUI.
++
++
++### 2026-11-21 09:26 — CL-CUT-ID: identificación de cortes (cierre tras interrupción)
++Solicitud20nov: seleccionar un corte delplano e identificar su número. Implementación local Frontend20nov: líneas/botones numerados porhoja, resaltadonaranja, medida ymensaje «CorteN», selecciónbidireccional plano/Detalles, teclado ymóvil; clavehoja_id:hoja_numero:orden, resetalreoptimizar. CoordenadasABS desde/hasta delmotor, sinrecalcular acomodo/kerf ni alterar piezas/retales. Corrección visual: etiqueta «seleccionado» oculta explícitamente aldesmarcar; restauraciónfoco solo si controlrealmente tenía foco, no pisar selecciónposterior.
++Delegacionesreales resultados recibidos20nov: /root/corte_identificar_frontend implementóvista y43JSnuevas, /root/corte_identificar_qa revisócontrato y12PHP139+casobloquedesplazado; /root/corte_identificar_datos confirmósinBD/esquema. Coordinación añadiótests/cutlist-cut-selection-browser.cjs, verificóintegra ycerró21nov. Sinmensajes achatsindependientes.
++Pruebasrepetidas21nov:17scripts/265asercionesJS aprobadas (43selección+46secuencia+88proyectos+20cálculoUI+36carrusel+32paneles), browserEdgeactual sinMySQL yredlocal: plano1→Detalles, paso2→plano, EnterrealCDP, mobileviewport, reset y2hojas mismoid/diferentenumero. Capturasreales sintéticas escritorio/corte2/móvil en docs/evidencias/CL-CUT-ID. Primeraejecución teclado requirió estabilizarfoco; se corrigió restauraciónnointrusiva ytestconPagefocus.
++Alretomar detecté cambioCONCURRENTE delmotor20nov18:02(protecciónretales/tiporetal_protegido y4reconstrucciones), hash61a93cae8eda9438c11c9382225c474894129e89f9e98d0b4ad656f8eb4ad565. No lo implementé/revertí/modifiqué. Dosejercicios fallaban porrecorrido de pruebaantiguo que trataba retal_protegido comorama sinárea. AdaptaciónEXCLUSIVA de tests/Unit/CutListCalculationCorrectionTest.php reconoceese tipocomoterminal, sin suprimir aserciones deconservación. Reejecución55PHP415PASS. No atribuir fallo decontrato detest a unerrorgeométrico demotorni declarar motorconcurrente plenamenteauditado porestaUI.
++Estado: identificaciónimplementada yverificada local/aisladamente, cierrecompleto delencargo. Pendientespruebadepantallaautenticadaintegral/gestotáctilfísico/cargagrande, persistenciaMySQLCLP1 yvalidacióndestino siguenfuera. NoSQLscripts/migraciones/bases/producción, noGitadd/commit/push/merge/reset/stash. Gitdesarrollo, índice deeste cierreintacto, cambiospreviosconservados incluido motorconcurrente. Diffexclusivo ylistacompletarutas en docs/evidencias/CL-CUT-ID/ARCHIVOS.csv; ZIPprevio noactualizado. Aviso diffcheckespaciofinal1602preexistente sepreservó. No iniciarotro slice sinrevisión.
+--- a/docs/RIJAYA_HISTORIAL_MAESTRO.md
++++ b/docs/RIJAYA_HISTORIAL_MAESTRO.md
+@@ -169,3 +169,7 @@
+ 
+ ### 2026-11-20 15:05 — CL-SEQ1
+ Secuencia visible porhoja usa contratoexistente sinrecalcular: medida relativabloque, izquierda/arriba segúnplano, kerfnoadicional. Completa/pendiente/encajeexacto diferenciados. Desktop/móvil/Detalles eimpresión implementados;55PHP415 y215JS ycapturasrealesaisladasPASS. SinSQL/nuevapersistencia. ZIP20261120-01 permanece versiónanterior, noincluyeUI nueva. Ver evidencias/CL-SEQ1/README.md.
++
++
++### 2026-11-21 09:26 — CL-CUT-ID
++Líneasnumeradas yselecciónbidireccional plano/Detalles porhoja:número:orden, coordenadasABS delmotor yestado solosobre resultadoactual. Implementación20nov/cierre21nov;265JS/55PHP415 ybrowserrealaisladoPASS. Motorconcurrente retal_protegido noeditado; prueba adaptada sinrebajar conservación. SinSQL/publicación/actualizarZIP. Evidencia CL-CUT-ID.
+--- a/docs/especialidades/FRONTEND.md
++++ b/docs/especialidades/FRONTEND.md
+@@ -131,3 +131,7 @@
+ 
+ ### 2026-11-20 15:15 — Secuencia en Detalles
+ Secuenciafuera delplano; enpanelDetallesdesktop yDetallesdeestahoja móvil. Tarjetasadaptadasa panelestrecho.222JS/16scripts ybrowserrealaisladoPASS; capturas en ../evidencias/CL-SEQ1-DETALLES. SoloUI/tests; sinmotorSQLGitpublicación.
++
++
++### 2026-11-21 09:26 — CL-CUT-ID
++Botones28pxsobreplano conbadgeN yaria-pressed, colorselección ymensajeCorteN; pasosDetallesactivanlinea yviceversa. Teclado/mobile, resetyhojasindependientes.43JSnuevas+222regresiones=265PASS;browserrealaislado2hojas/Enter/ida-vueltaPASS. Etiqueta hidden!important yrestauraciónfoco nointrusiva. CoordenadasABS,sinmotor/DB. Rootcerrótrasarranqueintermedio. Ver ../evidencias/CL-CUT-ID/README.md.
+--- a/docs/agent-context/estado.md
++++ b/docs/agent-context/estado.md
+@@ -75,3 +75,7 @@
+ 
+ ## CL-SEQ1 — 2026-11-20 15:05
+ Secuenciacortes local implementada,55PHP415/215JS/capturasaisladasPASS. BackendQA/Database informaroncontrato sinDB; Frontendimplementóvista ytest; Rootconsolidó. Se recalcula alOptimizar,noguardarespuesta. ZIP01anterior preservado/sinsecuciónnueva; publicaciónpendientedestino/MySQL. Ver ../evidencias/CL-SEQ1/README.md.
++
++
++## CL-CUT-ID — 2026-11-21 09:26
++Identificacióndecortes localfinalizada:265JS,55PHP415,browserrealaisladoPASS; Frontendimplementó yBackendQA/Database revisaron. Motorconcurrente deprotecciónretalespreservado; prueba acepta nuevotiponodo conservandoárea. SinSQL/publicación/ZIPnuevo. Pendientes generalesdestino/MySQL e interacciónproductiva fuera delencargo. Ver ../evidencias/CL-CUT-ID/README.md.

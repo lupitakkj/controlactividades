@@ -1,0 +1,4 @@
+CDP conectado; preparando navegación sintética
+Documento solicitado; esperando adaptador
+Diálogo sintético: Los datos llegaron correctamente al servidor.
+CL-C1 navegador real OK: formato pequeño, 20%, cortes completos, escritorio/móvil; sin MySQL.
